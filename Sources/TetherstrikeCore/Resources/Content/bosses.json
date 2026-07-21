@@ -1,0 +1,64 @@
+{
+  "items" : [
+    {
+      "collisionRadius" : 82,
+      "health" : 320,
+      "id" : "umbraRegent",
+      "phases" : [
+        {
+          "fireIntervalTicks" : 54,
+          "healthFraction" : 1,
+          "movement" : "sweep",
+          "weaponPattern" : "spread"
+        },
+        {
+          "fireIntervalTicks" : 42,
+          "healthFraction" : 0.65000000000000002,
+          "movement" : "orbit",
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "fireIntervalTicks" : 32,
+          "healthFraction" : 0.29999999999999999,
+          "movement" : "sweep",
+          "weaponPattern" : "radial"
+        }
+      ],
+      "presentationID" : "boss-umbra-regent",
+      "score" : 25000
+    },
+    {
+      "collisionRadius" : 100,
+      "health" : 620,
+      "id" : "vectorHeart",
+      "phases" : [
+        {
+          "fireIntervalTicks" : 46,
+          "healthFraction" : 1,
+          "movement" : "sweep",
+          "weaponPattern" : "burst"
+        },
+        {
+          "fireIntervalTicks" : 38,
+          "healthFraction" : 0.71999999999999997,
+          "movement" : "orbit",
+          "weaponPattern" : "spread"
+        },
+        {
+          "fireIntervalTicks" : 30,
+          "healthFraction" : 0.45000000000000001,
+          "movement" : "sweep",
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "fireIntervalTicks" : 24,
+          "healthFraction" : 0.20000000000000001,
+          "movement" : "orbit",
+          "weaponPattern" : "radial"
+        }
+      ],
+      "presentationID" : "boss-vector-heart",
+      "score" : 75000
+    }
+  ]
+}

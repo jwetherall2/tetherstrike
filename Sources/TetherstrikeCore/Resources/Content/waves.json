@@ -1,0 +1,4850 @@
+{
+  "items" : [
+    {
+      "background" : "frontierAlarm",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 1,
+      "sector" : "frontierAlarm",
+      "spawnGroups" : [
+        {
+          "count" : 6,
+          "enemyID" : "needleScout",
+          "entryPath" : "straight",
+          "formation" : "line",
+          "intervalTicks" : 32,
+          "startTick" : 30,
+          "weaponPattern" : "direct"
+        }
+      ]
+    },
+    {
+      "background" : "frontierAlarm",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 2,
+      "sector" : "frontierAlarm",
+      "spawnGroups" : [
+        {
+          "count" : 8,
+          "enemyID" : "needleScout",
+          "entryPath" : "sine",
+          "formation" : "vee",
+          "intervalTicks" : 31,
+          "startTick" : 30,
+          "weaponPattern" : "spread"
+        }
+      ]
+    },
+    {
+      "background" : "frontierAlarm",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 3,
+      "sector" : "frontierAlarm",
+      "spawnGroups" : [
+        {
+          "count" : 10,
+          "enemyID" : "arcWeaver",
+          "entryPath" : "diveLeft",
+          "formation" : "diamond",
+          "intervalTicks" : 30,
+          "startTick" : 30,
+          "weaponPattern" : "homing"
+        }
+      ]
+    },
+    {
+      "background" : "frontierAlarm",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 4,
+      "sector" : "frontierAlarm",
+      "spawnGroups" : [
+        {
+          "count" : 12,
+          "enemyID" : "arcWeaver",
+          "entryPath" : "diveRight",
+          "formation" : "staggered",
+          "intervalTicks" : 29,
+          "startTick" : 30,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "frontierAlarm",
+      "checkpointAfter" : true,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 5,
+      "sector" : "frontierAlarm",
+      "spawnGroups" : [
+        {
+          "count" : 14,
+          "enemyID" : "relayMite",
+          "entryPath" : "sweep",
+          "formation" : "escort",
+          "intervalTicks" : 28,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 1,
+          "enemyID" : "helixWarden",
+          "entryPath" : "sine",
+          "formation" : "escort",
+          "intervalTicks" : 1,
+          "startTick" : 360,
+          "weaponPattern" : "spread"
+        }
+      ]
+    },
+    {
+      "background" : "frontierAlarm",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 6,
+      "sector" : "frontierAlarm",
+      "spawnGroups" : [
+        {
+          "count" : 6,
+          "enemyID" : "needleScout",
+          "entryPath" : "straight",
+          "formation" : "line",
+          "intervalTicks" : 32,
+          "startTick" : 30,
+          "weaponPattern" : "direct"
+        }
+      ]
+    },
+    {
+      "background" : "frontierAlarm",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 7,
+      "sector" : "frontierAlarm",
+      "spawnGroups" : [
+        {
+          "count" : 8,
+          "enemyID" : "needleScout",
+          "entryPath" : "sine",
+          "formation" : "vee",
+          "intervalTicks" : 31,
+          "startTick" : 30,
+          "weaponPattern" : "spread"
+        }
+      ]
+    },
+    {
+      "background" : "frontierAlarm",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 8,
+      "sector" : "frontierAlarm",
+      "spawnGroups" : [
+        {
+          "count" : 10,
+          "enemyID" : "arcWeaver",
+          "entryPath" : "diveLeft",
+          "formation" : "diamond",
+          "intervalTicks" : 30,
+          "startTick" : 30,
+          "weaponPattern" : "homing"
+        }
+      ]
+    },
+    {
+      "background" : "frontierAlarm",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 9,
+      "sector" : "frontierAlarm",
+      "spawnGroups" : [
+        {
+          "count" : 12,
+          "enemyID" : "arcWeaver",
+          "entryPath" : "diveRight",
+          "formation" : "staggered",
+          "intervalTicks" : 29,
+          "startTick" : 30,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "frontierAlarm",
+      "checkpointAfter" : true,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 10,
+      "sector" : "frontierAlarm",
+      "spawnGroups" : [
+        {
+          "count" : 14,
+          "enemyID" : "relayMite",
+          "entryPath" : "sweep",
+          "formation" : "escort",
+          "intervalTicks" : 28,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 1,
+          "enemyID" : "crownEngine",
+          "entryPath" : "sine",
+          "formation" : "escort",
+          "intervalTicks" : 1,
+          "startTick" : 360,
+          "weaponPattern" : "spread"
+        }
+      ]
+    },
+    {
+      "background" : "frontierAlarm",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 11,
+      "sector" : "frontierAlarm",
+      "spawnGroups" : [
+        {
+          "count" : 6,
+          "enemyID" : "needleScout",
+          "entryPath" : "straight",
+          "formation" : "line",
+          "intervalTicks" : 32,
+          "startTick" : 30,
+          "weaponPattern" : "direct"
+        }
+      ]
+    },
+    {
+      "background" : "frontierAlarm",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 12,
+      "sector" : "frontierAlarm",
+      "spawnGroups" : [
+        {
+          "count" : 8,
+          "enemyID" : "needleScout",
+          "entryPath" : "sine",
+          "formation" : "vee",
+          "intervalTicks" : 31,
+          "startTick" : 30,
+          "weaponPattern" : "spread"
+        }
+      ]
+    },
+    {
+      "background" : "frontierAlarm",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 13,
+      "sector" : "frontierAlarm",
+      "spawnGroups" : [
+        {
+          "count" : 10,
+          "enemyID" : "arcWeaver",
+          "entryPath" : "diveLeft",
+          "formation" : "diamond",
+          "intervalTicks" : 30,
+          "startTick" : 30,
+          "weaponPattern" : "homing"
+        }
+      ]
+    },
+    {
+      "background" : "frontierAlarm",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 14,
+      "sector" : "frontierAlarm",
+      "spawnGroups" : [
+        {
+          "count" : 12,
+          "enemyID" : "arcWeaver",
+          "entryPath" : "diveRight",
+          "formation" : "staggered",
+          "intervalTicks" : 29,
+          "startTick" : 30,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "frontierAlarm",
+      "checkpointAfter" : true,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 15,
+      "sector" : "frontierAlarm",
+      "spawnGroups" : [
+        {
+          "count" : 14,
+          "enemyID" : "relayMite",
+          "entryPath" : "sweep",
+          "formation" : "escort",
+          "intervalTicks" : 28,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 1,
+          "enemyID" : "bastionPod",
+          "entryPath" : "sine",
+          "formation" : "escort",
+          "intervalTicks" : 1,
+          "startTick" : 360,
+          "weaponPattern" : "spread"
+        }
+      ]
+    },
+    {
+      "background" : "frontierAlarm",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 16,
+      "sector" : "frontierAlarm",
+      "spawnGroups" : [
+        {
+          "count" : 6,
+          "enemyID" : "needleScout",
+          "entryPath" : "straight",
+          "formation" : "line",
+          "intervalTicks" : 32,
+          "startTick" : 30,
+          "weaponPattern" : "direct"
+        },
+        {
+          "count" : 1,
+          "enemyID" : "bastionPod",
+          "entryPath" : "sine",
+          "formation" : "escort",
+          "intervalTicks" : 1,
+          "startTick" : 360,
+          "weaponPattern" : "spread"
+        }
+      ]
+    },
+    {
+      "background" : "shatteredRelay",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 17,
+      "sector" : "shatteredRelay",
+      "spawnGroups" : [
+        {
+          "count" : 9,
+          "enemyID" : "arcWeaver",
+          "entryPath" : "diveLeft",
+          "formation" : "diamond",
+          "intervalTicks" : 28,
+          "startTick" : 30,
+          "weaponPattern" : "spread"
+        }
+      ]
+    },
+    {
+      "background" : "shatteredRelay",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 18,
+      "sector" : "shatteredRelay",
+      "spawnGroups" : [
+        {
+          "count" : 11,
+          "enemyID" : "relayMite",
+          "entryPath" : "diveRight",
+          "formation" : "staggered",
+          "intervalTicks" : 27,
+          "startTick" : 30,
+          "weaponPattern" : "homing"
+        }
+      ]
+    },
+    {
+      "background" : "shatteredRelay",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 19,
+      "sector" : "shatteredRelay",
+      "spawnGroups" : [
+        {
+          "count" : 13,
+          "enemyID" : "relayMite",
+          "entryPath" : "sweep",
+          "formation" : "escort",
+          "intervalTicks" : 26,
+          "startTick" : 30,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "shatteredRelay",
+      "checkpointAfter" : true,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 20,
+      "sector" : "shatteredRelay",
+      "spawnGroups" : [
+        {
+          "count" : 15,
+          "enemyID" : "umbraSkate",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 25,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 1,
+          "enemyID" : "crownEngine",
+          "entryPath" : "sine",
+          "formation" : "escort",
+          "intervalTicks" : 1,
+          "startTick" : 360,
+          "weaponPattern" : "homing"
+        }
+      ]
+    },
+    {
+      "background" : "shatteredRelay",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 21,
+      "sector" : "shatteredRelay",
+      "spawnGroups" : [
+        {
+          "count" : 7,
+          "enemyID" : "arcWeaver",
+          "entryPath" : "sine",
+          "formation" : "vee",
+          "intervalTicks" : 29,
+          "startTick" : 30,
+          "weaponPattern" : "direct"
+        }
+      ]
+    },
+    {
+      "background" : "shatteredRelay",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 22,
+      "sector" : "shatteredRelay",
+      "spawnGroups" : [
+        {
+          "count" : 9,
+          "enemyID" : "arcWeaver",
+          "entryPath" : "diveLeft",
+          "formation" : "diamond",
+          "intervalTicks" : 28,
+          "startTick" : 30,
+          "weaponPattern" : "spread"
+        }
+      ]
+    },
+    {
+      "background" : "shatteredRelay",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 23,
+      "sector" : "shatteredRelay",
+      "spawnGroups" : [
+        {
+          "count" : 11,
+          "enemyID" : "relayMite",
+          "entryPath" : "diveRight",
+          "formation" : "staggered",
+          "intervalTicks" : 27,
+          "startTick" : 30,
+          "weaponPattern" : "homing"
+        }
+      ]
+    },
+    {
+      "background" : "shatteredRelay",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 24,
+      "sector" : "shatteredRelay",
+      "spawnGroups" : [
+        {
+          "count" : 13,
+          "enemyID" : "relayMite",
+          "entryPath" : "sweep",
+          "formation" : "escort",
+          "intervalTicks" : 26,
+          "startTick" : 30,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "shatteredRelay",
+      "checkpointAfter" : true,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 25,
+      "sector" : "shatteredRelay",
+      "spawnGroups" : [
+        {
+          "count" : 15,
+          "enemyID" : "umbraSkate",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 25,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 17,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 25,
+          "startTick" : 180,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 1,
+          "enemyID" : "bastionPod",
+          "entryPath" : "sine",
+          "formation" : "escort",
+          "intervalTicks" : 1,
+          "startTick" : 360,
+          "weaponPattern" : "homing"
+        }
+      ]
+    },
+    {
+      "background" : "shatteredRelay",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 26,
+      "sector" : "shatteredRelay",
+      "spawnGroups" : [
+        {
+          "count" : 7,
+          "enemyID" : "arcWeaver",
+          "entryPath" : "sine",
+          "formation" : "vee",
+          "intervalTicks" : 29,
+          "startTick" : 30,
+          "weaponPattern" : "direct"
+        },
+        {
+          "count" : 9,
+          "enemyID" : "relayMite",
+          "entryPath" : "diveLeft",
+          "formation" : "diamond",
+          "intervalTicks" : 29,
+          "startTick" : 180,
+          "weaponPattern" : "direct"
+        }
+      ]
+    },
+    {
+      "background" : "shatteredRelay",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 27,
+      "sector" : "shatteredRelay",
+      "spawnGroups" : [
+        {
+          "count" : 9,
+          "enemyID" : "arcWeaver",
+          "entryPath" : "diveLeft",
+          "formation" : "diamond",
+          "intervalTicks" : 28,
+          "startTick" : 30,
+          "weaponPattern" : "spread"
+        },
+        {
+          "count" : 11,
+          "enemyID" : "relayMite",
+          "entryPath" : "diveRight",
+          "formation" : "staggered",
+          "intervalTicks" : 28,
+          "startTick" : 180,
+          "weaponPattern" : "spread"
+        }
+      ]
+    },
+    {
+      "background" : "shatteredRelay",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 28,
+      "sector" : "shatteredRelay",
+      "spawnGroups" : [
+        {
+          "count" : 11,
+          "enemyID" : "relayMite",
+          "entryPath" : "diveRight",
+          "formation" : "staggered",
+          "intervalTicks" : 27,
+          "startTick" : 30,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 13,
+          "enemyID" : "umbraSkate",
+          "entryPath" : "sweep",
+          "formation" : "escort",
+          "intervalTicks" : 27,
+          "startTick" : 180,
+          "weaponPattern" : "homing"
+        }
+      ]
+    },
+    {
+      "background" : "shatteredRelay",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 29,
+      "sector" : "shatteredRelay",
+      "spawnGroups" : [
+        {
+          "count" : 13,
+          "enemyID" : "relayMite",
+          "entryPath" : "sweep",
+          "formation" : "escort",
+          "intervalTicks" : 26,
+          "startTick" : 30,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 15,
+          "enemyID" : "umbraSkate",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 26,
+          "startTick" : 180,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "shatteredRelay",
+      "checkpointAfter" : true,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 30,
+      "sector" : "shatteredRelay",
+      "spawnGroups" : [
+        {
+          "count" : 15,
+          "enemyID" : "umbraSkate",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 25,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 17,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 25,
+          "startTick" : 180,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 1,
+          "enemyID" : "helixWarden",
+          "entryPath" : "sine",
+          "formation" : "escort",
+          "intervalTicks" : 1,
+          "startTick" : 360,
+          "weaponPattern" : "homing"
+        }
+      ]
+    },
+    {
+      "background" : "shatteredRelay",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 31,
+      "sector" : "shatteredRelay",
+      "spawnGroups" : [
+        {
+          "count" : 7,
+          "enemyID" : "arcWeaver",
+          "entryPath" : "sine",
+          "formation" : "vee",
+          "intervalTicks" : 29,
+          "startTick" : 30,
+          "weaponPattern" : "direct"
+        },
+        {
+          "count" : 9,
+          "enemyID" : "relayMite",
+          "entryPath" : "diveLeft",
+          "formation" : "diamond",
+          "intervalTicks" : 29,
+          "startTick" : 180,
+          "weaponPattern" : "direct"
+        }
+      ]
+    },
+    {
+      "background" : "shatteredRelay",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 32,
+      "sector" : "shatteredRelay",
+      "spawnGroups" : [
+        {
+          "count" : 9,
+          "enemyID" : "arcWeaver",
+          "entryPath" : "diveLeft",
+          "formation" : "diamond",
+          "intervalTicks" : 28,
+          "startTick" : 30,
+          "weaponPattern" : "spread"
+        },
+        {
+          "count" : 11,
+          "enemyID" : "relayMite",
+          "entryPath" : "diveRight",
+          "formation" : "staggered",
+          "intervalTicks" : 28,
+          "startTick" : 180,
+          "weaponPattern" : "spread"
+        },
+        {
+          "count" : 1,
+          "enemyID" : "helixWarden",
+          "entryPath" : "sine",
+          "formation" : "escort",
+          "intervalTicks" : 1,
+          "startTick" : 360,
+          "weaponPattern" : "homing"
+        }
+      ]
+    },
+    {
+      "background" : "umbraGate",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 33,
+      "sector" : "umbraGate",
+      "spawnGroups" : [
+        {
+          "count" : 12,
+          "enemyID" : "umbraSkate",
+          "entryPath" : "sweep",
+          "formation" : "escort",
+          "intervalTicks" : 24,
+          "startTick" : 30,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 14,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 24,
+          "startTick" : 180,
+          "weaponPattern" : "homing"
+        }
+      ]
+    },
+    {
+      "background" : "umbraGate",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 34,
+      "sector" : "umbraGate",
+      "spawnGroups" : [
+        {
+          "count" : 14,
+          "enemyID" : "umbraSkate",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 23,
+          "startTick" : 30,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 16,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 23,
+          "startTick" : 180,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "umbraGate",
+      "checkpointAfter" : true,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 35,
+      "sector" : "umbraGate",
+      "spawnGroups" : [
+        {
+          "count" : 16,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 22,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 18,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 22,
+          "startTick" : 180,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 1,
+          "enemyID" : "bastionPod",
+          "entryPath" : "sine",
+          "formation" : "escort",
+          "intervalTicks" : 1,
+          "startTick" : 360,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "umbraGate",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 36,
+      "sector" : "umbraGate",
+      "spawnGroups" : [
+        {
+          "count" : 8,
+          "enemyID" : "relayMite",
+          "entryPath" : "diveLeft",
+          "formation" : "diamond",
+          "intervalTicks" : 26,
+          "startTick" : 30,
+          "weaponPattern" : "spread"
+        },
+        {
+          "count" : 10,
+          "enemyID" : "umbraSkate",
+          "entryPath" : "diveRight",
+          "formation" : "staggered",
+          "intervalTicks" : 26,
+          "startTick" : 180,
+          "weaponPattern" : "spread"
+        }
+      ]
+    },
+    {
+      "background" : "umbraGate",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 37,
+      "sector" : "umbraGate",
+      "spawnGroups" : [
+        {
+          "count" : 10,
+          "enemyID" : "relayMite",
+          "entryPath" : "diveRight",
+          "formation" : "staggered",
+          "intervalTicks" : 25,
+          "startTick" : 30,
+          "weaponPattern" : "spread"
+        },
+        {
+          "count" : 12,
+          "enemyID" : "umbraSkate",
+          "entryPath" : "sweep",
+          "formation" : "escort",
+          "intervalTicks" : 25,
+          "startTick" : 180,
+          "weaponPattern" : "spread"
+        }
+      ]
+    },
+    {
+      "background" : "umbraGate",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 38,
+      "sector" : "umbraGate",
+      "spawnGroups" : [
+        {
+          "count" : 12,
+          "enemyID" : "umbraSkate",
+          "entryPath" : "sweep",
+          "formation" : "escort",
+          "intervalTicks" : 24,
+          "startTick" : 30,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 14,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 24,
+          "startTick" : 180,
+          "weaponPattern" : "homing"
+        }
+      ]
+    },
+    {
+      "background" : "umbraGate",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 39,
+      "sector" : "umbraGate",
+      "spawnGroups" : [
+        {
+          "count" : 14,
+          "enemyID" : "umbraSkate",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 23,
+          "startTick" : 30,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 16,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 23,
+          "startTick" : 180,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "umbraGate",
+      "checkpointAfter" : true,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 40,
+      "sector" : "umbraGate",
+      "spawnGroups" : [
+        {
+          "count" : 16,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 22,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 18,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 22,
+          "startTick" : 180,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 1,
+          "enemyID" : "helixWarden",
+          "entryPath" : "sine",
+          "formation" : "escort",
+          "intervalTicks" : 1,
+          "startTick" : 360,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "umbraGate",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 41,
+      "sector" : "umbraGate",
+      "spawnGroups" : [
+        {
+          "count" : 8,
+          "enemyID" : "relayMite",
+          "entryPath" : "diveLeft",
+          "formation" : "diamond",
+          "intervalTicks" : 26,
+          "startTick" : 30,
+          "weaponPattern" : "spread"
+        },
+        {
+          "count" : 10,
+          "enemyID" : "umbraSkate",
+          "entryPath" : "diveRight",
+          "formation" : "staggered",
+          "intervalTicks" : 26,
+          "startTick" : 180,
+          "weaponPattern" : "spread"
+        }
+      ]
+    },
+    {
+      "background" : "umbraGate",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 42,
+      "sector" : "umbraGate",
+      "spawnGroups" : [
+        {
+          "count" : 10,
+          "enemyID" : "relayMite",
+          "entryPath" : "diveRight",
+          "formation" : "staggered",
+          "intervalTicks" : 25,
+          "startTick" : 30,
+          "weaponPattern" : "spread"
+        },
+        {
+          "count" : 12,
+          "enemyID" : "umbraSkate",
+          "entryPath" : "sweep",
+          "formation" : "escort",
+          "intervalTicks" : 25,
+          "startTick" : 180,
+          "weaponPattern" : "spread"
+        }
+      ]
+    },
+    {
+      "background" : "umbraGate",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 43,
+      "sector" : "umbraGate",
+      "spawnGroups" : [
+        {
+          "count" : 12,
+          "enemyID" : "umbraSkate",
+          "entryPath" : "sweep",
+          "formation" : "escort",
+          "intervalTicks" : 24,
+          "startTick" : 30,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 14,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 24,
+          "startTick" : 180,
+          "weaponPattern" : "homing"
+        }
+      ]
+    },
+    {
+      "background" : "umbraGate",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 44,
+      "sector" : "umbraGate",
+      "spawnGroups" : [
+        {
+          "count" : 14,
+          "enemyID" : "umbraSkate",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 23,
+          "startTick" : 30,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 16,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 23,
+          "startTick" : 180,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "umbraGate",
+      "checkpointAfter" : true,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 45,
+      "sector" : "umbraGate",
+      "spawnGroups" : [
+        {
+          "count" : 16,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 22,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 18,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 22,
+          "startTick" : 180,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 1,
+          "enemyID" : "crownEngine",
+          "entryPath" : "sine",
+          "formation" : "escort",
+          "intervalTicks" : 1,
+          "startTick" : 360,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "umbraGate",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 46,
+      "sector" : "umbraGate",
+      "spawnGroups" : [
+        {
+          "count" : 8,
+          "enemyID" : "relayMite",
+          "entryPath" : "diveLeft",
+          "formation" : "diamond",
+          "intervalTicks" : 26,
+          "startTick" : 30,
+          "weaponPattern" : "spread"
+        },
+        {
+          "count" : 10,
+          "enemyID" : "umbraSkate",
+          "entryPath" : "diveRight",
+          "formation" : "staggered",
+          "intervalTicks" : 26,
+          "startTick" : 180,
+          "weaponPattern" : "spread"
+        }
+      ]
+    },
+    {
+      "background" : "umbraGate",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 47,
+      "sector" : "umbraGate",
+      "spawnGroups" : [
+        {
+          "count" : 10,
+          "enemyID" : "relayMite",
+          "entryPath" : "diveRight",
+          "formation" : "staggered",
+          "intervalTicks" : 25,
+          "startTick" : 30,
+          "weaponPattern" : "spread"
+        },
+        {
+          "count" : 12,
+          "enemyID" : "umbraSkate",
+          "entryPath" : "sweep",
+          "formation" : "escort",
+          "intervalTicks" : 25,
+          "startTick" : 180,
+          "weaponPattern" : "spread"
+        }
+      ]
+    },
+    {
+      "background" : "umbraGate",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 48,
+      "sector" : "umbraGate",
+      "spawnGroups" : [
+        {
+          "count" : 12,
+          "enemyID" : "umbraSkate",
+          "entryPath" : "sweep",
+          "formation" : "escort",
+          "intervalTicks" : 24,
+          "startTick" : 30,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 14,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 24,
+          "startTick" : 180,
+          "weaponPattern" : "homing"
+        }
+      ]
+    },
+    {
+      "background" : "umbraGate",
+      "bossID" : "umbraRegent",
+      "checkpointAfter" : true,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 49,
+      "sector" : "umbraGate",
+      "spawnGroups" : [
+
+      ]
+    },
+    {
+      "background" : "enemyInterior",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 50,
+      "sector" : "enemyInterior",
+      "spawnGroups" : [
+        {
+          "count" : 9,
+          "enemyID" : "umbraSkate",
+          "entryPath" : "diveRight",
+          "formation" : "staggered",
+          "intervalTicks" : 23,
+          "startTick" : 30,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 11,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "sweep",
+          "formation" : "escort",
+          "intervalTicks" : 23,
+          "startTick" : 180,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 13,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 23,
+          "startTick" : 330,
+          "weaponPattern" : "homing"
+        }
+      ]
+    },
+    {
+      "background" : "enemyInterior",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 51,
+      "sector" : "enemyInterior",
+      "spawnGroups" : [
+        {
+          "count" : 11,
+          "enemyID" : "umbraSkate",
+          "entryPath" : "sweep",
+          "formation" : "escort",
+          "intervalTicks" : 22,
+          "startTick" : 30,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 13,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 22,
+          "startTick" : 180,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 15,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 22,
+          "startTick" : 330,
+          "weaponPattern" : "homing"
+        }
+      ]
+    },
+    {
+      "background" : "enemyInterior",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 52,
+      "sector" : "enemyInterior",
+      "spawnGroups" : [
+        {
+          "count" : 13,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 21,
+          "startTick" : 30,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 15,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 21,
+          "startTick" : 180,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 17,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 21,
+          "startTick" : 330,
+          "weaponPattern" : "homing"
+        }
+      ]
+    },
+    {
+      "background" : "enemyInterior",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 53,
+      "sector" : "enemyInterior",
+      "spawnGroups" : [
+        {
+          "count" : 15,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 20,
+          "startTick" : 30,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 17,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 20,
+          "startTick" : 180,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 19,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "diveLeft",
+          "formation" : "vee",
+          "intervalTicks" : 20,
+          "startTick" : 330,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "enemyInterior",
+      "checkpointAfter" : true,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 54,
+      "sector" : "enemyInterior",
+      "spawnGroups" : [
+        {
+          "count" : 17,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 19,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 19,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "diveLeft",
+          "formation" : "vee",
+          "intervalTicks" : 19,
+          "startTick" : 180,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 20,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveRight",
+          "formation" : "diamond",
+          "intervalTicks" : 19,
+          "startTick" : 330,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 1,
+          "enemyID" : "helixWarden",
+          "entryPath" : "orbit",
+          "formation" : "escort",
+          "intervalTicks" : 1,
+          "startTick" : 360,
+          "weaponPattern" : "crossfire"
+        }
+      ]
+    },
+    {
+      "background" : "enemyInterior",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 55,
+      "sector" : "enemyInterior",
+      "spawnGroups" : [
+        {
+          "count" : 9,
+          "enemyID" : "umbraSkate",
+          "entryPath" : "diveRight",
+          "formation" : "staggered",
+          "intervalTicks" : 23,
+          "startTick" : 30,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 11,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "sweep",
+          "formation" : "escort",
+          "intervalTicks" : 23,
+          "startTick" : 180,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 13,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 23,
+          "startTick" : 330,
+          "weaponPattern" : "homing"
+        }
+      ]
+    },
+    {
+      "background" : "enemyInterior",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 56,
+      "sector" : "enemyInterior",
+      "spawnGroups" : [
+        {
+          "count" : 11,
+          "enemyID" : "umbraSkate",
+          "entryPath" : "sweep",
+          "formation" : "escort",
+          "intervalTicks" : 22,
+          "startTick" : 30,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 13,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 22,
+          "startTick" : 180,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 15,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 22,
+          "startTick" : 330,
+          "weaponPattern" : "homing"
+        }
+      ]
+    },
+    {
+      "background" : "enemyInterior",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 57,
+      "sector" : "enemyInterior",
+      "spawnGroups" : [
+        {
+          "count" : 13,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 21,
+          "startTick" : 30,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 15,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 21,
+          "startTick" : 180,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 17,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 21,
+          "startTick" : 330,
+          "weaponPattern" : "homing"
+        }
+      ]
+    },
+    {
+      "background" : "enemyInterior",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 58,
+      "sector" : "enemyInterior",
+      "spawnGroups" : [
+        {
+          "count" : 15,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 20,
+          "startTick" : 30,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 17,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 20,
+          "startTick" : 180,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 19,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "diveLeft",
+          "formation" : "vee",
+          "intervalTicks" : 20,
+          "startTick" : 330,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "enemyInterior",
+      "checkpointAfter" : true,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 59,
+      "sector" : "enemyInterior",
+      "spawnGroups" : [
+        {
+          "count" : 17,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 19,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 19,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "diveLeft",
+          "formation" : "vee",
+          "intervalTicks" : 19,
+          "startTick" : 180,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 20,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveRight",
+          "formation" : "diamond",
+          "intervalTicks" : 19,
+          "startTick" : 330,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 1,
+          "enemyID" : "crownEngine",
+          "entryPath" : "orbit",
+          "formation" : "escort",
+          "intervalTicks" : 1,
+          "startTick" : 360,
+          "weaponPattern" : "crossfire"
+        }
+      ]
+    },
+    {
+      "background" : "enemyInterior",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 60,
+      "sector" : "enemyInterior",
+      "spawnGroups" : [
+        {
+          "count" : 9,
+          "enemyID" : "umbraSkate",
+          "entryPath" : "diveRight",
+          "formation" : "staggered",
+          "intervalTicks" : 23,
+          "startTick" : 30,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 11,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "sweep",
+          "formation" : "escort",
+          "intervalTicks" : 23,
+          "startTick" : 180,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 13,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 23,
+          "startTick" : 330,
+          "weaponPattern" : "homing"
+        }
+      ]
+    },
+    {
+      "background" : "enemyInterior",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 61,
+      "sector" : "enemyInterior",
+      "spawnGroups" : [
+        {
+          "count" : 11,
+          "enemyID" : "umbraSkate",
+          "entryPath" : "sweep",
+          "formation" : "escort",
+          "intervalTicks" : 22,
+          "startTick" : 30,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 13,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 22,
+          "startTick" : 180,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 15,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 22,
+          "startTick" : 330,
+          "weaponPattern" : "homing"
+        }
+      ]
+    },
+    {
+      "background" : "enemyInterior",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 62,
+      "sector" : "enemyInterior",
+      "spawnGroups" : [
+        {
+          "count" : 13,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 21,
+          "startTick" : 30,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 15,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 21,
+          "startTick" : 180,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 17,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 21,
+          "startTick" : 330,
+          "weaponPattern" : "homing"
+        }
+      ]
+    },
+    {
+      "background" : "enemyInterior",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 63,
+      "sector" : "enemyInterior",
+      "spawnGroups" : [
+        {
+          "count" : 15,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 20,
+          "startTick" : 30,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 17,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 20,
+          "startTick" : 180,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 19,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "diveLeft",
+          "formation" : "vee",
+          "intervalTicks" : 20,
+          "startTick" : 330,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "enemyInterior",
+      "checkpointAfter" : true,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 64,
+      "sector" : "enemyInterior",
+      "spawnGroups" : [
+        {
+          "count" : 17,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 19,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 19,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "diveLeft",
+          "formation" : "vee",
+          "intervalTicks" : 19,
+          "startTick" : 180,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 20,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveRight",
+          "formation" : "diamond",
+          "intervalTicks" : 19,
+          "startTick" : 330,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 1,
+          "enemyID" : "bastionPod",
+          "entryPath" : "orbit",
+          "formation" : "escort",
+          "intervalTicks" : 1,
+          "startTick" : 360,
+          "weaponPattern" : "crossfire"
+        }
+      ]
+    },
+    {
+      "background" : "enemyInterior",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 65,
+      "sector" : "enemyInterior",
+      "spawnGroups" : [
+        {
+          "count" : 9,
+          "enemyID" : "umbraSkate",
+          "entryPath" : "diveRight",
+          "formation" : "staggered",
+          "intervalTicks" : 23,
+          "startTick" : 30,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 11,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "sweep",
+          "formation" : "escort",
+          "intervalTicks" : 23,
+          "startTick" : 180,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 13,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 23,
+          "startTick" : 330,
+          "weaponPattern" : "homing"
+        }
+      ]
+    },
+    {
+      "background" : "enemyInterior",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 66,
+      "sector" : "enemyInterior",
+      "spawnGroups" : [
+        {
+          "count" : 11,
+          "enemyID" : "umbraSkate",
+          "entryPath" : "sweep",
+          "formation" : "escort",
+          "intervalTicks" : 22,
+          "startTick" : 30,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 13,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 22,
+          "startTick" : 180,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 15,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 22,
+          "startTick" : 330,
+          "weaponPattern" : "homing"
+        },
+        {
+          "count" : 1,
+          "enemyID" : "helixWarden",
+          "entryPath" : "orbit",
+          "formation" : "escort",
+          "intervalTicks" : 1,
+          "startTick" : 360,
+          "weaponPattern" : "crossfire"
+        }
+      ]
+    },
+    {
+      "background" : "furnaceReach",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 67,
+      "sector" : "furnaceReach",
+      "spawnGroups" : [
+        {
+          "count" : 14,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 18,
+          "startTick" : 30,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 16,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 18,
+          "startTick" : 180,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 18,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveLeft",
+          "formation" : "vee",
+          "intervalTicks" : 18,
+          "startTick" : 330,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "furnaceReach",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 68,
+      "sector" : "furnaceReach",
+      "spawnGroups" : [
+        {
+          "count" : 16,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 17,
+          "startTick" : 30,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 18,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "diveLeft",
+          "formation" : "vee",
+          "intervalTicks" : 17,
+          "startTick" : 180,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 20,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveRight",
+          "formation" : "diamond",
+          "intervalTicks" : 17,
+          "startTick" : 330,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "furnaceReach",
+      "checkpointAfter" : true,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 69,
+      "sector" : "furnaceReach",
+      "spawnGroups" : [
+        {
+          "count" : 18,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "diveLeft",
+          "formation" : "vee",
+          "intervalTicks" : 16,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 20,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveRight",
+          "formation" : "diamond",
+          "intervalTicks" : 16,
+          "startTick" : 180,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 20,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "sweep",
+          "formation" : "staggered",
+          "intervalTicks" : 16,
+          "startTick" : 330,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 1,
+          "enemyID" : "crownEngine",
+          "entryPath" : "orbit",
+          "formation" : "escort",
+          "intervalTicks" : 1,
+          "startTick" : 360,
+          "weaponPattern" : "radial"
+        }
+      ]
+    },
+    {
+      "background" : "furnaceReach",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 70,
+      "sector" : "furnaceReach",
+      "spawnGroups" : [
+        {
+          "count" : 10,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "sweep",
+          "formation" : "escort",
+          "intervalTicks" : 20,
+          "startTick" : 30,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 12,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 20,
+          "startTick" : 180,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 14,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 20,
+          "startTick" : 330,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "furnaceReach",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 71,
+      "sector" : "furnaceReach",
+      "spawnGroups" : [
+        {
+          "count" : 12,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 19,
+          "startTick" : 30,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 14,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 19,
+          "startTick" : 180,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 16,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 19,
+          "startTick" : 330,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "furnaceReach",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 72,
+      "sector" : "furnaceReach",
+      "spawnGroups" : [
+        {
+          "count" : 14,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 18,
+          "startTick" : 30,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 16,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 18,
+          "startTick" : 180,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 18,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveLeft",
+          "formation" : "vee",
+          "intervalTicks" : 18,
+          "startTick" : 330,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "furnaceReach",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 73,
+      "sector" : "furnaceReach",
+      "spawnGroups" : [
+        {
+          "count" : 16,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 17,
+          "startTick" : 30,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 18,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "diveLeft",
+          "formation" : "vee",
+          "intervalTicks" : 17,
+          "startTick" : 180,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 20,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveRight",
+          "formation" : "diamond",
+          "intervalTicks" : 17,
+          "startTick" : 330,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "furnaceReach",
+      "checkpointAfter" : true,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 74,
+      "sector" : "furnaceReach",
+      "spawnGroups" : [
+        {
+          "count" : 18,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "diveLeft",
+          "formation" : "vee",
+          "intervalTicks" : 16,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 20,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveRight",
+          "formation" : "diamond",
+          "intervalTicks" : 16,
+          "startTick" : 180,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 20,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "sweep",
+          "formation" : "staggered",
+          "intervalTicks" : 16,
+          "startTick" : 330,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 1,
+          "enemyID" : "bastionPod",
+          "entryPath" : "orbit",
+          "formation" : "escort",
+          "intervalTicks" : 1,
+          "startTick" : 360,
+          "weaponPattern" : "radial"
+        }
+      ]
+    },
+    {
+      "background" : "furnaceReach",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 75,
+      "sector" : "furnaceReach",
+      "spawnGroups" : [
+        {
+          "count" : 10,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "sweep",
+          "formation" : "escort",
+          "intervalTicks" : 20,
+          "startTick" : 30,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 12,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 20,
+          "startTick" : 180,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 14,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 20,
+          "startTick" : 330,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "furnaceReach",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 76,
+      "sector" : "furnaceReach",
+      "spawnGroups" : [
+        {
+          "count" : 12,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 19,
+          "startTick" : 30,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 14,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 19,
+          "startTick" : 180,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 16,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 19,
+          "startTick" : 330,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "furnaceReach",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 77,
+      "sector" : "furnaceReach",
+      "spawnGroups" : [
+        {
+          "count" : 14,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 18,
+          "startTick" : 30,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 16,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 18,
+          "startTick" : 180,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 18,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveLeft",
+          "formation" : "vee",
+          "intervalTicks" : 18,
+          "startTick" : 330,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "furnaceReach",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 78,
+      "sector" : "furnaceReach",
+      "spawnGroups" : [
+        {
+          "count" : 16,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 17,
+          "startTick" : 30,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 18,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "diveLeft",
+          "formation" : "vee",
+          "intervalTicks" : 17,
+          "startTick" : 180,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 20,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveRight",
+          "formation" : "diamond",
+          "intervalTicks" : 17,
+          "startTick" : 330,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "furnaceReach",
+      "checkpointAfter" : true,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 79,
+      "sector" : "furnaceReach",
+      "spawnGroups" : [
+        {
+          "count" : 18,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "diveLeft",
+          "formation" : "vee",
+          "intervalTicks" : 16,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 20,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveRight",
+          "formation" : "diamond",
+          "intervalTicks" : 16,
+          "startTick" : 180,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 20,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "sweep",
+          "formation" : "staggered",
+          "intervalTicks" : 16,
+          "startTick" : 330,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 1,
+          "enemyID" : "helixWarden",
+          "entryPath" : "orbit",
+          "formation" : "escort",
+          "intervalTicks" : 1,
+          "startTick" : 360,
+          "weaponPattern" : "radial"
+        }
+      ]
+    },
+    {
+      "background" : "furnaceReach",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 80,
+      "sector" : "furnaceReach",
+      "spawnGroups" : [
+        {
+          "count" : 10,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "sweep",
+          "formation" : "escort",
+          "intervalTicks" : 20,
+          "startTick" : 30,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 12,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 20,
+          "startTick" : 180,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 14,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 20,
+          "startTick" : 330,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "furnaceReach",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 81,
+      "sector" : "furnaceReach",
+      "spawnGroups" : [
+        {
+          "count" : 12,
+          "enemyID" : "vaultLeech",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 19,
+          "startTick" : 30,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 14,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 19,
+          "startTick" : 180,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 16,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 19,
+          "startTick" : 330,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "furnaceReach",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 82,
+      "sector" : "furnaceReach",
+      "spawnGroups" : [
+        {
+          "count" : 14,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 18,
+          "startTick" : 30,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 16,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 18,
+          "startTick" : 180,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 18,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveLeft",
+          "formation" : "vee",
+          "intervalTicks" : 18,
+          "startTick" : 330,
+          "weaponPattern" : "burst"
+        }
+      ]
+    },
+    {
+      "background" : "furnaceReach",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 83,
+      "sector" : "furnaceReach",
+      "spawnGroups" : [
+        {
+          "count" : 16,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 17,
+          "startTick" : 30,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 18,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "diveLeft",
+          "formation" : "vee",
+          "intervalTicks" : 17,
+          "startTick" : 180,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 20,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveRight",
+          "formation" : "diamond",
+          "intervalTicks" : 17,
+          "startTick" : 330,
+          "weaponPattern" : "burst"
+        },
+        {
+          "count" : 1,
+          "enemyID" : "crownEngine",
+          "entryPath" : "orbit",
+          "formation" : "escort",
+          "intervalTicks" : 1,
+          "startTick" : 360,
+          "weaponPattern" : "radial"
+        }
+      ]
+    },
+    {
+      "background" : "lastVector",
+      "checkpointAfter" : true,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 84,
+      "sector" : "lastVector",
+      "spawnGroups" : [
+        {
+          "count" : 19,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveRight",
+          "formation" : "diamond",
+          "intervalTicks" : 13,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 20,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "sweep",
+          "formation" : "staggered",
+          "intervalTicks" : 13,
+          "startTick" : 180,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 20,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "orbit",
+          "formation" : "escort",
+          "intervalTicks" : 13,
+          "startTick" : 330,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 1,
+          "enemyID" : "bastionPod",
+          "entryPath" : "orbit",
+          "formation" : "escort",
+          "intervalTicks" : 1,
+          "startTick" : 360,
+          "weaponPattern" : "radial"
+        }
+      ]
+    },
+    {
+      "background" : "lastVector",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 85,
+      "sector" : "lastVector",
+      "spawnGroups" : [
+        {
+          "count" : 11,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 17,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 13,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 17,
+          "startTick" : 180,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 15,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 17,
+          "startTick" : 330,
+          "weaponPattern" : "crossfire"
+        }
+      ]
+    },
+    {
+      "background" : "lastVector",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 86,
+      "sector" : "lastVector",
+      "spawnGroups" : [
+        {
+          "count" : 13,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 16,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 15,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 16,
+          "startTick" : 180,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 17,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveLeft",
+          "formation" : "vee",
+          "intervalTicks" : 16,
+          "startTick" : 330,
+          "weaponPattern" : "crossfire"
+        }
+      ]
+    },
+    {
+      "background" : "lastVector",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 87,
+      "sector" : "lastVector",
+      "spawnGroups" : [
+        {
+          "count" : 15,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 15,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 17,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveLeft",
+          "formation" : "vee",
+          "intervalTicks" : 15,
+          "startTick" : 180,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 19,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveRight",
+          "formation" : "diamond",
+          "intervalTicks" : 15,
+          "startTick" : 330,
+          "weaponPattern" : "crossfire"
+        }
+      ]
+    },
+    {
+      "background" : "lastVector",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 88,
+      "sector" : "lastVector",
+      "spawnGroups" : [
+        {
+          "count" : 17,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "diveLeft",
+          "formation" : "vee",
+          "intervalTicks" : 14,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 19,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveRight",
+          "formation" : "diamond",
+          "intervalTicks" : 14,
+          "startTick" : 180,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 20,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "sweep",
+          "formation" : "staggered",
+          "intervalTicks" : 14,
+          "startTick" : 330,
+          "weaponPattern" : "crossfire"
+        }
+      ]
+    },
+    {
+      "background" : "lastVector",
+      "checkpointAfter" : true,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 89,
+      "sector" : "lastVector",
+      "spawnGroups" : [
+        {
+          "count" : 19,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveRight",
+          "formation" : "diamond",
+          "intervalTicks" : 13,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 20,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "sweep",
+          "formation" : "staggered",
+          "intervalTicks" : 13,
+          "startTick" : 180,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 20,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "orbit",
+          "formation" : "escort",
+          "intervalTicks" : 13,
+          "startTick" : 330,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 1,
+          "enemyID" : "helixWarden",
+          "entryPath" : "orbit",
+          "formation" : "escort",
+          "intervalTicks" : 1,
+          "startTick" : 360,
+          "weaponPattern" : "radial"
+        }
+      ]
+    },
+    {
+      "background" : "lastVector",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 90,
+      "sector" : "lastVector",
+      "spawnGroups" : [
+        {
+          "count" : 11,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 17,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 13,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 17,
+          "startTick" : 180,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 15,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 17,
+          "startTick" : 330,
+          "weaponPattern" : "crossfire"
+        }
+      ]
+    },
+    {
+      "background" : "lastVector",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 91,
+      "sector" : "lastVector",
+      "spawnGroups" : [
+        {
+          "count" : 13,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 16,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 15,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 16,
+          "startTick" : 180,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 17,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveLeft",
+          "formation" : "vee",
+          "intervalTicks" : 16,
+          "startTick" : 330,
+          "weaponPattern" : "crossfire"
+        }
+      ]
+    },
+    {
+      "background" : "lastVector",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 92,
+      "sector" : "lastVector",
+      "spawnGroups" : [
+        {
+          "count" : 15,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 15,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 17,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveLeft",
+          "formation" : "vee",
+          "intervalTicks" : 15,
+          "startTick" : 180,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 19,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveRight",
+          "formation" : "diamond",
+          "intervalTicks" : 15,
+          "startTick" : 330,
+          "weaponPattern" : "crossfire"
+        }
+      ]
+    },
+    {
+      "background" : "lastVector",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 93,
+      "sector" : "lastVector",
+      "spawnGroups" : [
+        {
+          "count" : 17,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "diveLeft",
+          "formation" : "vee",
+          "intervalTicks" : 14,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 19,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveRight",
+          "formation" : "diamond",
+          "intervalTicks" : 14,
+          "startTick" : 180,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 20,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "sweep",
+          "formation" : "staggered",
+          "intervalTicks" : 14,
+          "startTick" : 330,
+          "weaponPattern" : "crossfire"
+        }
+      ]
+    },
+    {
+      "background" : "lastVector",
+      "checkpointAfter" : true,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 94,
+      "sector" : "lastVector",
+      "spawnGroups" : [
+        {
+          "count" : 19,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveRight",
+          "formation" : "diamond",
+          "intervalTicks" : 13,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 20,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "sweep",
+          "formation" : "staggered",
+          "intervalTicks" : 13,
+          "startTick" : 180,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 20,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "orbit",
+          "formation" : "escort",
+          "intervalTicks" : 13,
+          "startTick" : 330,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 1,
+          "enemyID" : "crownEngine",
+          "entryPath" : "orbit",
+          "formation" : "escort",
+          "intervalTicks" : 1,
+          "startTick" : 360,
+          "weaponPattern" : "radial"
+        }
+      ]
+    },
+    {
+      "background" : "lastVector",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 95,
+      "sector" : "lastVector",
+      "spawnGroups" : [
+        {
+          "count" : 11,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "orbit",
+          "formation" : "ring",
+          "intervalTicks" : 17,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 13,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 17,
+          "startTick" : 180,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 15,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 17,
+          "startTick" : 330,
+          "weaponPattern" : "crossfire"
+        }
+      ]
+    },
+    {
+      "background" : "lastVector",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 96,
+      "sector" : "lastVector",
+      "spawnGroups" : [
+        {
+          "count" : 13,
+          "enemyID" : "furnaceRay",
+          "entryPath" : "straight",
+          "formation" : "cross",
+          "intervalTicks" : 16,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 15,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 16,
+          "startTick" : 180,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 17,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveLeft",
+          "formation" : "vee",
+          "intervalTicks" : 16,
+          "startTick" : 330,
+          "weaponPattern" : "crossfire"
+        }
+      ]
+    },
+    {
+      "background" : "lastVector",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 97,
+      "sector" : "lastVector",
+      "spawnGroups" : [
+        {
+          "count" : 15,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "sine",
+          "formation" : "line",
+          "intervalTicks" : 15,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 17,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveLeft",
+          "formation" : "vee",
+          "intervalTicks" : 15,
+          "startTick" : 180,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 19,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveRight",
+          "formation" : "diamond",
+          "intervalTicks" : 15,
+          "startTick" : 330,
+          "weaponPattern" : "crossfire"
+        }
+      ]
+    },
+    {
+      "background" : "lastVector",
+      "checkpointAfter" : false,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 98,
+      "sector" : "lastVector",
+      "spawnGroups" : [
+        {
+          "count" : 17,
+          "enemyID" : "cinderEscort",
+          "entryPath" : "diveLeft",
+          "formation" : "vee",
+          "intervalTicks" : 14,
+          "startTick" : 30,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 19,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "diveRight",
+          "formation" : "diamond",
+          "intervalTicks" : 14,
+          "startTick" : 180,
+          "weaponPattern" : "crossfire"
+        },
+        {
+          "count" : 20,
+          "enemyID" : "vectorShrike",
+          "entryPath" : "sweep",
+          "formation" : "staggered",
+          "intervalTicks" : 14,
+          "startTick" : 330,
+          "weaponPattern" : "crossfire"
+        }
+      ]
+    },
+    {
+      "background" : "lastVector",
+      "bossID" : "vectorHeart",
+      "checkpointAfter" : true,
+      "clearCondition" : "destroyAll",
+      "dropTable" : [
+        {
+          "kind" : "weapon",
+          "weight" : 28
+        },
+        {
+          "kind" : "missile",
+          "weight" : 24
+        },
+        {
+          "kind" : "bomb",
+          "weight" : 14
+        },
+        {
+          "kind" : "shield",
+          "weight" : 34
+        }
+      ],
+      "number" : 99,
+      "sector" : "lastVector",
+      "spawnGroups" : [
+
+      ]
+    }
+  ]
+}

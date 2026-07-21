@@ -1,0 +1,169 @@
+{
+  "items" : [
+    {
+      "collisionShape" : {
+        "radius" : 24,
+        "type" : "circle"
+      },
+      "dropEligibility" : true,
+      "family" : "needle",
+      "fireIntervalTicks" : 150,
+      "health" : 2,
+      "id" : "needleScout",
+      "movementSpeed" : 170,
+      "presentationID" : "enemy-needle",
+      "projectileSpeed" : 285,
+      "score" : 100
+    },
+    {
+      "collisionShape" : {
+        "radius" : 24,
+        "type" : "circle"
+      },
+      "dropEligibility" : true,
+      "family" : "weaver",
+      "fireIntervalTicks" : 138,
+      "health" : 3,
+      "id" : "arcWeaver",
+      "movementSpeed" : 155,
+      "presentationID" : "enemy-weaver",
+      "projectileSpeed" : 300,
+      "score" : 150
+    },
+    {
+      "collisionShape" : {
+        "radius" : 24,
+        "type" : "circle"
+      },
+      "dropEligibility" : true,
+      "family" : "mite",
+      "fireIntervalTicks" : 132,
+      "health" : 3,
+      "id" : "relayMite",
+      "movementSpeed" : 190,
+      "presentationID" : "enemy-mite",
+      "projectileSpeed" : 315,
+      "score" : 180
+    },
+    {
+      "collisionShape" : {
+        "radius" : 24,
+        "type" : "circle"
+      },
+      "dropEligibility" : true,
+      "family" : "skate",
+      "fireIntervalTicks" : 120,
+      "health" : 4,
+      "id" : "umbraSkate",
+      "movementSpeed" : 175,
+      "presentationID" : "enemy-skate",
+      "projectileSpeed" : 330,
+      "score" : 220
+    },
+    {
+      "collisionShape" : {
+        "radius" : 24,
+        "type" : "circle"
+      },
+      "dropEligibility" : true,
+      "family" : "leech",
+      "fireIntervalTicks" : 114,
+      "health" : 5,
+      "id" : "vaultLeech",
+      "movementSpeed" : 165,
+      "presentationID" : "enemy-leech",
+      "projectileSpeed" : 340,
+      "score" : 260
+    },
+    {
+      "collisionShape" : {
+        "radius" : 24,
+        "type" : "circle"
+      },
+      "dropEligibility" : true,
+      "family" : "ray",
+      "fireIntervalTicks" : 106,
+      "health" : 6,
+      "id" : "furnaceRay",
+      "movementSpeed" : 180,
+      "presentationID" : "enemy-ray",
+      "projectileSpeed" : 360,
+      "score" : 310
+    },
+    {
+      "collisionShape" : {
+        "radius" : 24,
+        "type" : "circle"
+      },
+      "dropEligibility" : true,
+      "family" : "escort",
+      "fireIntervalTicks" : 98,
+      "health" : 7,
+      "id" : "cinderEscort",
+      "movementSpeed" : 205,
+      "presentationID" : "enemy-escort",
+      "projectileSpeed" : 375,
+      "score" : 370
+    },
+    {
+      "collisionShape" : {
+        "radius" : 24,
+        "type" : "circle"
+      },
+      "dropEligibility" : true,
+      "family" : "shrike",
+      "fireIntervalTicks" : 90,
+      "health" : 8,
+      "id" : "vectorShrike",
+      "movementSpeed" : 220,
+      "presentationID" : "enemy-shrike",
+      "projectileSpeed" : 395,
+      "score" : 440
+    },
+    {
+      "collisionShape" : {
+        "radius" : 38,
+        "type" : "circle"
+      },
+      "dropEligibility" : false,
+      "family" : "miniBastion",
+      "fireIntervalTicks" : 72,
+      "health" : 26,
+      "id" : "bastionPod",
+      "movementSpeed" : 105,
+      "presentationID" : "mini-bastion",
+      "projectileSpeed" : 320,
+      "score" : 1400
+    },
+    {
+      "collisionShape" : {
+        "radius" : 38,
+        "type" : "circle"
+      },
+      "dropEligibility" : false,
+      "family" : "miniHelix",
+      "fireIntervalTicks" : 66,
+      "health" : 32,
+      "id" : "helixWarden",
+      "movementSpeed" : 115,
+      "presentationID" : "mini-helix",
+      "projectileSpeed" : 350,
+      "score" : 1800
+    },
+    {
+      "collisionShape" : {
+        "radius" : 38,
+        "type" : "circle"
+      },
+      "dropEligibility" : false,
+      "family" : "miniCrown",
+      "fireIntervalTicks" : 58,
+      "health" : 40,
+      "id" : "crownEngine",
+      "movementSpeed" : 125,
+      "presentationID" : "mini-crown",
+      "projectileSpeed" : 385,
+      "score" : 2300
+    }
+  ]
+}

@@ -1,0 +1,301 @@
+import SpriteKit
+import TetherstrikeCore
+
+@MainActor
+public protocol GameSceneDriver: AnyObject {
+    var currentSnapshot: GameSnapshot? { get }
+    var presentationSettings: PresentationSettings { get }
+    func advance(deltaTime: TimeInterval)
+    func drainPresentationEvents() -> [GameEvent]
+}
+
+@MainActor
+public final class TetherstrikeScene: SKScene {
+    public weak var driver: (any GameSceneDriver)?
+    private let renderer = SnapshotRenderer()
+    private var lastUpdateTime: TimeInterval?
+
+    public override init(size: CGSize = .init(width: 1_440, height: 900)) {
+        super.init(size: size)
+        scaleMode = .aspectFit
+        backgroundColor = .black
+        anchorPoint = .zero
+    }
+
+    @available(*, unavailable)
+    required init?(coder aDecoder: NSCoder) { fatalError("init(coder:) is unavailable") }
+
+    public override func didMove(to view: SKView) {
+        renderer.install(in: self)
+        view.ignoresSiblingOrder = true
+        view.shouldCullNonVisibleNodes = true
+    }
+
+    public override func update(_ currentTime: TimeInterval) {
+        let delta = lastUpdateTime.map { min(max(currentTime - $0, 0), 0.25) } ?? 0
+        lastUpdateTime = currentTime
+        driver?.advance(deltaTime: delta)
+        guard let driver, let snapshot = driver.currentSnapshot else { return }
+        renderer.settings = driver.presentationSettings
+        renderer.render(snapshot: snapshot, events: driver.drainPresentationEvents(), in: self)
+    }
+
+    public func resetClock() { lastUpdateTime = nil }
+}
+
+@MainActor
+private final class SnapshotRenderer {
+    var settings = PresentationSettings()
+    private let world = SKNode()
+    private let effects = SKNode()
+    private let hud = SKNode()
+    private let player = SKSpriteNode()
+    private let clawLine = SKShapeNode()
+    private var enemyNodes: [EntityID: SKSpriteNode] = [:]
+    private var projectileNodes: [EntityID: SKShapeNode] = [:]
+    private var pickupNodes: [EntityID: SKShapeNode] = [:]
+    private var labels: [String: SKLabelNode] = [:]
+    private var installed = false
+
+    func install(in scene: SKScene) {
+        guard !installed else { return }
+        installed = true
+        scene.addChild(world)
+        scene.addChild(effects)
+        scene.addChild(hud)
+        makeBackdrop(in: world)
+        makeConsoles(in: hud)
+        configurePlayer()
+        world.addChild(player)
+        clawLine.strokeColor = .cyan
+        clawLine.lineWidth = 5
+        clawLine.glowWidth = 2
+        clawLine.zPosition = 18
+        world.addChild(clawLine)
+    }
+
+    func render(snapshot: GameSnapshot, events: [GameEvent], in scene: SKScene) {
+        player.position = point(snapshot.player.position)
+        player.alpha = snapshot.player.alive ? 1 : 0
+        renderEnemies(snapshot.enemies)
+        renderProjectiles(snapshot.projectiles)
+        renderPickups(snapshot.pickups)
+        renderClaw(snapshot.claw, playerX: snapshot.player.position.x)
+        renderHUD(snapshot.hud)
+        consume(events, scene: scene)
+    }
+
+    private func configurePlayer() {
+        player.size = .init(width: 58, height: 72)
+        player.color = .white
+        player.colorBlendFactor = 1
+        player.texture = texture(named: "player-interceptor")
+        player.zPosition = 20
+        if player.texture == nil {
+            player.texture = triangularTexture(size: .init(width: 58, height: 72), fill: .white, accent: .systemOrange)
+        }
+    }
+
+    private func renderEnemies(_ enemies: [EnemyState]) {
+        let live = Set(enemies.map(\.id))
+        for id in enemyNodes.keys where !live.contains(id) { enemyNodes.removeValue(forKey: id)?.removeFromParent() }
+        for enemy in enemies {
+            let node = enemyNodes[enemy.id] ?? {
+                let node = SKSpriteNode()
+                node.size = enemy.bossID == nil ? .init(width: 54, height: 46) : .init(width: 170, height: 130)
+                node.texture = texture(named: enemy.definitionID)
+                if node.texture == nil {
+                    node.texture = triangularTexture(size: node.size, fill: .systemPurple, accent: .systemPink)
+                }
+                node.zPosition = 14
+                world.addChild(node)
+                enemyNodes[enemy.id] = node
+                return node
+            }()
+            node.position = point(enemy.position)
+            let fraction = max(0, enemy.health / enemy.maxHealth)
+            node.color = fraction < 0.35 ? .systemRed : .white
+            node.colorBlendFactor = fraction < 0.35 ? 0.45 : 0
+        }
+    }
+
+    private func renderProjectiles(_ projectiles: [ProjectileState]) {
+        let live = Set(projectiles.map(\.id))
+        for id in projectileNodes.keys where !live.contains(id) { projectileNodes.removeValue(forKey: id)?.removeFromParent() }
+        for projectile in projectiles {
+            let node = projectileNodes[projectile.id] ?? {
+                let node = SKShapeNode(circleOfRadius: projectile.radius)
+                node.lineWidth = settings.highContrastProjectiles ? 3 : 1
+                if projectile.owner == .player {
+                    node.fillColor = .cyan
+                    node.strokeColor = settings.highContrastProjectiles ? .white : .systemBlue
+                } else {
+                    node.fillColor = .systemPink
+                    node.strokeColor = settings.highContrastProjectiles ? .yellow : .systemRed
+                }
+                node.glowWidth = settings.highContrastProjectiles ? 0 : 3
+                node.zPosition = 24
+                world.addChild(node)
+                projectileNodes[projectile.id] = node
+                return node
+            }()
+            node.position = point(projectile.position)
+        }
+    }
+
+    private func renderPickups(_ pickups: [PickupState]) {
+        let live = Set(pickups.map(\.id))
+        for id in pickupNodes.keys where !live.contains(id) { pickupNodes.removeValue(forKey: id)?.removeFromParent() }
+        for pickup in pickups {
+            let node = pickupNodes[pickup.id] ?? {
+                let path = CGMutablePath()
+                path.move(to: .init(x: 0, y: 19)); path.addLine(to: .init(x: 19, y: 0)); path.addLine(to: .init(x: 0, y: -19)); path.addLine(to: .init(x: -19, y: 0)); path.closeSubpath()
+                let node = SKShapeNode(path: path)
+                node.fillColor = pickupColor(pickup.kind)
+                node.strokeColor = .white
+                node.lineWidth = 2
+                node.glowWidth = 3
+                node.zPosition = 16
+                world.addChild(node)
+                pickupNodes[pickup.id] = node
+                return node
+            }()
+            node.position = point(pickup.position)
+            node.zRotation += 0.02
+        }
+    }
+
+    private func renderClaw(_ claw: ClawState, playerX: Double) {
+        guard claw.isActive else { clawLine.path = nil; return }
+        let path = CGMutablePath()
+        path.move(to: .init(x: playerX, y: Arena.playerY + 28))
+        path.addLine(to: .init(x: playerX, y: claw.headY))
+        clawLine.path = path
+    }
+
+    private func renderHUD(_ data: HUDSnapshot) {
+        labels["shield"]?.text = "SHIELD  \(Int(data.shield.rounded()))"
+        labels["weapon"]?.text = "WEAPON  \(data.weaponTier.rawValue)"
+        labels["score"]?.text = String(format: "SCORE  %09d", data.score)
+        labels["wave"]?.text = "WAVE  \(data.wave)"
+        labels["ordnance"]?.text = "MISSILES  \(data.missiles)    BOMBS  \(data.bombs)"
+        labels["combo"]?.text = data.combo > 1 ? "COMBO ×\(data.combo)" : ""
+        labels["boss"]?.text = data.bossHealthFraction.map { "BOSS  \(Int($0 * 100))%" } ?? ""
+    }
+
+    private func consume(_ events: [GameEvent], scene: SKScene) {
+        for event in events {
+            switch event {
+            case .shieldHit:
+                if settings.reducedFlashing {
+                    player.run(.sequence([.fadeAlpha(to: 0.45, duration: 0.06), .fadeAlpha(to: 1, duration: 0.12)]))
+                } else {
+                    let flash = SKSpriteNode(color: .white, size: scene.size)
+                    flash.position = .init(x: scene.size.width / 2, y: scene.size.height / 2)
+                    flash.alpha = 0.22; flash.zPosition = 100
+                    effects.addChild(flash)
+                    flash.run(.sequence([.fadeOut(withDuration: 0.08), .removeFromParent()]))
+                }
+                shake(scene: scene, amount: 9)
+            case .bombDetonated:
+                let ring = SKShapeNode(circleOfRadius: 20)
+                ring.position = player.position; ring.strokeColor = .systemOrange; ring.lineWidth = 8; ring.zPosition = 90
+                effects.addChild(ring)
+                ring.run(.sequence([.group([.scale(to: 30, duration: 0.35), .fadeOut(withDuration: 0.35)]), .removeFromParent()]))
+                shake(scene: scene, amount: 16)
+            case .enemyDestroyed(let id, _):
+                if let position = enemyNodes[id]?.position { makeExplosion(at: position) }
+            case .campaignCompleted:
+                makeExplosion(at: .init(x: 720, y: 520), large: true)
+            default: break
+            }
+        }
+    }
+
+    private func makeBackdrop(in parent: SKNode) {
+        let arena = SKShapeNode(rect: .init(x: Arena.minX, y: Arena.minY, width: Arena.maxX - Arena.minX, height: Arena.maxY - Arena.minY))
+        arena.fillColor = SKColor(calibratedRed: 0.012, green: 0.018, blue: 0.07, alpha: 1)
+        arena.strokeColor = SKColor(calibratedRed: 0.08, green: 0.5, blue: 0.62, alpha: 0.5)
+        arena.lineWidth = 2
+        arena.zPosition = -100
+        parent.addChild(arena)
+        var generator = SeededGenerator(seed: 0x5354415253)
+        for _ in 0..<150 {
+            let star = SKShapeNode(circleOfRadius: generator.unitDouble() * 1.4 + 0.4)
+            star.fillColor = generator.unitDouble() > 0.82 ? .systemIndigo : .white
+            star.strokeColor = .clear
+            star.alpha = generator.unitDouble() * 0.65 + 0.25
+            star.position = .init(x: Arena.minX + generator.unitDouble() * (Arena.maxX - Arena.minX), y: Arena.minY + generator.unitDouble() * (Arena.maxY - Arena.minY))
+            star.zPosition = -90
+            parent.addChild(star)
+        }
+    }
+
+    private func makeConsoles(in parent: SKNode) {
+        for frame in [CGRect(x: 18, y: 26, width: 198, height: 848), CGRect(x: 1_224, y: 26, width: 198, height: 848)] {
+            let node = SKShapeNode(rect: frame, cornerRadius: 18)
+            node.fillColor = SKColor(calibratedWhite: 0.045, alpha: 0.96)
+            node.strokeColor = SKColor(calibratedRed: 0.16, green: 0.55, blue: 0.65, alpha: 0.8)
+            node.lineWidth = 3
+            parent.addChild(node)
+        }
+        addLabel("shield", at: .init(x: 118, y: 790), alignment: .center)
+        addLabel("weapon", at: .init(x: 118, y: 190), alignment: .center)
+        addLabel("score", at: .init(x: 1_324, y: 790), alignment: .center)
+        addLabel("wave", at: .init(x: 1_324, y: 730), alignment: .center)
+        addLabel("ordnance", at: .init(x: 1_324, y: 180), alignment: .center, size: 16)
+        addLabel("combo", at: .init(x: 720, y: 825), alignment: .center, size: 22)
+        addLabel("boss", at: .init(x: 720, y: 790), alignment: .center, size: 18)
+    }
+
+    private func addLabel(_ key: String, at position: CGPoint, alignment: SKLabelHorizontalAlignmentMode, size: CGFloat = 20) {
+        let label = SKLabelNode(fontNamed: "Menlo-Bold")
+        label.fontSize = size; label.fontColor = .cyan; label.horizontalAlignmentMode = alignment; label.position = position; label.zPosition = 60
+        hud.addChild(label); labels[key] = label
+    }
+
+    private func makeExplosion(at position: CGPoint, large: Bool = false) {
+        let count = large ? 42 : 14
+        for index in 0..<count {
+            let spark = SKShapeNode(circleOfRadius: large ? 5 : 3)
+            spark.fillColor = index.isMultiple(of: 3) ? .white : .systemOrange
+            spark.strokeColor = .clear; spark.position = position; spark.zPosition = 70
+            effects.addChild(spark)
+            let angle = Double(index) / Double(count) * Double.pi * 2
+            let distance = CGFloat((large ? 220 : 65) + (index % 5) * 8)
+            spark.run(.sequence([.group([.moveBy(x: cos(angle) * distance, y: sin(angle) * distance, duration: large ? 0.7 : 0.3), .fadeOut(withDuration: large ? 0.7 : 0.3)]), .removeFromParent()]))
+        }
+    }
+
+    private func shake(scene: SKScene, amount: CGFloat) {
+        let scaled = amount * settings.screenShake
+        guard scaled > 0 else { return }
+        world.run(.sequence([.moveBy(x: scaled, y: -scaled * 0.5, duration: 0.025), .moveBy(x: -scaled * 1.5, y: scaled, duration: 0.035), .moveTo(x: 0, duration: 0.045), .moveTo(y: 0, duration: 0.045)]))
+    }
+
+    private func point(_ vector: Vector2) -> CGPoint { .init(x: vector.x, y: vector.y) }
+
+    private func pickupColor(_ kind: PickupKind) -> SKColor {
+        switch kind { case .weapon: .cyan; case .missile: .systemRed; case .bomb: .systemOrange; case .shield: .systemGreen }
+    }
+
+    private func texture(named name: String) -> SKTexture? {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "Art") else { return nil }
+        return SKTexture(imageNamed: url.path)
+    }
+
+    private func triangularTexture(size: CGSize, fill: SKColor, accent: SKColor) -> SKTexture {
+        let image = NSImage(size: size)
+        image.lockFocus()
+        let path = NSBezierPath()
+        path.move(to: .init(x: size.width / 2, y: size.height))
+        path.line(to: .init(x: size.width, y: 0))
+        path.line(to: .init(x: size.width / 2, y: size.height * 0.2))
+        path.line(to: .init(x: 0, y: 0))
+        path.close()
+        fill.setFill(); path.fill()
+        accent.setStroke(); path.lineWidth = 4; path.stroke()
+        image.unlockFocus()
+        return SKTexture(image: image)
+    }
+}

@@ -1,0 +1,153 @@
+import Foundation
+import XCTest
+@_spi(Testing) @testable import TetherstrikeCore
+
+final class CoreTests: XCTestCase {
+    private func catalog() throws -> ContentCatalog { try ContentLoader.bundled() }
+
+    func testBundledContentCoversAllNinetyNineWaves() throws {
+        let content = try catalog()
+        XCTAssertNoThrow(try ContentValidator.validate(content))
+        XCTAssertEqual(content.waves.map(\.number), Array(1...99))
+        XCTAssertEqual(content.waves.first { $0.number == 49 }?.bossID, "umbraRegent")
+        XCTAssertEqual(content.waves.first { $0.number == 99 }?.bossID, "vectorHeart")
+        XCTAssertEqual(Set(content.enemies.values.map(\.family)).count, 11)
+    }
+
+    func testDifficultyContract() {
+        XCTAssertEqual(Difficulty.rookie.projectileSpeedMultiplier, 0.85)
+        XCTAssertEqual(Difficulty.rookie.damageMultiplier, 0.75)
+        XCTAssertEqual(Difficulty.pilot.scoreMultiplier, 1)
+        XCTAssertEqual(Difficulty.ace.projectileSpeedMultiplier, 1.2)
+        XCTAssertEqual(Difficulty.ace.damageMultiplier, 1.25)
+        XCTAssertEqual(Difficulty.ace.scoreMultiplier, 1.5)
+    }
+
+    func testSeededGeneratorIsRepeatable() {
+        var left = SeededGenerator(seed: 42)
+        var right = SeededGenerator(seed: 42)
+        XCTAssertEqual((0..<1_000).map { _ in left.next() }, (0..<1_000).map { _ in right.next() })
+    }
+
+    func testFixedStepAccumulatorIsDisplayRateIndependent() throws {
+        let content = try catalog()
+        var atSixty = try GameSimulation(catalog: content, seed: 7)
+        var atOneTwenty = try GameSimulation(catalog: content, seed: 7)
+        var accumulatorA = 0.0
+        var accumulatorB = 0.0
+        for _ in 0..<600 { atSixty.advance(realTime: 1.0 / 60, accumulator: &accumulatorA, input: .init(moveAxis: 0.25, isFiring: true)) }
+        for _ in 0..<1_200 { atOneTwenty.advance(realTime: 1.0 / 120, accumulator: &accumulatorB, input: .init(moveAxis: 0.25, isFiring: true)) }
+        XCTAssertEqual(atSixty.snapshot(), atOneTwenty.snapshot())
+    }
+
+    func testMovementClampsToArena() throws {
+        var game = try GameSimulation(catalog: catalog(), seed: 8)
+        for _ in 0..<1_000 { game.advance(input: .init(moveAxis: -1)) }
+        XCTAssertEqual(game.player.position.x, Arena.minX + 28, accuracy: 0.001)
+        game.restoreCheckpoint()
+        for _ in 0..<1_000 { game.advance(input: .init(moveAxis: 1)) }
+        XCTAssertEqual(game.player.position.x, Arena.maxX - 28, accuracy: 0.001)
+    }
+
+    func testDamageDegradesWeaponAndShieldRechargesAfterDelay() throws {
+        let start = Checkpoint(campaignSeed: 9, inventory: .init(), weaponTier: .quad)
+        var game = try GameSimulation(catalog: catalog(), checkpoint: start)
+        game._testInflictDamage(25)
+        XCTAssertEqual(game.player.weaponTier, .triple)
+        XCTAssertEqual(game.player.shield, 75)
+        for _ in 0..<(2 * GameSimulation.ticksPerSecond - 1) { game.advance(input: .init()) }
+        XCTAssertEqual(game.player.shield, 75, accuracy: 0.001)
+        game.advance(input: .init())
+        XCTAssertGreaterThan(game.player.shield, 75)
+    }
+
+    func testBaseTierHitDoesNotDegradeBelowSingle() throws {
+        var game = try GameSimulation(catalog: catalog(), seed: 10)
+        game._testInflictDamage(10)
+        XCTAssertEqual(game.player.weaponTier, .single)
+        XCTAssertEqual(game.player.shield, 90)
+    }
+
+    func testZeroShieldDestroysAndCheckpointRestoresBankedState() throws {
+        let start = Checkpoint(nextWave: 11, campaignSeed: 12, bankedScore: 4_200, inventory: .init(missiles: 4, bombs: 3), weaponTier: .twin)
+        var game = try GameSimulation(catalog: catalog(), checkpoint: start)
+        game._testInflictDamage(100)
+        XCTAssertEqual(game.status, .destroyed)
+        game.restoreCheckpoint()
+        XCTAssertEqual(game.status, .playing)
+        XCTAssertEqual(game.currentWave, 11)
+        XCTAssertEqual(game.score, 4_200)
+        XCTAssertEqual(game.player.weaponTier, .twin)
+        XCTAssertEqual(game.player.inventory, start.inventory)
+    }
+
+    func testMissileAndBombConsumeInventoryOnEdges() throws {
+        let start = Checkpoint(campaignSeed: 13, inventory: .init(missiles: 2, bombs: 2))
+        var game = try GameSimulation(catalog: catalog(), checkpoint: start)
+        game._testInsertEnemy(definitionID: "needleScout", at: .init(x: 720, y: 500))
+        game.advance(input: .init(launchMissile: true, detonateBomb: true))
+        XCTAssertEqual(game.player.inventory.missiles, 1)
+        XCTAssertEqual(game.player.inventory.bombs, 1)
+        game.advance(input: .init(launchMissile: true, detonateBomb: true))
+        XCTAssertEqual(game.player.inventory.missiles, 1)
+        XCTAssertEqual(game.player.inventory.bombs, 1)
+    }
+
+    func testClawCapturesOnlyFirstPickupAndAppliesOnRetraction() throws {
+        var game = try GameSimulation(catalog: catalog(), seed: 14)
+        let x = game.player.position.x
+        game._testInsertPickup(.missile, at: .init(x: x, y: Arena.playerY + 90))
+        game._testInsertPickup(.bomb, at: .init(x: x, y: Arena.playerY + 110))
+        game.advance(input: .init(deployClaw: true))
+        for _ in 0..<120 where game.claw.isActive { game.advance(input: .init()) }
+        XCTAssertEqual(game.player.inventory.missiles, 5)
+        XCTAssertEqual(game.player.inventory.bombs, 2)
+        XCTAssertEqual(game.pickups.count, 1)
+    }
+
+    func testCollisionResolutionUsesStableEntityOrder() throws {
+        var game = try GameSimulation(catalog: catalog(), seed: 15)
+        game._testInsertEnemy(definitionID: "needleScout", at: .init(x: 720, y: 400), health: 1)
+        game._testInsertEnemy(definitionID: "needleScout", at: .init(x: 720, y: 400), health: 1)
+        game._testInsertProjectile(owner: .player, kind: .primary, at: .init(x: 720, y: 400))
+        game.advance(input: .init())
+        XCTAssertEqual(game.enemies.count, 1)
+        XCTAssertEqual(game.combo, 1)
+    }
+
+    func testPauseStopsSimulationTick() throws {
+        var game = try GameSimulation(catalog: catalog(), seed: 16)
+        game.advance(input: .init(pause: true))
+        XCTAssertTrue(game.paused)
+        let tick = game.tick
+        for _ in 0..<30 { game.advance(input: .init()) }
+        XCTAssertEqual(game.tick, tick)
+        game.advance(input: .init(pause: true))
+        XCTAssertFalse(game.paused)
+    }
+
+    func testScoreTopTenAndTieOrdering() {
+        var save = SaveData()
+        let base = Date(timeIntervalSince1970: 1_000)
+        for index in 0..<12 { save.record(.init(score: index * 100, wave: index, completed: false, date: base.addingTimeInterval(Double(index))), difficulty: .pilot) }
+        XCTAssertEqual(save.scores[.pilot]?.count, 10)
+        XCTAssertEqual(save.scores[.pilot]?.first?.score, 1_100)
+        XCTAssertEqual(save.scores[.pilot]?.last?.score, 200)
+    }
+
+    func testSaveMigrationAddsVersionTwoDefaults() throws {
+        let legacy = Data("{\"schemaVersion\":1,\"campaigns\":{},\"scores\":{}}".utf8)
+        let migrated = try SaveMigrator.decodeAndMigrate(legacy)
+        XCTAssertEqual(migrated.schemaVersion, 2)
+        XCTAssertEqual(migrated.scores[.rookie], [])
+        XCTAssertEqual(migrated.scores[.pilot], [])
+        XCTAssertEqual(migrated.scores[.ace], [])
+    }
+
+    func testFutureSaveIsRejected() {
+        let future = Data("{\"schemaVersion\":999}".utf8)
+        XCTAssertThrowsError(try SaveMigrator.decodeAndMigrate(future)) { error in
+            XCTAssertEqual(error as? SaveMigrationError, .unsupportedFutureSchema(999))
+        }
+    }
+}

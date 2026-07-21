@@ -1,0 +1,52 @@
+// swift-tools-version: 6.2
+
+import PackageDescription
+
+let package = Package(
+    name: "Tetherstrike",
+    platforms: [.macOS(.v14)],
+    products: [
+        .library(name: "TetherstrikeCore", targets: ["TetherstrikeCore"]),
+        .library(name: "TetherstrikePresentation", targets: ["TetherstrikePresentation"]),
+        .executable(name: "Tetherstrike", targets: ["TetherstrikeApp"]),
+        .executable(name: "TetherstrikeCoreChecks", targets: ["TetherstrikeCoreChecks"]),
+    ],
+    targets: [
+        .target(
+            name: "TetherstrikeCore",
+            resources: [.process("Resources")],
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .target(
+            name: "TetherstrikePresentation",
+            dependencies: ["TetherstrikeCore"],
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .executableTarget(
+            name: "TetherstrikeApp",
+            dependencies: ["TetherstrikeCore", "TetherstrikePresentation"],
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .executableTarget(
+            name: "TetherstrikeCoreChecks",
+            dependencies: ["TetherstrikeCore"],
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .testTarget(
+            name: "TetherstrikeCoreTests",
+            dependencies: ["TetherstrikeCore"],
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .testTarget(
+            name: "TetherstrikePresentationTests",
+            dependencies: ["TetherstrikePresentation", "TetherstrikeCore"],
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .testTarget(
+            name: "TetherstrikeUITests",
+            dependencies: ["TetherstrikeCore"],
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+    ],
+    swiftLanguageModes: [.v6]
+)

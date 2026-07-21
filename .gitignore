@@ -1,0 +1,9 @@
+.DS_Store
+/.build/
+/DerivedData/
+/build/
+/dist/
+*.xcuserstate
+xcuserdata/
+ArtSource/ImageGen/*-working.*
+!ArtSource/ImageGen/README.md
