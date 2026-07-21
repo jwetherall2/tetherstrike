@@ -12,26 +12,33 @@ if ! xcrun --find swift >/dev/null 2>&1; then
 fi
 
 cd "${repo_root}"
-swift build -c "${configuration}" --product Tetherstrike
-binary_dir="$(swift build -c "${configuration}" --show-bin-path)"
-binary_path="${binary_dir}/Tetherstrike"
+swift build -c "${configuration}" --arch arm64 --product Tetherstrike
+arm_binary_dir="$(swift build -c "${configuration}" --arch arm64 --show-bin-path)"
+swift build -c "${configuration}" --arch x86_64 --product Tetherstrike
+x86_binary_dir="$(swift build -c "${configuration}" --arch x86_64 --show-bin-path)"
+arm_binary_path="${arm_binary_dir}/Tetherstrike"
+x86_binary_path="${x86_binary_dir}/Tetherstrike"
 
-if [[ ! -x "${binary_path}" ]]; then
-    print -u2 "Built executable was not found at ${binary_path}."
+if [[ ! -x "${arm_binary_path}" || ! -x "${x86_binary_path}" ]]; then
+    print -u2 "One or more architecture-specific executables were not produced."
     exit 1
 fi
 
+rm -rf "${app_path}"
 mkdir -p "${app_path}/Contents/MacOS" "${app_path}/Contents/Resources"
-cp "${binary_path}" "${app_path}/Contents/MacOS/Tetherstrike"
+lipo -create "${arm_binary_path}" "${x86_binary_path}" -output "${app_path}/Contents/MacOS/Tetherstrike"
+lipo "${app_path}/Contents/MacOS/Tetherstrike" -verify_arch arm64 x86_64
 cp "${repo_root}/Config/Info.plist" "${app_path}/Contents/Info.plist"
 
-for resource_bundle in "${binary_dir}"/*.bundle(N); do
+for resource_bundle in "${arm_binary_dir}"/*.bundle(N); do
     cp -R "${resource_bundle}" "${app_path}/Contents/Resources/"
 done
 if [[ -d "${repo_root}/Resources/Art" ]]; then cp -R "${repo_root}/Resources/Art" "${app_path}/Contents/Resources/Art"; fi
 if [[ -d "${repo_root}/Resources/Audio" ]]; then cp -R "${repo_root}/Resources/Audio" "${app_path}/Contents/Resources/Audio"; fi
+if [[ -f "${repo_root}/Resources/Art/AppIcon.icns" ]]; then cp "${repo_root}/Resources/Art/AppIcon.icns" "${app_path}/Contents/Resources/AppIcon.icns"; fi
 
 plutil -lint "${app_path}/Contents/Info.plist"
+dsymutil "${app_path}/Contents/MacOS/Tetherstrike" -o "${output_root}/Tetherstrike.app.dSYM"
 
 if [[ -n "${TETHERSTRIKE_SIGN_IDENTITY:-}" ]]; then
     codesign --force --deep --options runtime --timestamp --entitlements "${repo_root}/Config/Tetherstrike.entitlements" --sign "${TETHERSTRIKE_SIGN_IDENTITY}" "${app_path}"
@@ -41,3 +48,4 @@ else
 fi
 
 print "App bundle: ${app_path}"
+print "Architectures: $(lipo -archs "${app_path}/Contents/MacOS/Tetherstrike")"

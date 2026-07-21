@@ -1,0 +1,8 @@
+Use case: logo-brand
+Asset type: macOS application icon master artwork
+Primary request: A bold original icon symbol combining a compact upward-pointing interceptor silhouette with a single curved mechanical tether ending in a diamond capture head, contained inside a deep blue-violet rounded-square field.
+Style/medium: premium painted game icon with crisp vector-friendly silhouette, subtle ceramic and copper material detail, restrained dimensional lighting
+Composition/framing: centered, symmetric visual weight, generous macOS icon safe margin, recognizable at 16 pixels, no external mockup or device frame
+Color palette: near-black blue-violet field, ivory ship, warm copper tether, controlled cyan glow, tiny amber accent
+Constraints: no text, letters, numbers, logos, trademarks, watermark, transparency checkerboard, copyrighted ship silhouette, excessive detail, or green dominant color
+Avoid: photorealism, screenshot, UI panel, circular badge cliché, excessive bloom

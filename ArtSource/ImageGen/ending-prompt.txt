@@ -1,0 +1,9 @@
+Use case: illustration-story
+Asset type: 16:10 ending narrative illustration for a macOS game
+Primary request: An original white-and-copper interceptor travels home through calm blue-violet space as a chain of distant frontier relay lights returns one by one behind it. Broken copper orbit rails frame a clear route toward a pale cobalt dawn; the battle is over.
+Style/medium: premium neo-retro painted 2D game illustration with selective pixel texture, strong silhouettes, restrained bloom
+Composition/framing: wide 16:10 cinematic composition, small ship moving upward through the center, luminous route receding into distance, quiet negative space for app-rendered ending copy, no embedded text
+Lighting/mood: relief, scale, and earned hope; restrained cyan, cobalt, and warm amber lights
+Color palette: near-black blue-violet, ivory, copper, cobalt, cyan, amber
+Constraints: wholly original spacecraft and environment; no logos, trademarks, watermark, captions, letters, UI frames, cockpit view, planets dominating the frame, or recognizable franchise imagery
+Avoid: photorealism, explosion, active combat, excessive bloom, green dominant color

@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import TetherstrikeAppSupport
 import TetherstrikeCore
 import TetherstrikePresentation
 
@@ -41,6 +42,7 @@ final class GameModel: ObservableObject, GameSceneDriver {
             let catalog = try ContentLoader.bundled()
             try ContentValidator.validate(catalog)
             self.catalog = catalog
+            try validateRuntimeResources()
         } catch {
             startupError = "Campaign content could not be loaded: \(error)"
         }
@@ -55,6 +57,10 @@ final class GameModel: ObservableObject, GameSceneDriver {
             saveNotice = "The save could not be read. Progress is unchanged on disk; a new campaign can still be started."
         }
         input.onActiveControllerDisconnect = { [weak self] in self?.handleControllerDisconnect() }
+        settings.onChange = { [weak self] in
+            guard let self else { return }
+            self.audio.apply(settings: self.settings)
+        }
         audio.apply(settings: settings)
         audio.playMusic("title-loop")
         observeApplicationLifecycle()
@@ -127,6 +133,9 @@ final class GameModel: ObservableObject, GameSceneDriver {
     func quitToTitle() {
         if let simulation {
             saveData.campaigns[selectedDifficulty] = CampaignSlot(checkpoint: simulation.checkpoint)
+            if simulation.status == .destroyed {
+                saveData.record(.init(score: simulation.bankedScore, wave: simulation.currentWave, completed: false), difficulty: selectedDifficulty)
+            }
             persistSave()
         }
         simulation = nil; currentSnapshot = nil; overlay = nil; screen = .title
@@ -141,7 +150,9 @@ final class GameModel: ObservableObject, GameSceneDriver {
         game.advance(realTime: deltaTime, accumulator: &accumulator, input: frame)
         let events = game.drainEvents()
         simulation = game
-        currentSnapshot = game.snapshot()
+        let snapshot = game.snapshot()
+        currentSnapshot = snapshot
+        updateGameplayMusic(snapshot)
         process(events)
         presentationEvents.append(contentsOf: events)
     }
@@ -153,6 +164,8 @@ final class GameModel: ObservableObject, GameSceneDriver {
 
     func scores(for difficulty: Difficulty) -> [HighScore] { saveData.scores[difficulty, default: []] }
     var canContinue: Bool { saveData.campaigns.values.contains { !$0.completed } }
+    func playMenuMove() { audio.playEffect("menu-move") }
+    func playMenuSelect() { audio.playEffect("menu-select") }
 
     private func preferredContinueDifficulty() -> Difficulty {
         if let active = Difficulty.allCases.first(where: { saveData.campaigns[$0]?.completed == false }) { return active }
@@ -176,14 +189,16 @@ final class GameModel: ObservableObject, GameSceneDriver {
     private func process(_ events: [GameEvent]) {
         for event in events {
             switch event {
-            case .primaryFired: audio.playEffect("primary")
+            case .primaryFired(let tier): audio.playEffect("primary-\(tier.rawValue)")
             case .missileFired: audio.playEffect("missile")
             case .bombDetonated: audio.playEffect("bomb")
             case .clawExtended: audio.playEffect("claw-extend")
             case .clawCaptured: audio.playEffect("claw-capture")
             case .shieldHit: audio.playEffect("shield-hit")
+            case .shieldRechargeStarted: audio.playEffect("shield-recharge")
             case .enemyDestroyed: audio.playEffect("explosion")
-            case .pickupCollected: audio.playEffect("pickup")
+            case .bossPhaseChanged: audio.playEffect("alert")
+            case .pickupCollected(let kind): audio.playEffect("pickup-\(kind.rawValue)")
             case .pauseChanged(let paused):
                 overlay = paused ? .paused : nil
                 if paused { audio.pause() } else { audio.resume() }
@@ -194,7 +209,7 @@ final class GameModel: ObservableObject, GameSceneDriver {
             case .playerDestroyed:
                 overlay = .gameOver
                 audio.playEffect("player-destroyed")
-            case .waveCompleted(let wave) where [16, 32, 49, 66, 83].contains(wave):
+            case .waveCompleted(let wave) where [16, 32, 66, 83].contains(wave):
                 if overlay == nil { screen = .briefing(Sector.forWave(wave + 1)) }
             case .campaignCompleted(let score):
                 let result = HighScore(score: score, wave: 99, completed: true)
@@ -233,4 +248,46 @@ final class GameModel: ObservableObject, GameSceneDriver {
     private func musicName(for sector: Sector) -> String {
         switch sector { case .frontierAlarm, .enemyInterior: "combat-one"; case .shatteredRelay, .furnaceReach: "combat-two"; case .umbraGate, .lastVector: "combat-three" }
     }
+
+    private func updateGameplayMusic(_ snapshot: GameSnapshot) {
+        if snapshot.hud.bossHealthFraction != nil {
+            audio.playMusic(snapshot.hud.wave == 49 ? "boss-one" : "boss-two")
+        } else {
+            audio.playMusic(musicName(for: Sector.forWave(snapshot.hud.wave)))
+        }
+    }
+
+    private func validateRuntimeResources() throws {
+        let art = [
+            "opening", "ending", "player-tier-1", "player-tier-2", "player-tier-3", "player-tier-4", "player-hit", "player-shield", "claw-head",
+            "needleScout", "arcWeaver", "relayMite", "umbraSkate", "vaultLeech", "furnaceRay", "cinderEscort", "vectorShrike",
+            "bastionPod", "helixWarden", "crownEngine", "umbraRegent", "umbraRegent-phase-2", "umbraRegent-phase-3", "vectorHeart", "vectorHeart-phase-2", "vectorHeart-phase-3", "vectorHeart-phase-4",
+            "pickup-weapon", "pickup-missile", "pickup-bomb", "pickup-shield", "projectile-primary-1", "projectile-missile", "projectile-hostile-orb", "projectile-hostile-homing",
+        ] + Sector.allCases.flatMap { sector -> [String] in
+            let prefix: String
+            switch sector {
+            case .frontierAlarm: prefix = "sector-frontier-alarm"
+            case .shatteredRelay: prefix = "sector-shattered-relay"
+            case .umbraGate: prefix = "sector-umbra-gate"
+            case .enemyInterior: prefix = "sector-enemy-interior"
+            case .furnaceReach: prefix = "sector-furnace-reach"
+            case .lastVector: prefix = "sector-last-vector"
+            }
+            return ["\(prefix)-far", "\(prefix)-middle", "\(prefix)-near", "\(prefix)-briefing"]
+        }
+        let audio = ["title-loop", "combat-one", "combat-two", "combat-three", "boss-one", "boss-two", "ending-cue", "primary-1", "primary-2", "primary-3", "primary-4", "missile", "bomb", "claw-extend", "claw-capture", "pickup-weapon", "pickup-missile", "pickup-bomb", "pickup-shield", "shield-hit", "shield-recharge", "explosion", "player-destroyed", "alert", "menu-move", "menu-select"]
+        for name in art where resourceURL(name: name, extension: "png", folder: "Art") == nil { throw RuntimeResourceError.missing("Art/\(name).png") }
+        for name in audio where resourceURL(name: name, extension: "wav", folder: "Audio") == nil { throw RuntimeResourceError.missing("Audio/\(name).wav") }
+    }
+
+    private func resourceURL(name: String, extension fileExtension: String, folder: String) -> URL? {
+        if let url = Bundle.main.url(forResource: name, withExtension: fileExtension, subdirectory: folder) { return url }
+        let development = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("Resources/\(folder)/\(name).\(fileExtension)")
+        return FileManager.default.fileExists(atPath: development.path) ? development : nil
+    }
+}
+
+private enum RuntimeResourceError: Error, CustomStringConvertible {
+    case missing(String)
+    var description: String { switch self { case .missing(let path): "Missing required release resource \(path)" } }
 }

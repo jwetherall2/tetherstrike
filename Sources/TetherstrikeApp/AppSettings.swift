@@ -40,6 +40,7 @@ struct InputBindings: Codable, Equatable, Sendable {
 
 @MainActor
 final class AppSettings: ObservableObject {
+    var onChange: (() -> Void)?
     @Published var highContrastProjectiles = false { didSet { persist() } }
     @Published var reducedFlashing = false { didSet { persist() } }
     @Published var screenShake = 0.65 { didSet { persist() } }
@@ -66,10 +67,10 @@ final class AppSettings: ObservableObject {
         self.defaults = defaults
         highContrastProjectiles = defaults.bool(forKey: Key.highContrast)
         reducedFlashing = defaults.bool(forKey: Key.reducedFlashing)
-        screenShake = defaults.object(forKey: Key.screenShake) as? Double ?? 0.65
-        masterVolume = defaults.object(forKey: Key.master) as? Double ?? 0.85
-        musicVolume = defaults.object(forKey: Key.music) as? Double ?? 0.65
-        effectsVolume = defaults.object(forKey: Key.effects) as? Double ?? 0.8
+        screenShake = Self.clamp(defaults.object(forKey: Key.screenShake) as? Double ?? 0.65)
+        masterVolume = Self.clamp(defaults.object(forKey: Key.master) as? Double ?? 0.85)
+        musicVolume = Self.clamp(defaults.object(forKey: Key.music) as? Double ?? 0.65)
+        effectsVolume = Self.clamp(defaults.object(forKey: Key.effects) as? Double ?? 0.8)
         fullscreen = defaults.bool(forKey: Key.fullscreen)
         if let data = defaults.data(forKey: Key.bindings), let decoded = try? JSONDecoder().decode(InputBindings.self, from: data) { bindings = decoded }
         loading = false
@@ -81,6 +82,8 @@ final class AppSettings: ObservableObject {
 
     func resetBindings() { bindings = .defaults }
 
+    private static func clamp(_ value: Double) -> Double { min(max(value, 0), 1) }
+
     private func persist() {
         guard !loading else { return }
         defaults.set(highContrastProjectiles, forKey: Key.highContrast)
@@ -91,5 +94,6 @@ final class AppSettings: ObservableObject {
         defaults.set(effectsVolume, forKey: Key.effects)
         defaults.set(fullscreen, forKey: Key.fullscreen)
         defaults.set(try? JSONEncoder().encode(bindings), forKey: Key.bindings)
+        onChange?()
     }
 }

@@ -7,7 +7,7 @@ final class InputCoordinator: NSObject, ObservableObject {
     private(set) var pressedKeyCodes: Set<UInt16> = []
     private(set) var pressedMouseButtons: Set<Int> = []
     private(set) var pointerAxis: Double?
-    private(set) var controllerConnected = false
+    @Published private(set) var controllerConnected = false
     private(set) var controllerWasActive = false
     var onActiveControllerDisconnect: (() -> Void)?
 
@@ -44,8 +44,9 @@ final class InputCoordinator: NSObject, ObservableObject {
         let digitalAxis = (keyboard(.moveRight) ? 1.0 : 0) - (keyboard(.moveLeft) ? 1.0 : 0)
         let selectedAxis: Double
         if abs(controllerAxis) > 0.12 { selectedAxis = controllerAxis; controllerWasActive = true }
+        else if digitalAxis != 0 { selectedAxis = digitalAxis }
         else if let pointerAxis { selectedAxis = pointerAxis }
-        else { selectedAxis = digitalAxis }
+        else { selectedAxis = 0 }
         return InputFrame(
             moveAxis: selectedAxis,
             isFiring: keyboard(.fire) || button(.fire) || pressedMouseButtons.contains(0),
@@ -69,9 +70,9 @@ final class InputCoordinator: NSObject, ObservableObject {
     }
 
     private func connect(_ newController: GCController) {
+        guard let pad = newController.extendedGamepad else { return }
         controller = newController
         controllerConnected = true
-        guard let pad = newController.extendedGamepad else { return }
         pad.valueChangedHandler = { [weak self] gamepad, _ in
             Task { @MainActor in self?.capture(gamepad) }
         }

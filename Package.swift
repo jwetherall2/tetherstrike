@@ -10,6 +10,8 @@ let package = Package(
         .library(name: "TetherstrikePresentation", targets: ["TetherstrikePresentation"]),
         .executable(name: "Tetherstrike", targets: ["TetherstrikeApp"]),
         .executable(name: "TetherstrikeCoreChecks", targets: ["TetherstrikeCoreChecks"]),
+        .executable(name: "TetherstrikeIntegrationChecks", targets: ["TetherstrikeIntegrationChecks"]),
+        .executable(name: "TetherstrikeResourceChecks", targets: ["TetherstrikeResourceChecks"]),
     ],
     targets: [
         .target(
@@ -22,14 +24,28 @@ let package = Package(
             dependencies: ["TetherstrikeCore"],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
+        .target(
+            name: "TetherstrikeAppSupport",
+            dependencies: ["TetherstrikeCore"],
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
         .executableTarget(
             name: "TetherstrikeApp",
-            dependencies: ["TetherstrikeCore", "TetherstrikePresentation"],
+            dependencies: ["TetherstrikeCore", "TetherstrikePresentation", "TetherstrikeAppSupport"],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .executableTarget(
             name: "TetherstrikeCoreChecks",
             dependencies: ["TetherstrikeCore"],
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .executableTarget(
+            name: "TetherstrikeIntegrationChecks",
+            dependencies: ["TetherstrikeCore", "TetherstrikeAppSupport"],
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .executableTarget(
+            name: "TetherstrikeResourceChecks",
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .testTarget(

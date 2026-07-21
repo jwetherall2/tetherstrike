@@ -6,6 +6,7 @@
     <key>CFBundleDisplayName</key><string>Tetherstrike</string>
     <key>CFBundleExecutable</key><string>Tetherstrike</string>
     <key>CFBundleIdentifier</key><string>game.tetherstrike.macos</string>
+    <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
     <key>CFBundleName</key><string>Tetherstrike</string>
     <key>CFBundlePackageType</key><string>APPL</string>

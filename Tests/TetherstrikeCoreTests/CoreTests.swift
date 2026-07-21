@@ -93,6 +93,33 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(game.player.inventory.bombs, 1)
     }
 
+    func testBombDestroysOrdinaryEnemyButOnlyDamagesMiniBoss() throws {
+        let start = Checkpoint(campaignSeed: 131, inventory: .init(missiles: 0, bombs: 1))
+        var game = try GameSimulation(catalog: catalog(), checkpoint: start)
+        game._testInsertEnemy(definitionID: "needleScout", at: .init(x: 600, y: 500), health: 2)
+        game._testInsertEnemy(definitionID: "bastionPod", at: .init(x: 800, y: 500), health: 26)
+        game.advance(input: .init(detonateBomb: true))
+        XCTAssertFalse(game.enemies.contains { $0.definitionID == "needleScout" })
+        let miniBoss = try XCTUnwrap(game.enemies.first { $0.definitionID == "bastionPod" })
+        XCTAssertEqual(miniBoss.health, 18, accuracy: 0.001)
+    }
+
+    func testHomingProjectileCurvesTowardPlayer() throws {
+        let content = try catalog()
+        let checkpoint = Checkpoint(nextWave: 3, campaignSeed: 132)
+        var game = try GameSimulation(catalog: content, checkpoint: checkpoint)
+        for _ in 0..<400 {
+            game.advance(input: .init(moveAxis: -1))
+            if game.projectiles.contains(where: { $0.kind == .homingHostile }) { break }
+        }
+        guard let before = game.projectiles.first(where: { $0.kind == .homingHostile }) else {
+            return XCTFail("wave 3 did not produce homing fire")
+        }
+        game.advance(input: .init(moveAxis: 1))
+        let after = try XCTUnwrap(game.projectiles.first { $0.id == before.id })
+        XCTAssertNotEqual(after.velocity, before.velocity)
+    }
+
     func testClawCapturesOnlyFirstPickupAndAppliesOnRetraction() throws {
         var game = try GameSimulation(catalog: catalog(), seed: 14)
         let x = game.player.position.x

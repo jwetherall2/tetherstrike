@@ -1,0 +1,9 @@
+Use case: illustration-story
+Asset type: 16:10 opening narrative illustration for a macOS game
+Primary request: An original compact white-and-copper interceptor rests inside a dark frontier hangar while a distant broken relay begins transmitting thin cyan warning vectors into blue-violet space. The ship is small in frame and poised to launch; no people are shown.
+Style/medium: premium neo-retro painted 2D game illustration with selective pixel texture, strong silhouettes, restrained bloom
+Composition/framing: wide 16:10 cinematic composition, ship in the lower third, open dark space above for interface copy added by the app, no embedded text
+Lighting/mood: quiet alarm and resolve, cold cobalt ambient light with restrained cyan and amber accents
+Color palette: near-black blue-violet, ivory, copper, cobalt, cyan, tiny amber
+Constraints: wholly original spacecraft and environment; no logos, trademarks, watermark, captions, letters, UI frames, cockpit view, or recognizable franchise imagery
+Avoid: photorealism, excessive bloom, crowded battle, humanoid characters, green dominant color

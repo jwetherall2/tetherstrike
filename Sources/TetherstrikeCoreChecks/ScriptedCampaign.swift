@@ -2,26 +2,29 @@ import Foundation
 @_spi(Testing) import TetherstrikeCore
 
 struct CampaignVerificationReport {
+    var difficulty: Difficulty
     var finalWave: Int
     var completed: Bool
     var ticks: Int
     var deaths: Int
     var checkpoints: Int
+    var bossPhases: [String: Set<Int>]
 }
 
-func verifyScriptedCampaign(catalog: ContentCatalog, startingAt startWave: Int = 1, through targetWave: Int, tickLimit: Int = 120_000) throws -> CampaignVerificationReport {
+func verifyScriptedCampaign(catalog: ContentCatalog, difficulty: Difficulty, startingAt startWave: Int = 1, through targetWave: Int, tickLimit: Int = 120_000) throws -> CampaignVerificationReport {
     let startingLoadout = Checkpoint(nextWave: startWave, campaignSeed: 0xCAFE_BABE ^ UInt64(startWave), inventory: .init(missiles: 9, bombs: 5), weaponTier: .quad)
-    var game = try GameSimulation(catalog: catalog, difficulty: .rookie, checkpoint: startingLoadout)
+    var game = try GameSimulation(catalog: catalog, difficulty: difficulty, checkpoint: startingLoadout)
     var totalTicks = 0
     var deaths = 0
     var checkpoints = 0
+    var bossPhases: [String: Set<Int>] = [:]
     var priorCheckpointWave = startWave
     var retryVariant = 0
     let maxTicks = tickLimit
 
     while totalTicks < maxTicks {
-        if game.status == .completed { return .init(finalWave: 99, completed: true, ticks: totalTicks, deaths: deaths, checkpoints: checkpoints) }
-        if game.currentWave > targetWave { return .init(finalWave: game.currentWave, completed: false, ticks: totalTicks, deaths: deaths, checkpoints: checkpoints) }
+        if game.status == .completed { return .init(difficulty: difficulty, finalWave: 99, completed: true, ticks: totalTicks, deaths: deaths, checkpoints: checkpoints, bossPhases: bossPhases) }
+        if game.currentWave > targetWave { return .init(difficulty: difficulty, finalWave: game.currentWave, completed: false, ticks: totalTicks, deaths: deaths, checkpoints: checkpoints, bossPhases: bossPhases) }
         if game.status == .destroyed {
             deaths += 1
             retryVariant += 1
@@ -48,6 +51,11 @@ func verifyScriptedCampaign(catalog: ContentCatalog, startingAt startWave: Int =
         let useBomb = snapshot.hud.bombs > 0 && (hostileCount >= 16 || snapshot.hud.shield < 38 || (bossActive && snapshot.hud.bossHealthFraction ?? 1 < 0.45)) && totalTicks.isMultiple(of: 31)
         game.advance(input: .init(moveAxis: axis, isFiring: true, deployClaw: canClaw, launchMissile: useMissile, detonateBomb: useBomb))
         totalTicks += 1
+        for event in game.drainEvents() {
+            if case .bossPhaseChanged(let id, let phase) = event {
+                bossPhases[id, default: []].insert(phase)
+            }
+        }
 
         if game.checkpoint.nextWave != priorCheckpointWave {
             checkpoints += 1
@@ -63,17 +71,38 @@ func verifyScriptedCampaign(catalog: ContentCatalog, startingAt startWave: Int =
     throw CheckFailure(description: "scripted pilot timed out at wave \(game.currentWave) after \(totalTicks) ticks; waveTick=\(game.waveTick), deaths=\(deaths), enemies=\(final.enemies.count), projectiles=\(final.projectiles.count), shield=\(final.player.shield), playerX=\(final.player.position.x), enemySample=\(sample)")
 }
 
-func verifyEveryWave(catalog: ContentCatalog) throws -> CampaignVerificationReport {
-    var aggregate = CampaignVerificationReport(finalWave: 1, completed: false, ticks: 0, deaths: 0, checkpoints: 0)
+func verifyEveryWave(catalog: ContentCatalog, difficulty: Difficulty) throws -> CampaignVerificationReport {
+    var aggregate = CampaignVerificationReport(difficulty: difficulty, finalWave: 1, completed: false, ticks: 0, deaths: 0, checkpoints: 0, bossPhases: [:])
     for wave in 1...99 {
-        let report = try verifyScriptedCampaign(catalog: catalog, startingAt: wave, through: wave)
+        let report = try verifyScriptedCampaign(catalog: catalog, difficulty: difficulty, startingAt: wave, through: wave)
         aggregate.finalWave = wave
         aggregate.completed = report.completed
         aggregate.ticks += report.ticks
         aggregate.deaths += report.deaths
         aggregate.checkpoints += report.checkpoints
+        for (id, phases) in report.bossPhases { aggregate.bossPhases[id, default: []].formUnion(phases) }
     }
     return aggregate
+}
+
+func verifyProjectileStress(catalog: ContentCatalog, projectileCount: Int = 250, ticks: Int = 600) throws -> (averageMilliseconds: Double, maximumMilliseconds: Double) {
+    var game = try GameSimulation(catalog: catalog, difficulty: .ace, seed: 0x5354_5245_5353)
+    for index in 0..<projectileCount {
+        let x = Arena.minX + 40 + Double(index % 20) * 68
+        let y = 500 + Double((index / 20) % 6) * 45
+        game._testInsertProjectile(owner: .enemy, kind: .hostile, at: .init(x: x, y: y), velocity: .zero, damage: 0)
+    }
+    var total = 0.0
+    var maximum = 0.0
+    for _ in 0..<ticks {
+        let start = Date.timeIntervalSinceReferenceDate
+        game.advance(input: .init(moveAxis: -1))
+        _ = game.drainEvents()
+        let elapsed = (Date.timeIntervalSinceReferenceDate - start) * 1_000
+        total += elapsed
+        maximum = max(maximum, elapsed)
+    }
+    return (total / Double(ticks), maximum)
 }
 
 private func safestReachableX(snapshot: GameSnapshot, preferredX: Double, retryVariant: Int) -> Double {

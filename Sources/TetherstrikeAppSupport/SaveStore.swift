@@ -1,19 +1,19 @@
 import Foundation
 import TetherstrikeCore
 
-enum SaveLoadResult: Sendable {
+public enum SaveLoadResult: Sendable {
     case fresh(SaveData)
     case loaded(SaveData)
     case recoveredFromBackup(SaveData)
 }
 
-struct SaveStore: Sendable {
-    let directory: URL
-    var primaryURL: URL { directory.appendingPathComponent("save.json") }
-    var backupURL: URL { directory.appendingPathComponent("save.backup.json") }
+public struct SaveStore: Sendable {
+    public let directory: URL
+    public var primaryURL: URL { directory.appendingPathComponent("save.json") }
+    public var backupURL: URL { directory.appendingPathComponent("save.backup.json") }
     private var temporaryURL: URL { directory.appendingPathComponent("save.pending.json") }
 
-    init(directory: URL? = nil) {
+    public init(directory: URL? = nil) {
         if let directory { self.directory = directory }
         else {
             let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first!
@@ -21,19 +21,27 @@ struct SaveStore: Sendable {
         }
     }
 
-    func load() throws -> SaveLoadResult {
+    public func load() throws -> SaveLoadResult {
         let manager = FileManager.default
         guard manager.fileExists(atPath: primaryURL.path) else { return .fresh(SaveData()) }
         do {
-            return .loaded(try SaveMigrator.decodeAndMigrate(Data(contentsOf: primaryURL)))
+            return .loaded(try decode(Data(contentsOf: primaryURL)))
         } catch {
             guard manager.fileExists(atPath: backupURL.path) else { throw error }
-            let backup = try SaveMigrator.decodeAndMigrate(Data(contentsOf: backupURL))
+            let backup = try decode(Data(contentsOf: backupURL))
+            let corruptURL = directory.appendingPathComponent("save.corrupt.json")
+            do {
+                try? manager.removeItem(at: corruptURL)
+                try manager.moveItem(at: primaryURL, to: corruptURL)
+                try manager.copyItem(at: backupURL, to: primaryURL)
+            } catch {
+                // Read-only media can still continue from the validated backup.
+            }
             return .recoveredFromBackup(backup)
         }
     }
 
-    func save(_ save: SaveData) throws {
+    public func save(_ save: SaveData) throws {
         let manager = FileManager.default
         try manager.createDirectory(at: directory, withIntermediateDirectories: true)
         let encoder = JSONEncoder()
@@ -48,7 +56,7 @@ struct SaveStore: Sendable {
         try handle.synchronize()
         try handle.close()
 
-        _ = try SaveMigrator.decodeAndMigrate(Data(contentsOf: temporaryURL))
+        _ = try decode(Data(contentsOf: temporaryURL))
         if manager.fileExists(atPath: primaryURL.path) {
             try? manager.removeItem(at: backupURL)
             try manager.copyItem(at: primaryURL, to: backupURL)
@@ -57,5 +65,11 @@ struct SaveStore: Sendable {
             try manager.moveItem(at: temporaryURL, to: primaryURL)
             try manager.copyItem(at: primaryURL, to: backupURL)
         }
+    }
+
+    private func decode(_ data: Data) throws -> SaveData {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return try SaveMigrator.decodeAndMigrate(data, decoder: decoder)
     }
 }

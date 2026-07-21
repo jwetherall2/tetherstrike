@@ -98,7 +98,7 @@ public enum PickupKind: String, Codable, CaseIterable, Sendable {
 }
 
 public enum ProjectileOwner: String, Codable, Sendable { case player, enemy }
-public enum ProjectileKind: String, Codable, Sendable { case primary, missile, hostile }
+public enum ProjectileKind: String, Codable, Sendable { case primary, missile, hostile, homingHostile }
 
 public struct Inventory: Codable, Equatable, Sendable {
     public var missiles: Int

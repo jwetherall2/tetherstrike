@@ -50,7 +50,9 @@ private final class SnapshotRenderer {
     private let effects = SKNode()
     private let hud = SKNode()
     private let player = SKSpriteNode()
+    private let shield = SKSpriteNode()
     private let clawLine = SKShapeNode()
+    private let clawHead = SKSpriteNode()
     private let backgroundCrop = SKCropNode()
     private var backgroundLayers: [SKSpriteNode] = []
     private var renderedSector: Sector?
@@ -58,7 +60,7 @@ private final class SnapshotRenderer {
     private var projectileNodes: [EntityID: SKSpriteNode] = [:]
     private var pickupNodes: [EntityID: SKSpriteNode] = [:]
     private var labels: [String: SKLabelNode] = [:]
-    private var renderedWeaponTier: WeaponTier?
+    private var hitUntilTick = -1
     private var installed = false
 
     func install(in scene: SKScene) {
@@ -71,22 +73,27 @@ private final class SnapshotRenderer {
         makeConsoles(in: hud)
         configurePlayer()
         world.addChild(player)
+        world.addChild(shield)
         clawLine.strokeColor = .cyan
         clawLine.lineWidth = 5
         clawLine.glowWidth = 2
         clawLine.zPosition = 18
         world.addChild(clawLine)
+        clawHead.texture = texture(named: "claw-head")
+        clawHead.size = .init(width: 44, height: 44)
+        clawHead.zPosition = 19
+        clawHead.isHidden = true
+        world.addChild(clawHead)
     }
 
     func render(snapshot: GameSnapshot, events: [GameEvent], in scene: SKScene) {
         player.position = point(snapshot.player.position)
         player.alpha = snapshot.player.alive ? 1 : 0
-        if renderedWeaponTier != snapshot.player.weaponTier {
-            renderedWeaponTier = snapshot.player.weaponTier
-            player.texture = texture(named: "player-tier-\(snapshot.player.weaponTier.rawValue)") ?? player.texture
-        }
+        shield.position = player.position
+        shield.alpha = snapshot.player.alive && snapshot.player.shield > 0 ? CGFloat(0.10 + (100 - snapshot.player.shield) / 100 * 0.38) : 0
         updateBackground(wave: snapshot.hud.wave, tick: snapshot.tick)
-        consume(events, scene: scene)
+        consume(events, tick: snapshot.tick, scene: scene)
+        player.texture = texture(named: snapshot.tick <= hitUntilTick ? "player-hit" : "player-tier-\(snapshot.player.weaponTier.rawValue)")
         renderEnemies(snapshot.enemies)
         renderProjectiles(snapshot.projectiles)
         renderPickups(snapshot.pickups)
@@ -97,12 +104,12 @@ private final class SnapshotRenderer {
     private func configurePlayer() {
         player.size = .init(width: 58, height: 72)
         player.color = .white
-        player.colorBlendFactor = 1
+        player.colorBlendFactor = 0
         player.texture = texture(named: "player-tier-1")
         player.zPosition = 20
-        if player.texture == nil {
-            player.texture = triangularTexture(size: .init(width: 58, height: 72), fill: .white, accent: .systemOrange)
-        }
+        shield.texture = texture(named: "player-shield")
+        shield.size = .init(width: 78, height: 96)
+        shield.zPosition = 21
     }
 
     private func renderEnemies(_ enemies: [EnemyState]) {
@@ -114,9 +121,6 @@ private final class SnapshotRenderer {
                 let miniBoss = ["bastionPod", "helixWarden", "crownEngine"].contains(enemy.definitionID)
                 node.size = enemy.bossID == nil ? (miniBoss ? .init(width: 108, height: 108) : .init(width: 62, height: 62)) : .init(width: 190, height: 160)
                 node.texture = texture(named: enemy.definitionID)
-                if node.texture == nil {
-                    node.texture = triangularTexture(size: node.size, fill: .systemPurple, accent: .systemPink)
-                }
                 node.zPosition = 14
                 world.addChild(node)
                 enemyNodes[enemy.id] = node
@@ -141,7 +145,8 @@ private final class SnapshotRenderer {
                 let name: String
                 switch (projectile.owner, projectile.kind) {
                 case (.player, .missile): name = "projectile-missile"
-                case (.player, _): name = "projectile-primary-1"
+                case (.player, _): name = "projectile-primary-\((projectile.id % 3) + 1)"
+                case (.enemy, .homingHostile): name = "projectile-hostile-homing"
                 case (.enemy, _): name = "projectile-hostile-orb"
                 }
                 let node = SKSpriteNode(texture: texture(named: name))
@@ -176,11 +181,13 @@ private final class SnapshotRenderer {
     }
 
     private func renderClaw(_ claw: ClawState, playerX: Double) {
-        guard claw.isActive else { clawLine.path = nil; return }
+        guard claw.isActive else { clawLine.path = nil; clawHead.isHidden = true; return }
         let path = CGMutablePath()
         path.move(to: .init(x: playerX, y: Arena.playerY + 28))
         path.addLine(to: .init(x: playerX, y: claw.headY))
         clawLine.path = path
+        clawHead.isHidden = false
+        clawHead.position = .init(x: playerX, y: claw.headY)
     }
 
     private func renderHUD(_ data: HUDSnapshot) {
@@ -193,10 +200,11 @@ private final class SnapshotRenderer {
         labels["boss"]?.text = data.bossHealthFraction.map { "BOSS  \(Int($0 * 100))%" } ?? ""
     }
 
-    private func consume(_ events: [GameEvent], scene: SKScene) {
+    private func consume(_ events: [GameEvent], tick: Int, scene: SKScene) {
         for event in events {
             switch event {
             case .shieldHit:
+                hitUntilTick = tick + 8
                 if settings.reducedFlashing {
                     player.run(.sequence([.fadeAlpha(to: 0.45, duration: 0.06), .fadeAlpha(to: 1, duration: 0.12)]))
                 } else {
@@ -213,8 +221,18 @@ private final class SnapshotRenderer {
                 effects.addChild(ring)
                 ring.run(.sequence([.group([.scale(to: 30, duration: 0.35), .fadeOut(withDuration: 0.35)]), .removeFromParent()]))
                 shake(scene: scene, amount: 16)
-            case .enemyDestroyed(let id, _):
-                if let position = enemyNodes[id]?.position { makeExplosion(at: position) }
+            case .enemyDestroyed(let id, let definitionID):
+                if let position = enemyNodes[id]?.position {
+                    makeDestructionSprite(named: "\(definitionID)-destroy", at: position, size: enemyNodes[id]?.size ?? .init(width: 72, height: 72))
+                    makeExplosion(at: position)
+                }
+            case .playerDestroyed:
+                let textures = (1...4).compactMap { texture(named: "player-destroy-\($0)") }
+                let destruction = SKSpriteNode(texture: textures.first)
+                destruction.position = player.position; destruction.size = .init(width: 78, height: 96); destruction.zPosition = 72
+                effects.addChild(destruction)
+                destruction.run(.sequence([.animate(with: textures, timePerFrame: 0.09), .fadeOut(withDuration: 0.18), .removeFromParent()]))
+                shake(scene: scene, amount: 18)
             case .campaignCompleted:
                 makeExplosion(at: .init(x: 720, y: 520), large: true)
             default: break
@@ -316,6 +334,14 @@ private final class SnapshotRenderer {
         }
     }
 
+    private func makeDestructionSprite(named name: String, at position: CGPoint, size: CGSize) {
+        guard let texture = texture(named: name) else { return }
+        let node = SKSpriteNode(texture: texture)
+        node.position = position; node.size = size; node.zPosition = 71
+        effects.addChild(node)
+        node.run(.sequence([.group([.scale(to: 1.25, duration: 0.2), .fadeOut(withDuration: 0.28)]), .removeFromParent()]))
+    }
+
     private func shake(scene: SKScene, amount: CGFloat) {
         let scaled = amount * settings.screenShake
         guard scaled > 0 else { return }
@@ -336,18 +362,4 @@ private final class SnapshotRenderer {
         return SKTexture(imageNamed: url.path)
     }
 
-    private func triangularTexture(size: CGSize, fill: SKColor, accent: SKColor) -> SKTexture {
-        let image = NSImage(size: size)
-        image.lockFocus()
-        let path = NSBezierPath()
-        path.move(to: .init(x: size.width / 2, y: size.height))
-        path.line(to: .init(x: size.width, y: 0))
-        path.line(to: .init(x: size.width / 2, y: size.height * 0.2))
-        path.line(to: .init(x: 0, y: 0))
-        path.close()
-        fill.setFill(); path.fill()
-        accent.setStroke(); path.lineWidth = 4; path.stroke()
-        image.unlockFocus()
-        return SKTexture(image: image)
-    }
 }

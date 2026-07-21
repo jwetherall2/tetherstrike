@@ -1,0 +1,9 @@
+Use case: stylized-concept
+Asset type: macOS DMG installer background
+Primary request: A restrained original deep blue-violet starfield and subtle copper/cyan signal arc suitable for a polished game installer window.
+Style/medium: premium neo-retro painted 2D background with selective pixel texture and very low visual noise
+Composition/framing: wide 3:2 layout, two clean dark placement zones at left and right for Finder icons, a faint curved tether path connecting them, detail concentrated at outer edges, no embedded icons
+Lighting/mood: calm technical atmosphere, restrained cyan and amber pinlights
+Color palette: near-black blue-violet, subdued copper, cyan, tiny magenta
+Constraints: no text, arrows, logos, trademarks, watermark, ships, UI frames, fake Finder window, or green dominant color
+Avoid: busy nebula, bright center, excessive bloom, illegible decoration

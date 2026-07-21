@@ -321,7 +321,13 @@ public struct GameSimulation: Sendable {
             player.inventory.bombs -= 1
             projectiles.removeAll { $0.owner == .enemy }
             for index in enemies.indices {
-                enemies[index].health -= enemies[index].bossID == nil ? 10_000 : max(20, enemies[index].maxHealth * 0.08)
+                if enemies[index].bossID != nil {
+                    enemies[index].health -= max(20, enemies[index].maxHealth * 0.08)
+                } else if catalog.enemies[enemies[index].definitionID]?.isMiniBoss == true {
+                    enemies[index].health -= max(8, enemies[index].maxHealth * 0.25)
+                } else {
+                    enemies[index].health -= 10_000
+                }
             }
             pendingEvents.append(.bombDetonated)
             resolveDestroyedEnemies()
@@ -362,10 +368,35 @@ public struct GameSimulation: Sendable {
         let column = index % columns
         let width = Double(columns - 1) * spacing
         var x = 720 - width / 2 + Double(column) * spacing
-        if group.formation == "vee" { x += Double(abs(column - columns / 2)) * 8 }
+        var y = Arena.maxY + 30 + Double(row) * 74
+        switch group.formation {
+        case "vee":
+            y += Double(abs(column - columns / 2)) * 28
+        case "diamond":
+            x += row.isMultiple(of: 2) ? 0 : spacing / 2
+            y += Double(abs(column - columns / 2)) * 16
+        case "staggered":
+            x += row.isMultiple(of: 2) ? -spacing / 3 : spacing / 3
+            y += column.isMultiple(of: 2) ? 0 : 34
+        case "escort":
+            let lane = index % 5
+            x = 720 + [-230.0, -115, 0, 115, 230][lane]
+            y += Double(abs(lane - 2)) * 24
+        case "ring":
+            let angle = Double(index) / Double(max(group.count, 1)) * Double.pi * 2
+            x = 720 + cos(angle) * 300
+            y += 105 + sin(angle) * 74
+        case "cross":
+            let offsets = [Vector2(x: 0, y: 0), .init(x: -120, y: 0), .init(x: 120, y: 0), .init(x: 0, y: 90), .init(x: 0, y: 180)]
+            let offset = offsets[index % offsets.count]
+            x = 720 + offset.x + Double(index / offsets.count) * 34 - Double(group.count / offsets.count) * 17
+            y += offset.y
+        default: break
+        }
         if group.entryPath == "diveLeft" { x = Arena.maxX - 50 }
         if group.entryPath == "diveRight" { x = Arena.minX + 50 }
-        return .init(x: x, y: Arena.maxY + 30 + Double(row) * 74)
+        x = min(max(x, Arena.minX + 30), Arena.maxX - 30)
+        return .init(x: x, y: y)
     }
 
     private mutating func updateEnemies() {
@@ -430,7 +461,8 @@ public struct GameSimulation: Sendable {
         default: velocities = [towardPlayer]
         }
         for velocity in velocities {
-            projectiles.append(makeProjectile(owner: .enemy, kind: .hostile, position: origin, velocity: velocity, radius: 7, damage: 12 * difficulty.damageMultiplier))
+            let kind: ProjectileKind = enemy.pattern == "homing" ? .homingHostile : .hostile
+            projectiles.append(makeProjectile(owner: .enemy, kind: kind, position: origin, velocity: velocity, radius: 7, damage: 12 * difficulty.damageMultiplier))
         }
     }
 
@@ -440,6 +472,10 @@ public struct GameSimulation: Sendable {
             if projectiles[index].kind == .missile, let targetID = projectiles[index].targetID, let target = enemyMap[targetID] {
                 let desired = normalized(target - projectiles[index].position) * 540
                 projectiles[index].velocity = projectiles[index].velocity * 0.84 + desired * 0.16
+            } else if projectiles[index].kind == .homingHostile {
+                let speed = sqrt(projectiles[index].velocity.magnitudeSquared)
+                let desired = normalized(player.position - projectiles[index].position) * speed
+                projectiles[index].velocity = projectiles[index].velocity * 0.975 + desired * 0.025
             }
             projectiles[index].position = projectiles[index].position + projectiles[index].velocity * Self.fixedTimeStep
         }

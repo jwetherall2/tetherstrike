@@ -41,6 +41,8 @@ public struct EnemyDefinition: Codable, Hashable, Sendable, Identifiable {
     public var score: Int
     public var dropEligibility: Bool
     public var presentationID: String
+
+    public var isMiniBoss: Bool { family.hasPrefix("mini") }
 }
 
 public struct SpawnGroup: Codable, Hashable, Sendable {
@@ -159,8 +161,22 @@ public enum ContentValidator {
                 if endTick > 60 * 180 { issues.append("Wave \(wave.number) has an unbounded schedule") }
             }
             if let bossID = wave.bossID, catalog.bosses[bossID] == nil { issues.append("Wave \(wave.number) references unknown boss \(bossID)") }
+            if wave.dropTable.isEmpty { issues.append("Wave \(wave.number) has no drop table") }
+            if Set(wave.dropTable.map(\.kind)).count != wave.dropTable.count { issues.append("Wave \(wave.number) has duplicate drop kinds") }
+            if wave.dropTable.contains(where: { $0.weight <= 0 }) { issues.append("Wave \(wave.number) has a non-positive drop weight") }
             let expectedCheckpoint = wave.number == 49 || wave.number == 99 || (wave.number < 46 && wave.number % 5 == 0) || (wave.number >= 50 && (wave.number - 49) % 5 == 0)
             if wave.checkpointAfter != expectedCheckpoint { issues.append("Wave \(wave.number) has invalid checkpoint placement") }
+        }
+        for boss in catalog.bosses.values {
+            if boss.health <= 0 || boss.collisionRadius <= 0 || boss.score <= 0 { issues.append("Boss \(boss.id) has invalid bounds") }
+            if boss.phases.count < 2 { issues.append("Boss \(boss.id) must have multiple phases") }
+            if boss.phases.first?.healthFraction != 1 { issues.append("Boss \(boss.id) must begin at health fraction 1") }
+            for (index, phase) in boss.phases.enumerated() {
+                if !(0...1).contains(phase.healthFraction) || phase.fireIntervalTicks < 1 { issues.append("Boss \(boss.id) phase \(index) has invalid bounds") }
+                if index > 0, phase.healthFraction >= boss.phases[index - 1].healthFraction { issues.append("Boss \(boss.id) phase thresholds must descend") }
+                if !catalog.paths.contains(phase.movement) { issues.append("Boss \(boss.id) phase \(index) references unknown path") }
+                if !catalog.patterns.contains(phase.weaponPattern) { issues.append("Boss \(boss.id) phase \(index) references unknown pattern") }
+            }
         }
         if catalog.waves.first(where: { $0.number == 49 })?.bossID != "umbraRegent" { issues.append("Wave 49 must reference umbraRegent") }
         if catalog.waves.first(where: { $0.number == 99 })?.bossID != "vectorHeart" { issues.append("Wave 99 must reference vectorHeart") }

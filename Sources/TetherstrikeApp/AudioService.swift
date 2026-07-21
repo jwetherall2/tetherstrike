@@ -50,7 +50,8 @@ final class AudioService {
 
     private func audioFile(named name: String) -> AVAudioFile? {
         if let file = files[name] { return file }
-        let candidates = [Bundle.main.resourceURL?.appendingPathComponent("Audio/\(name).wav"), Bundle.main.url(forResource: name, withExtension: "wav", subdirectory: "Audio")]
+        let development = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("Resources/Audio/\(name).wav")
+        let candidates = [Bundle.main.resourceURL?.appendingPathComponent("Audio/\(name).wav"), Bundle.main.url(forResource: name, withExtension: "wav", subdirectory: "Audio"), development]
         guard let url = candidates.compactMap({ $0 }).first(where: { FileManager.default.fileExists(atPath: $0.path) }), let file = try? AVAudioFile(forReading: url) else { return nil }
         files[name] = file; return file
     }

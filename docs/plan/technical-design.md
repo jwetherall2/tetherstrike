@@ -42,6 +42,10 @@ The macOS application target containing:
 - Keyboard, mouse, and Game Controller adapters.
 - Save, settings, audio, window, archive, and release services.
 
+`TetherstrikeAppSupport` is an implementation-only module used to compile the app-owned atomic save service into both the application and the headless integration checker. It does not define a fourth runtime layer or move persistence policy out of `TetherstrikeApp`; it isolates Foundation file I/O so malformed, backup, and read-only conditions can be verified without launching a window.
+
+The `TetherstrikeCoreChecks`, `TetherstrikeIntegrationChecks`, and `TetherstrikeResourceChecks` executables are qualification tools and are not copied into the distributed app. They provide a Command Line Tools-compatible validation path while the full-Xcode XCTest and UI-test prerequisite remains unavailable on the development host.
+
 ## Runtime data flow
 
 1. Input adapters normalize current device state into one `InputFrame` per simulation tick.
@@ -121,4 +125,3 @@ Wave and enemy definitions live as version-controlled JSON resources. Load-time 
 - Archive as a universal macOS app and sign with a Developer ID Application certificate.
 - Package in a signed DMG, submit with `notarytool`, staple the returned ticket, and verify the app and DMG with Gatekeeper tooling.
 - Do not put signing credentials, notary credentials, team identifiers, or certificate material in the repository.
-

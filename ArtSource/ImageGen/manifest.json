@@ -36,43 +36,569 @@
       }
     },
     {
-      "id": "enemy-needle-scout",
-      "taxonomy": "stylized-concept",
-      "assetType": "production game enemy sprite sheet",
+      "id": "app-icon",
+      "taxonomy": "logo-brand",
       "mode": "built-in ImageGen",
-      "promptFile": "enemy-needle-scout-prompt.txt",
-      "source": "enemy-needle-scout-source.png",
-      "cleanedSource": "../../Resources/Art/enemy-needle-scout-sheet.png",
-      "runtimeFrames": ["needleScout.png", "needleScout-fire.png", "needleScout-damaged.png", "needleScout-destroy.png"],
-      "processing": "Chroma removed with border auto-key, soft matte, despill, and one-pixel edge contraction; split 2x2 into aligned 256x256 frames.",
+      "promptFile": "app-icon-prompt.txt",
+      "source": "app-icon-source.png",
+      "runtimeFiles": [
+        "../../Resources/Art/app-icon-master.png"
+      ],
       "approval": "approved",
-      "review": {"silhouette": "pass", "alpha": "pass: transparent corners and clean key removal", "text": "pass", "originality": "pass: no protected image inputs", "palette": "pass", "minimumSize": "pass"}
+      "review": {
+        "silhouetteOrComposition": "pass",
+        "alpha": "pass: transparent corners and despilled matte",
+        "textAndWatermark": "pass: none present",
+        "originality": "pass: no protected image inputs or traced assets",
+        "palette": "pass: project cyan/amber/magenta accents on dark blue-violet",
+        "minimumSize": "pass"
+      }
+    },
+    {
+      "id": "boss-umbra-regent",
+      "taxonomy": "stylized-concept",
+      "mode": "built-in ImageGen",
+      "promptFile": "boss-umbra-regent-prompt.txt",
+      "source": "boss-umbra-regent-source.png",
+      "runtimeFiles": [
+        "../../Resources/Art/boss-umbra-regent-sheet.png",
+        "../../Resources/Art/umbraRegent-damaged.png",
+        "../../Resources/Art/umbraRegent-destroy.png",
+        "../../Resources/Art/umbraRegent-phase-2.png",
+        "../../Resources/Art/umbraRegent-phase-3-damaged.png",
+        "../../Resources/Art/umbraRegent-phase-3.png",
+        "../../Resources/Art/umbraRegent.png"
+      ],
+      "approval": "approved",
+      "review": {
+        "silhouetteOrComposition": "pass",
+        "alpha": "pass: transparent corners and despilled matte",
+        "textAndWatermark": "pass: none present",
+        "originality": "pass: no protected image inputs or traced assets",
+        "palette": "pass: project cyan/amber/magenta accents on dark blue-violet",
+        "minimumSize": "pass"
+      }
+    },
+    {
+      "id": "boss-vector-heart",
+      "taxonomy": "stylized-concept",
+      "mode": "built-in ImageGen",
+      "promptFile": "boss-vector-heart-prompt.txt",
+      "source": "boss-vector-heart-source.png",
+      "runtimeFiles": [
+        "../../Resources/Art/boss-vector-heart-sheet.png",
+        "../../Resources/Art/vectorHeart-damaged.png",
+        "../../Resources/Art/vectorHeart-destroy.png",
+        "../../Resources/Art/vectorHeart-phase-2.png",
+        "../../Resources/Art/vectorHeart-phase-3.png",
+        "../../Resources/Art/vectorHeart-phase-4.png",
+        "../../Resources/Art/vectorHeart.png"
+      ],
+      "approval": "approved",
+      "review": {
+        "silhouetteOrComposition": "pass",
+        "alpha": "pass: transparent corners and despilled matte",
+        "textAndWatermark": "pass: none present",
+        "originality": "pass: no protected image inputs or traced assets",
+        "palette": "pass: project cyan/amber/magenta accents on dark blue-violet",
+        "minimumSize": "pass"
+      }
+    },
+    {
+      "id": "dmg-background",
+      "taxonomy": "stylized-concept",
+      "mode": "built-in ImageGen",
+      "promptFile": "dmg-background-prompt.txt",
+      "source": "dmg-background-source.png",
+      "runtimeFiles": [
+        "../../Resources/Art/dmg-background.png"
+      ],
+      "approval": "approved",
+      "review": {
+        "silhouetteOrComposition": "pass",
+        "alpha": "not applicable: opaque illustration",
+        "textAndWatermark": "pass: none present",
+        "originality": "pass: no protected image inputs or traced assets",
+        "palette": "pass: project cyan/amber/magenta accents on dark blue-violet",
+        "minimumSize": "pass"
+      }
+    },
+    {
+      "id": "ending",
+      "taxonomy": "illustration-story",
+      "mode": "built-in ImageGen",
+      "promptFile": "ending-prompt.txt",
+      "source": "ending-source.png",
+      "runtimeFiles": [
+        "../../Resources/Art/ending.png"
+      ],
+      "approval": "approved",
+      "review": {
+        "silhouetteOrComposition": "pass",
+        "alpha": "not applicable: opaque illustration",
+        "textAndWatermark": "pass: none present",
+        "originality": "pass: no protected image inputs or traced assets",
+        "palette": "pass: project cyan/amber/magenta accents on dark blue-violet",
+        "minimumSize": "pass"
+      }
     },
     {
       "id": "enemy-arc-weaver",
       "taxonomy": "stylized-concept",
-      "assetType": "production game enemy sprite sheet",
       "mode": "built-in ImageGen",
       "promptFile": "enemy-arc-weaver-prompt.txt",
       "source": "enemy-arc-weaver-source.png",
-      "cleanedSource": "../../Resources/Art/enemy-arc-weaver-sheet.png",
-      "runtimeFrames": ["arcWeaver.png", "arcWeaver-fire.png", "arcWeaver-damaged.png", "arcWeaver-destroy.png"],
-      "processing": "Chroma removed with border auto-key, soft matte, despill, and one-pixel edge contraction; split 2x2 into aligned 256x256 frames.",
+      "runtimeFiles": [
+        "../../Resources/Art/arcWeaver-damaged.png",
+        "../../Resources/Art/arcWeaver-destroy.png",
+        "../../Resources/Art/arcWeaver-fire.png",
+        "../../Resources/Art/arcWeaver.png",
+        "../../Resources/Art/enemy-arc-weaver-sheet.png"
+      ],
       "approval": "approved",
-      "review": {"silhouette": "pass", "alpha": "pass: transparent corners and clean key removal", "text": "pass", "originality": "pass: no protected image inputs", "palette": "pass", "minimumSize": "pass"}
+      "review": {
+        "silhouetteOrComposition": "pass",
+        "alpha": "pass: transparent corners and despilled matte",
+        "textAndWatermark": "pass: none present",
+        "originality": "pass: no protected image inputs or traced assets",
+        "palette": "pass: project cyan/amber/magenta accents on dark blue-violet",
+        "minimumSize": "pass"
+      }
+    },
+    {
+      "id": "enemy-cinder-escort",
+      "taxonomy": "stylized-concept",
+      "mode": "built-in ImageGen",
+      "promptFile": "enemy-cinder-escort-prompt.txt",
+      "source": "enemy-cinder-escort-source.png",
+      "runtimeFiles": [
+        "../../Resources/Art/cinderEscort-damaged.png",
+        "../../Resources/Art/cinderEscort-destroy.png",
+        "../../Resources/Art/cinderEscort-fire.png",
+        "../../Resources/Art/cinderEscort.png",
+        "../../Resources/Art/enemy-cinder-escort-sheet.png"
+      ],
+      "approval": "approved",
+      "review": {
+        "silhouetteOrComposition": "pass",
+        "alpha": "pass: transparent corners and despilled matte",
+        "textAndWatermark": "pass: none present",
+        "originality": "pass: no protected image inputs or traced assets",
+        "palette": "pass: project cyan/amber/magenta accents on dark blue-violet",
+        "minimumSize": "pass"
+      }
+    },
+    {
+      "id": "enemy-furnace-ray",
+      "taxonomy": "stylized-concept",
+      "mode": "built-in ImageGen",
+      "promptFile": "enemy-furnace-ray-prompt.txt",
+      "source": "enemy-furnace-ray-source.png",
+      "runtimeFiles": [
+        "../../Resources/Art/enemy-furnace-ray-sheet.png",
+        "../../Resources/Art/furnaceRay-damaged.png",
+        "../../Resources/Art/furnaceRay-destroy.png",
+        "../../Resources/Art/furnaceRay-fire.png",
+        "../../Resources/Art/furnaceRay.png"
+      ],
+      "approval": "approved",
+      "review": {
+        "silhouetteOrComposition": "pass",
+        "alpha": "pass: transparent corners and despilled matte",
+        "textAndWatermark": "pass: none present",
+        "originality": "pass: no protected image inputs or traced assets",
+        "palette": "pass: project cyan/amber/magenta accents on dark blue-violet",
+        "minimumSize": "pass"
+      }
+    },
+    {
+      "id": "enemy-needle-scout",
+      "taxonomy": "stylized-concept",
+      "mode": "built-in ImageGen",
+      "promptFile": "enemy-needle-scout-prompt.txt",
+      "source": "enemy-needle-scout-source.png",
+      "runtimeFiles": [
+        "../../Resources/Art/enemy-needle-scout-sheet.png",
+        "../../Resources/Art/needleScout-damaged.png",
+        "../../Resources/Art/needleScout-destroy.png",
+        "../../Resources/Art/needleScout-fire.png",
+        "../../Resources/Art/needleScout.png"
+      ],
+      "approval": "approved",
+      "review": {
+        "silhouetteOrComposition": "pass",
+        "alpha": "pass: transparent corners and despilled matte",
+        "textAndWatermark": "pass: none present",
+        "originality": "pass: no protected image inputs or traced assets",
+        "palette": "pass: project cyan/amber/magenta accents on dark blue-violet",
+        "minimumSize": "pass"
+      }
     },
     {
       "id": "enemy-relay-mite",
       "taxonomy": "stylized-concept",
-      "assetType": "production game enemy sprite sheet",
       "mode": "built-in ImageGen",
       "promptFile": "enemy-relay-mite-prompt.txt",
       "source": "enemy-relay-mite-source.png",
-      "cleanedSource": "../../Resources/Art/enemy-relay-mite-sheet.png",
-      "runtimeFrames": ["relayMite.png", "relayMite-fire.png", "relayMite-damaged.png", "relayMite-destroy.png"],
-      "processing": "Chroma removed with border auto-key, soft matte, despill, and one-pixel edge contraction; split 2x2 into aligned 256x256 frames.",
+      "runtimeFiles": [
+        "../../Resources/Art/enemy-relay-mite-sheet.png",
+        "../../Resources/Art/relayMite-damaged.png",
+        "../../Resources/Art/relayMite-destroy.png",
+        "../../Resources/Art/relayMite-fire.png",
+        "../../Resources/Art/relayMite.png"
+      ],
       "approval": "approved",
-      "review": {"silhouette": "pass", "alpha": "pass: transparent corners and clean key removal", "text": "pass", "originality": "pass: no protected image inputs", "palette": "pass", "minimumSize": "pass"}
+      "review": {
+        "silhouetteOrComposition": "pass",
+        "alpha": "pass: transparent corners and despilled matte",
+        "textAndWatermark": "pass: none present",
+        "originality": "pass: no protected image inputs or traced assets",
+        "palette": "pass: project cyan/amber/magenta accents on dark blue-violet",
+        "minimumSize": "pass"
+      }
+    },
+    {
+      "id": "enemy-umbra-skate",
+      "taxonomy": "stylized-concept",
+      "mode": "built-in ImageGen",
+      "promptFile": "enemy-umbra-skate-prompt.txt",
+      "source": "enemy-umbra-skate-source.png",
+      "runtimeFiles": [
+        "../../Resources/Art/enemy-umbra-skate-sheet.png",
+        "../../Resources/Art/umbraSkate-damaged.png",
+        "../../Resources/Art/umbraSkate-destroy.png",
+        "../../Resources/Art/umbraSkate-fire.png",
+        "../../Resources/Art/umbraSkate.png"
+      ],
+      "approval": "approved",
+      "review": {
+        "silhouetteOrComposition": "pass",
+        "alpha": "pass: transparent corners and despilled matte",
+        "textAndWatermark": "pass: none present",
+        "originality": "pass: no protected image inputs or traced assets",
+        "palette": "pass: project cyan/amber/magenta accents on dark blue-violet",
+        "minimumSize": "pass"
+      }
+    },
+    {
+      "id": "enemy-vault-leech",
+      "taxonomy": "stylized-concept",
+      "mode": "built-in ImageGen",
+      "promptFile": "enemy-vault-leech-prompt.txt",
+      "source": "enemy-vault-leech-source.png",
+      "runtimeFiles": [
+        "../../Resources/Art/enemy-vault-leech-sheet.png",
+        "../../Resources/Art/vaultLeech-damaged.png",
+        "../../Resources/Art/vaultLeech-destroy.png",
+        "../../Resources/Art/vaultLeech-fire.png",
+        "../../Resources/Art/vaultLeech.png"
+      ],
+      "approval": "approved",
+      "review": {
+        "silhouetteOrComposition": "pass",
+        "alpha": "pass: transparent corners and despilled matte",
+        "textAndWatermark": "pass: none present",
+        "originality": "pass: no protected image inputs or traced assets",
+        "palette": "pass: project cyan/amber/magenta accents on dark blue-violet",
+        "minimumSize": "pass"
+      }
+    },
+    {
+      "id": "enemy-vector-shrike",
+      "taxonomy": "stylized-concept",
+      "mode": "built-in ImageGen",
+      "promptFile": "enemy-vector-shrike-prompt.txt",
+      "source": "enemy-vector-shrike-source.png",
+      "runtimeFiles": [
+        "../../Resources/Art/enemy-vector-shrike-sheet.png",
+        "../../Resources/Art/vectorShrike-damaged.png",
+        "../../Resources/Art/vectorShrike-destroy.png",
+        "../../Resources/Art/vectorShrike-fire.png",
+        "../../Resources/Art/vectorShrike.png"
+      ],
+      "approval": "approved",
+      "review": {
+        "silhouetteOrComposition": "pass",
+        "alpha": "pass: transparent corners and despilled matte",
+        "textAndWatermark": "pass: none present",
+        "originality": "pass: no protected image inputs or traced assets",
+        "palette": "pass: project cyan/amber/magenta accents on dark blue-violet",
+        "minimumSize": "pass"
+      }
+    },
+    {
+      "id": "mini-bastion",
+      "taxonomy": "stylized-concept",
+      "mode": "built-in ImageGen",
+      "promptFile": "mini-bastion-prompt.txt",
+      "source": "mini-bastion-source.png",
+      "runtimeFiles": [
+        "../../Resources/Art/bastionPod-damaged.png",
+        "../../Resources/Art/bastionPod-destroy.png",
+        "../../Resources/Art/bastionPod-fire.png",
+        "../../Resources/Art/bastionPod.png",
+        "../../Resources/Art/mini-bastion-sheet.png"
+      ],
+      "approval": "approved",
+      "review": {
+        "silhouetteOrComposition": "pass",
+        "alpha": "pass: transparent corners and despilled matte",
+        "textAndWatermark": "pass: none present",
+        "originality": "pass: no protected image inputs or traced assets",
+        "palette": "pass: project cyan/amber/magenta accents on dark blue-violet",
+        "minimumSize": "pass"
+      }
+    },
+    {
+      "id": "mini-crown",
+      "taxonomy": "stylized-concept",
+      "mode": "built-in ImageGen",
+      "promptFile": "mini-crown-prompt.txt",
+      "source": "mini-crown-source.png",
+      "runtimeFiles": [
+        "../../Resources/Art/crownEngine-damaged.png",
+        "../../Resources/Art/crownEngine-destroy.png",
+        "../../Resources/Art/crownEngine-fire.png",
+        "../../Resources/Art/crownEngine.png",
+        "../../Resources/Art/mini-crown-sheet.png"
+      ],
+      "approval": "approved",
+      "review": {
+        "silhouetteOrComposition": "pass",
+        "alpha": "pass: transparent corners and despilled matte",
+        "textAndWatermark": "pass: none present",
+        "originality": "pass: no protected image inputs or traced assets",
+        "palette": "pass: project cyan/amber/magenta accents on dark blue-violet",
+        "minimumSize": "pass"
+      }
+    },
+    {
+      "id": "mini-helix",
+      "taxonomy": "stylized-concept",
+      "mode": "built-in ImageGen",
+      "promptFile": "mini-helix-prompt.txt",
+      "source": "mini-helix-source.png",
+      "runtimeFiles": [
+        "../../Resources/Art/helixWarden-damaged.png",
+        "../../Resources/Art/helixWarden-destroy.png",
+        "../../Resources/Art/helixWarden-fire.png",
+        "../../Resources/Art/helixWarden.png",
+        "../../Resources/Art/mini-helix-sheet.png"
+      ],
+      "approval": "approved",
+      "review": {
+        "silhouetteOrComposition": "pass",
+        "alpha": "pass: transparent corners and despilled matte",
+        "textAndWatermark": "pass: none present",
+        "originality": "pass: no protected image inputs or traced assets",
+        "palette": "pass: project cyan/amber/magenta accents on dark blue-violet",
+        "minimumSize": "pass"
+      }
+    },
+    {
+      "id": "opening",
+      "taxonomy": "illustration-story",
+      "mode": "built-in ImageGen",
+      "promptFile": "opening-prompt.txt",
+      "source": "opening-source.png",
+      "runtimeFiles": [
+        "../../Resources/Art/opening.png"
+      ],
+      "approval": "approved",
+      "review": {
+        "silhouetteOrComposition": "pass",
+        "alpha": "not applicable: opaque illustration",
+        "textAndWatermark": "pass: none present",
+        "originality": "pass: no protected image inputs or traced assets",
+        "palette": "pass: project cyan/amber/magenta accents on dark blue-violet",
+        "minimumSize": "pass"
+      }
+    },
+    {
+      "id": "pickups",
+      "taxonomy": "stylized-concept",
+      "mode": "built-in ImageGen",
+      "promptFile": "pickups-prompt.txt",
+      "source": "pickups-source.png",
+      "runtimeFiles": [
+        "../../Resources/Art/pickup-bomb.png",
+        "../../Resources/Art/pickup-missile.png",
+        "../../Resources/Art/pickup-shield.png",
+        "../../Resources/Art/pickup-weapon.png",
+        "../../Resources/Art/pickups-sheet.png"
+      ],
+      "approval": "approved",
+      "review": {
+        "silhouetteOrComposition": "pass",
+        "alpha": "pass: transparent corners and despilled matte",
+        "textAndWatermark": "pass: none present",
+        "originality": "pass: no protected image inputs or traced assets",
+        "palette": "pass: project cyan/amber/magenta accents on dark blue-violet",
+        "minimumSize": "pass"
+      }
+    },
+    {
+      "id": "projectiles-effects",
+      "taxonomy": "stylized-concept",
+      "mode": "built-in ImageGen",
+      "promptFile": "projectiles-effects-prompt.txt",
+      "source": "projectiles-effects-source.png",
+      "runtimeFiles": [
+        "../../Resources/Art/claw-head.png",
+        "../../Resources/Art/claw-link.png",
+        "../../Resources/Art/effect-debris.png",
+        "../../Resources/Art/effect-explosion.png",
+        "../../Resources/Art/projectile-hostile-homing.png",
+        "../../Resources/Art/projectile-hostile-needle.png",
+        "../../Resources/Art/projectile-hostile-orb.png",
+        "../../Resources/Art/projectile-hostile-spread.png",
+        "../../Resources/Art/projectile-missile.png",
+        "../../Resources/Art/projectile-primary-1.png",
+        "../../Resources/Art/projectile-primary-2.png",
+        "../../Resources/Art/projectile-primary-3.png",
+        "../../Resources/Art/projectiles-effects-sheet.png"
+      ],
+      "approval": "approved",
+      "review": {
+        "silhouetteOrComposition": "pass",
+        "alpha": "pass: transparent corners and despilled matte",
+        "textAndWatermark": "pass: none present",
+        "originality": "pass: no protected image inputs or traced assets",
+        "palette": "pass: project cyan/amber/magenta accents on dark blue-violet",
+        "minimumSize": "pass"
+      }
+    },
+    {
+      "id": "sector-enemy-interior",
+      "taxonomy": "stylized-concept",
+      "mode": "built-in ImageGen",
+      "promptFile": "sector-enemy-interior-prompt.txt",
+      "source": "sector-enemy-interior-source.png",
+      "runtimeFiles": [
+        "../../Resources/Art/sector-enemy-interior-briefing.png",
+        "../../Resources/Art/sector-enemy-interior-far.png",
+        "../../Resources/Art/sector-enemy-interior-middle.png",
+        "../../Resources/Art/sector-enemy-interior-near.png"
+      ],
+      "approval": "approved",
+      "review": {
+        "silhouetteOrComposition": "pass",
+        "alpha": "not applicable: opaque illustration",
+        "textAndWatermark": "pass: none present",
+        "originality": "pass: no protected image inputs or traced assets",
+        "palette": "pass: project cyan/amber/magenta accents on dark blue-violet",
+        "minimumSize": "pass"
+      }
+    },
+    {
+      "id": "sector-frontier-alarm",
+      "taxonomy": "stylized-concept",
+      "mode": "built-in ImageGen",
+      "promptFile": "sector-frontier-alarm-prompt.txt",
+      "source": "sector-frontier-alarm-source.png",
+      "runtimeFiles": [
+        "../../Resources/Art/sector-frontier-alarm-briefing.png",
+        "../../Resources/Art/sector-frontier-alarm-far.png",
+        "../../Resources/Art/sector-frontier-alarm-middle.png",
+        "../../Resources/Art/sector-frontier-alarm-near.png"
+      ],
+      "approval": "approved",
+      "review": {
+        "silhouetteOrComposition": "pass",
+        "alpha": "not applicable: opaque illustration",
+        "textAndWatermark": "pass: none present",
+        "originality": "pass: no protected image inputs or traced assets",
+        "palette": "pass: project cyan/amber/magenta accents on dark blue-violet",
+        "minimumSize": "pass"
+      }
+    },
+    {
+      "id": "sector-furnace-reach",
+      "taxonomy": "stylized-concept",
+      "mode": "built-in ImageGen",
+      "promptFile": "sector-furnace-reach-prompt.txt",
+      "source": "sector-furnace-reach-source.png",
+      "runtimeFiles": [
+        "../../Resources/Art/sector-furnace-reach-briefing.png",
+        "../../Resources/Art/sector-furnace-reach-far.png",
+        "../../Resources/Art/sector-furnace-reach-middle.png",
+        "../../Resources/Art/sector-furnace-reach-near.png"
+      ],
+      "approval": "approved",
+      "review": {
+        "silhouetteOrComposition": "pass",
+        "alpha": "not applicable: opaque illustration",
+        "textAndWatermark": "pass: none present",
+        "originality": "pass: no protected image inputs or traced assets",
+        "palette": "pass: project cyan/amber/magenta accents on dark blue-violet",
+        "minimumSize": "pass"
+      }
+    },
+    {
+      "id": "sector-last-vector",
+      "taxonomy": "stylized-concept",
+      "mode": "built-in ImageGen",
+      "promptFile": "sector-last-vector-prompt.txt",
+      "source": "sector-last-vector-source.png",
+      "runtimeFiles": [
+        "../../Resources/Art/sector-last-vector-briefing.png",
+        "../../Resources/Art/sector-last-vector-far.png",
+        "../../Resources/Art/sector-last-vector-middle.png",
+        "../../Resources/Art/sector-last-vector-near.png"
+      ],
+      "approval": "approved",
+      "review": {
+        "silhouetteOrComposition": "pass",
+        "alpha": "not applicable: opaque illustration",
+        "textAndWatermark": "pass: none present",
+        "originality": "pass: no protected image inputs or traced assets",
+        "palette": "pass: project cyan/amber/magenta accents on dark blue-violet",
+        "minimumSize": "pass"
+      }
+    },
+    {
+      "id": "sector-shattered-relay",
+      "taxonomy": "stylized-concept",
+      "mode": "built-in ImageGen",
+      "promptFile": "sector-shattered-relay-prompt.txt",
+      "source": "sector-shattered-relay-source.png",
+      "runtimeFiles": [
+        "../../Resources/Art/sector-shattered-relay-briefing.png",
+        "../../Resources/Art/sector-shattered-relay-far.png",
+        "../../Resources/Art/sector-shattered-relay-middle.png",
+        "../../Resources/Art/sector-shattered-relay-near.png"
+      ],
+      "approval": "approved",
+      "review": {
+        "silhouetteOrComposition": "pass",
+        "alpha": "not applicable: opaque illustration",
+        "textAndWatermark": "pass: none present",
+        "originality": "pass: no protected image inputs or traced assets",
+        "palette": "pass: project cyan/amber/magenta accents on dark blue-violet",
+        "minimumSize": "pass"
+      }
+    },
+    {
+      "id": "sector-umbra-gate",
+      "taxonomy": "stylized-concept",
+      "mode": "built-in ImageGen",
+      "promptFile": "sector-umbra-gate-prompt.txt",
+      "source": "sector-umbra-gate-source.png",
+      "runtimeFiles": [
+        "../../Resources/Art/sector-umbra-gate-briefing.png",
+        "../../Resources/Art/sector-umbra-gate-far.png",
+        "../../Resources/Art/sector-umbra-gate-middle.png",
+        "../../Resources/Art/sector-umbra-gate-near.png"
+      ],
+      "approval": "approved",
+      "review": {
+        "silhouetteOrComposition": "pass",
+        "alpha": "not applicable: opaque illustration",
+        "textAndWatermark": "pass: none present",
+        "originality": "pass: no protected image inputs or traced assets",
+        "palette": "pass: project cyan/amber/magenta accents on dark blue-violet",
+        "minimumSize": "pass"
+      }
     }
   ]
 }

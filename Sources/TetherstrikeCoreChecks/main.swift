@@ -65,6 +65,28 @@ func runChecks() throws {
     collision.advance(input: .init())
     try require(collision.enemies.count == 1 && collision.combo == 1, "collision ordering was not stable")
 
+    let bombStart = Checkpoint(campaignSeed: 16, inventory: .init(missiles: 0, bombs: 1))
+    var bomb = try GameSimulation(catalog: content, checkpoint: bombStart)
+    bomb._testInsertEnemy(definitionID: "needleScout", at: .init(x: 600, y: 500), health: 2)
+    bomb._testInsertEnemy(definitionID: "bastionPod", at: .init(x: 800, y: 500), health: 26)
+    bomb.advance(input: .init(detonateBomb: true))
+    try require(!bomb.enemies.contains { $0.definitionID == "needleScout" }, "bomb did not destroy an ordinary enemy")
+    try require(abs((bomb.enemies.first { $0.definitionID == "bastionPod" }?.health ?? 0) - 18) < 0.001, "bomb incorrectly destroyed or failed to damage a mini-boss")
+
+    var homing = try GameSimulation(catalog: content, checkpoint: .init(nextWave: 3, campaignSeed: 17))
+    for _ in 0..<500 {
+        homing.advance(input: .init(moveAxis: -1))
+        if homing.projectiles.contains(where: { $0.kind == .homingHostile }) { break }
+    }
+    guard let beforeHoming = homing.projectiles.first(where: { $0.kind == .homingHostile }) else {
+        throw CheckFailure(description: "wave 3 did not emit homing fire")
+    }
+    homing.advance(input: .init(moveAxis: 1))
+    guard let afterHoming = homing.projectiles.first(where: { $0.id == beforeHoming.id }) else {
+        throw CheckFailure(description: "homing projectile vanished before steering check")
+    }
+    try require(afterHoming.velocity != beforeHoming.velocity, "homing fire did not steer toward the player")
+
     let legacy = Data("{\"schemaVersion\":1,\"campaigns\":{},\"scores\":{}}".utf8)
     let migrated = try SaveMigrator.decodeAndMigrate(legacy)
     try require(migrated.schemaVersion == 2 && migrated.scores[.rookie] == [], "save migration failed")
@@ -76,6 +98,10 @@ func runChecks() throws {
     var scoreTable = SaveData()
     for value in 0..<12 { scoreTable.record(.init(score: value * 100, wave: value, completed: false), difficulty: .pilot) }
     try require(scoreTable.scores[.pilot]?.count == 10 && scoreTable.scores[.pilot]?.first?.score == 1_100, "top-ten score retention failed")
+
+    let stress = try verifyProjectileStress(catalog: content)
+    try require(stress.maximumMilliseconds < 33, "250-projectile stress tick exceeded 33 ms: \(stress.maximumMilliseconds) ms")
+    print(String(format: "PASS: 250-projectile stress — %.3f ms average, %.3f ms maximum", stress.averageMilliseconds, stress.maximumMilliseconds))
 }
 
 do {
@@ -83,9 +109,18 @@ do {
     let catalog = try ContentLoader.bundled()
     let fullCampaignValidation = CommandLine.arguments.contains("--campaign")
     let target = fullCampaignValidation ? 99 : 5
-    let report = fullCampaignValidation ? try verifyEveryWave(catalog: catalog) : try verifyScriptedCampaign(catalog: catalog, through: target)
     print("PASS: deterministic core, content 1...99, gameplay rules, migration, and scores")
-    print("PASS: scripted input validated through wave \(target) in \(report.ticks) ticks with \(report.deaths) checkpoint retries")
+    for difficulty in Difficulty.allCases {
+        let report = fullCampaignValidation
+            ? try verifyEveryWave(catalog: catalog, difficulty: difficulty)
+            : try verifyScriptedCampaign(catalog: catalog, difficulty: difficulty, through: target)
+        if fullCampaignValidation {
+            try require(report.bossPhases["umbraRegent"] == Set([1, 2]), "Umbra Regent did not enter every later phase on \(difficulty.displayName)")
+            try require(report.bossPhases["vectorHeart"] == Set([1, 2, 3]), "Vector Heart did not enter every later phase on \(difficulty.displayName)")
+            try require(report.completed, "wave 99 did not reach completion on \(difficulty.displayName)")
+        }
+        print("PASS: \(difficulty.displayName) scripted input validated through wave \(target) in \(report.ticks) ticks with \(report.deaths) checkpoint retries")
+    }
 } catch {
     fputs("FAIL: \(error)\n", stderr)
     exit(1)

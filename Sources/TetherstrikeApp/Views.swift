@@ -32,6 +32,7 @@ private struct DisclaimerView: View {
     @ObservedObject var model: GameModel
     var body: some View {
         Panel(title: "Before Launch") {
+            ProjectArtwork(name: "opening").frame(width: 560, height: 250).clipShape(RoundedRectangle(cornerRadius: 16))
             Text("Tetherstrike contains rapid motion, flashing effects, and screen shake. You can reduce flashing, disable shake, and enable high-contrast projectiles in Settings at any time.")
                 .multilineTextAlignment(.center).frame(maxWidth: 580)
             Text("Tetherstrike is an original work and is not affiliated with any earlier arcade shooter or its rights holders.")
@@ -44,20 +45,23 @@ private struct DisclaimerView: View {
 private struct TitleView: View {
     @ObservedObject var model: GameModel
     var body: some View {
-        VStack(spacing: 22) {
+        ZStack {
+            ProjectArtwork(name: "opening").ignoresSafeArea().overlay(.black.opacity(0.48))
+            VStack(spacing: 22) {
             Spacer()
             Text("TETHERSTRIKE").font(.system(size: 68, weight: .black, design: .monospaced)).foregroundStyle(.cyan).shadow(color: .purple, radius: 18)
             Text("RECLAIM THE LAST VECTOR").font(.headline).tracking(5).foregroundStyle(.orange)
             Spacer().frame(height: 20)
-            if model.canContinue { MenuButton("Continue") { model.continueCampaign() } }
-            MenuButton("New Campaign") { model.screen = .newCampaign }
-            MenuButton("Scores") { model.screen = .scores }
-            MenuButton("Settings") { model.screen = .settings }
-            MenuButton("Credits") { model.screen = .credits }
-            MenuButton("Quit") { NSApplication.shared.terminate(nil) }
+            if model.canContinue { MenuButton("Continue", model: model) { model.continueCampaign() } }
+            MenuButton("New Campaign", model: model) { model.screen = .newCampaign }
+            MenuButton("Scores", model: model) { model.screen = .scores }
+            MenuButton("Settings", model: model) { model.screen = .settings }
+            MenuButton("Credits", model: model) { model.screen = .credits }
+            MenuButton("Quit", model: model) { NSApplication.shared.terminate(nil) }
             Spacer()
             Text("Version 1.0.0 • Offline single-player").font(.caption).foregroundStyle(.secondary)
-        }.padding(32)
+            }.padding(32)
+        }
     }
 }
 
@@ -80,9 +84,9 @@ private struct BriefingView: View {
     let sector: Sector
     var body: some View {
         HStack(spacing: 48) {
-            RoundedRectangle(cornerRadius: 24).fill(LinearGradient(colors: briefingColors, startPoint: .topLeading, endPoint: .bottomTrailing))
-                .overlay(Image(systemName: briefingSymbol).font(.system(size: 150, weight: .thin)).foregroundStyle(.white.opacity(0.8)))
+            ProjectArtwork(name: briefingArtwork)
                 .frame(width: 420, height: 420)
+                .clipShape(RoundedRectangle(cornerRadius: 24))
             VStack(alignment: .leading, spacing: 18) {
                 Text("SECTOR BRIEFING").font(.caption).tracking(5).foregroundStyle(.cyan)
                 Text(sector.title).font(.system(size: 44, weight: .bold, design: .rounded))
@@ -92,8 +96,16 @@ private struct BriefingView: View {
             }
         }.padding(50)
     }
-    private var briefingColors: [Color] { [.indigo, sector == .furnaceReach ? .orange : .purple, .black] }
-    private var briefingSymbol: String { ["antenna.radiowaves.left.and.right", "point.3.connected.trianglepath.dotted", "moon.stars", "door.left.hand.open", "flame", "scope"][Sector.allCases.firstIndex(of: sector)!] }
+    private var briefingArtwork: String {
+        switch sector {
+        case .frontierAlarm: "sector-frontier-alarm-briefing"
+        case .shatteredRelay: "sector-shattered-relay-briefing"
+        case .umbraGate: "sector-umbra-gate-briefing"
+        case .enemyInterior: "sector-enemy-interior-briefing"
+        case .furnaceReach: "sector-furnace-reach-briefing"
+        case .lastVector: "sector-last-vector-briefing"
+        }
+    }
     private var briefingText: String {
         switch sector {
         case .frontierAlarm: "A silent frontier array has begun transmitting impossible coordinates. Intercept the first formation and recover its signal keys."
@@ -222,11 +234,24 @@ private struct EndingView: View {
     let score: Int
     var body: some View {
         Panel(title: "The Last Vector Is Silent") {
-            Image(systemName: "sparkles.rectangle.stack").font(.system(size: 100)).foregroundStyle(.cyan)
+            ProjectArtwork(name: "ending").frame(width: 520, height: 260).clipShape(RoundedRectangle(cornerRadius: 18))
             Text("The frontier lights return one by one. What began as a warning becomes a map home.").font(.title3).multilineTextAlignment(.center).frame(maxWidth: 560)
             Text("\(difficulty.displayName) complete • Score \(score)").font(.headline).foregroundStyle(.orange)
             Button("Return to Title") { model.quitToTitle() }.keyboardShortcut(.defaultAction)
         }
+    }
+}
+
+private struct ProjectArtwork: View {
+    let name: String
+    var body: some View {
+        if let image = loadImage() { Image(nsImage: image).resizable().scaledToFill() }
+        else { Color.black.overlay(Text("Required artwork unavailable").foregroundStyle(.red)) }
+    }
+    private func loadImage() -> NSImage? {
+        if let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "Art") { return NSImage(contentsOf: url) }
+        let url = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("Resources/Art/\(name).png")
+        return NSImage(contentsOf: url)
     }
 }
 
@@ -238,9 +263,13 @@ private struct Panel<Content: View>: View {
 }
 
 private struct MenuButton: View {
-    let title: String; let action: () -> Void
-    init(_ title: String, action: @escaping () -> Void) { self.title = title; self.action = action }
-    var body: some View { Button(title, action: action).buttonStyle(.borderedProminent).controlSize(.large).frame(width: 250) }
+    let title: String; let model: GameModel; let action: () -> Void
+    init(_ title: String, model: GameModel, action: @escaping () -> Void) { self.title = title; self.model = model; self.action = action }
+    var body: some View {
+        Button(title) { model.playMenuSelect(); action() }
+            .buttonStyle(.borderedProminent).controlSize(.large).frame(width: 250)
+            .onHover { if $0 { model.playMenuMove() } }
+    }
 }
 
 private struct DifficultyCard: View {
