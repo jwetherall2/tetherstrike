@@ -1,0 +1,10 @@
+Use case: stylized-concept
+Asset type: production game final-boss sprite sheet
+Primary request: Create a six-frame sprite sheet for the original Vector Heart final boss in an exact 3-column by 2-row layout: phase 1 sealed geometric shell, phase 2 split outer shell, phase 3 rotating exposed lattice, phase 4 naked radiant core with broken armor orbiting it, heavily damaged phase, and final destruction/implosion.
+Scene/backdrop: perfectly flat solid #00ff00 chroma-key background for background removal
+Subject: a massive original abstract war engine built around a cobalt polyhedral heart, nested black-violet and ivory triangular armor petals, copper orbit rails, restrained magenta weapon nodes, and amber fracture light; no face or creature anatomy
+Style/medium: crisp hand-painted top-down 2D boss sprites with selective pixel texture, production consistency and unmistakable phase silhouettes
+Composition/framing: exact 3x2 equal invisible cells, centered, same scale, generous padding, no borders or overlap, intact boss oriented downward
+Color palette: black-violet, ivory, copper, cobalt heart, restrained magenta and amber; no green
+Constraints: uniform #00ff00 background only; no shadows, gradients, reflections, floor, captions, text, logos, watermark; crisp opaque subject; phase silhouette changes obvious around 200x160 pixels
+Avoid: photorealism, humanoid face, literal anatomical heart, side/isometric view, copyrighted silhouettes, excessive bloom, fuzzy edges, UI framing

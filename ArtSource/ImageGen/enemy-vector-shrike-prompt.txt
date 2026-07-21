@@ -1,0 +1,11 @@
+Use case: stylized-concept
+Asset type: production game enemy sprite sheet
+Primary request: Create one coherent four-frame sprite sheet for the original Vector Shrike enemy family in a premium neo-retro 2D fixed-screen space shooter. Exact 2-column by 2-row layout: idle/thrust, radial-weapon firing, visibly damaged, and destruction burst.
+Scene/backdrop: perfectly flat solid #00ff00 chroma-key background for background removal
+Subject: an elite hostile interceptor with a split black-violet arrowhead body, four short ivory blade plates, a central cobalt prism, copper joints, and tiny magenta weapon apertures; abstract mechanical form, wholly original
+Style/medium: crisp hand-painted top-down 2D game sprites with selective pixel texture and consistent production lighting
+Composition/framing: exact 2x2 equal invisible cells, one centered sprite per cell, generous padding, no borders, no overlap, every intact craft points straight downward
+Lighting/mood: restrained cool rim light, sharp elite silhouette, minimal bloom
+Color palette: black-violet, ivory, cobalt, copper, restrained magenta; no green
+Constraints: one consistent design and scale; uniform #00ff00 only in background; no shadows, gradients, texture, reflections, floor plane, captions, letters, numbers, logos, watermark, or text; opaque subject; crisp edges; readable around 62x54 pixels
+Avoid: photorealism, literal bird anatomy, side or isometric view, copyrighted silhouettes, excessive glow, fuzzy edges, UI framing

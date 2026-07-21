@@ -51,10 +51,14 @@ private final class SnapshotRenderer {
     private let hud = SKNode()
     private let player = SKSpriteNode()
     private let clawLine = SKShapeNode()
+    private let backgroundCrop = SKCropNode()
+    private var backgroundLayers: [SKSpriteNode] = []
+    private var renderedSector: Sector?
     private var enemyNodes: [EntityID: SKSpriteNode] = [:]
-    private var projectileNodes: [EntityID: SKShapeNode] = [:]
-    private var pickupNodes: [EntityID: SKShapeNode] = [:]
+    private var projectileNodes: [EntityID: SKSpriteNode] = [:]
+    private var pickupNodes: [EntityID: SKSpriteNode] = [:]
     private var labels: [String: SKLabelNode] = [:]
+    private var renderedWeaponTier: WeaponTier?
     private var installed = false
 
     func install(in scene: SKScene) {
@@ -77,19 +81,24 @@ private final class SnapshotRenderer {
     func render(snapshot: GameSnapshot, events: [GameEvent], in scene: SKScene) {
         player.position = point(snapshot.player.position)
         player.alpha = snapshot.player.alive ? 1 : 0
+        if renderedWeaponTier != snapshot.player.weaponTier {
+            renderedWeaponTier = snapshot.player.weaponTier
+            player.texture = texture(named: "player-tier-\(snapshot.player.weaponTier.rawValue)") ?? player.texture
+        }
+        updateBackground(wave: snapshot.hud.wave, tick: snapshot.tick)
+        consume(events, scene: scene)
         renderEnemies(snapshot.enemies)
         renderProjectiles(snapshot.projectiles)
         renderPickups(snapshot.pickups)
         renderClaw(snapshot.claw, playerX: snapshot.player.position.x)
         renderHUD(snapshot.hud)
-        consume(events, scene: scene)
     }
 
     private func configurePlayer() {
         player.size = .init(width: 58, height: 72)
         player.color = .white
         player.colorBlendFactor = 1
-        player.texture = texture(named: "player-interceptor")
+        player.texture = texture(named: "player-tier-1")
         player.zPosition = 20
         if player.texture == nil {
             player.texture = triangularTexture(size: .init(width: 58, height: 72), fill: .white, accent: .systemOrange)
@@ -102,7 +111,8 @@ private final class SnapshotRenderer {
         for enemy in enemies {
             let node = enemyNodes[enemy.id] ?? {
                 let node = SKSpriteNode()
-                node.size = enemy.bossID == nil ? .init(width: 54, height: 46) : .init(width: 170, height: 130)
+                let miniBoss = ["bastionPod", "helixWarden", "crownEngine"].contains(enemy.definitionID)
+                node.size = enemy.bossID == nil ? (miniBoss ? .init(width: 108, height: 108) : .init(width: 62, height: 62)) : .init(width: 190, height: 160)
                 node.texture = texture(named: enemy.definitionID)
                 if node.texture == nil {
                     node.texture = triangularTexture(size: node.size, fill: .systemPurple, accent: .systemPink)
@@ -114,6 +124,10 @@ private final class SnapshotRenderer {
             }()
             node.position = point(enemy.position)
             let fraction = max(0, enemy.health / enemy.maxHealth)
+            if let bossID = enemy.bossID {
+                let phaseName = enemy.bossPhase == 0 ? bossID : "\(bossID)-phase-\(enemy.bossPhase + 1)"
+                node.texture = texture(named: fraction < 0.18 ? "\(bossID)-damaged" : phaseName) ?? node.texture
+            } else if fraction < 0.35, let damaged = texture(named: "\(enemy.definitionID)-damaged") { node.texture = damaged }
             node.color = fraction < 0.35 ? .systemRed : .white
             node.colorBlendFactor = fraction < 0.35 ? 0.45 : 0
         }
@@ -124,16 +138,17 @@ private final class SnapshotRenderer {
         for id in projectileNodes.keys where !live.contains(id) { projectileNodes.removeValue(forKey: id)?.removeFromParent() }
         for projectile in projectiles {
             let node = projectileNodes[projectile.id] ?? {
-                let node = SKShapeNode(circleOfRadius: projectile.radius)
-                node.lineWidth = settings.highContrastProjectiles ? 3 : 1
-                if projectile.owner == .player {
-                    node.fillColor = .cyan
-                    node.strokeColor = settings.highContrastProjectiles ? .white : .systemBlue
-                } else {
-                    node.fillColor = .systemPink
-                    node.strokeColor = settings.highContrastProjectiles ? .yellow : .systemRed
+                let name: String
+                switch (projectile.owner, projectile.kind) {
+                case (.player, .missile): name = "projectile-missile"
+                case (.player, _): name = "projectile-primary-1"
+                case (.enemy, _): name = "projectile-hostile-orb"
                 }
-                node.glowWidth = settings.highContrastProjectiles ? 0 : 3
+                let node = SKSpriteNode(texture: texture(named: name))
+                let diameter = max(16, projectile.radius * 3.2)
+                node.size = .init(width: diameter, height: diameter)
+                node.color = projectile.owner == .player ? .cyan : .systemPink
+                node.colorBlendFactor = settings.highContrastProjectiles ? 0.25 : 0
                 node.zPosition = 24
                 world.addChild(node)
                 projectileNodes[projectile.id] = node
@@ -148,13 +163,8 @@ private final class SnapshotRenderer {
         for id in pickupNodes.keys where !live.contains(id) { pickupNodes.removeValue(forKey: id)?.removeFromParent() }
         for pickup in pickups {
             let node = pickupNodes[pickup.id] ?? {
-                let path = CGMutablePath()
-                path.move(to: .init(x: 0, y: 19)); path.addLine(to: .init(x: 19, y: 0)); path.addLine(to: .init(x: 0, y: -19)); path.addLine(to: .init(x: -19, y: 0)); path.closeSubpath()
-                let node = SKShapeNode(path: path)
-                node.fillColor = pickupColor(pickup.kind)
-                node.strokeColor = .white
-                node.lineWidth = 2
-                node.glowWidth = 3
+                let node = SKSpriteNode(texture: texture(named: "pickup-\(pickup.kind.rawValue)"))
+                node.size = .init(width: 48, height: 48)
                 node.zPosition = 16
                 world.addChild(node)
                 pickupNodes[pickup.id] = node
@@ -219,6 +229,20 @@ private final class SnapshotRenderer {
         arena.lineWidth = 2
         arena.zPosition = -100
         parent.addChild(arena)
+        let mask = SKShapeNode(rect: .init(x: Arena.minX, y: Arena.minY, width: Arena.maxX - Arena.minX, height: Arena.maxY - Arena.minY))
+        mask.fillColor = .white
+        backgroundCrop.maskNode = mask
+        backgroundCrop.zPosition = -98
+        parent.addChild(backgroundCrop)
+        for index in 0..<3 {
+            let layer = SKSpriteNode()
+            layer.position = .init(x: 720, y: 450)
+            layer.size = .init(width: 1_306, height: 816)
+            layer.alpha = index == 0 ? 1 : (index == 1 ? 0.68 : 0.42)
+            layer.blendMode = index == 0 ? .replace : .add
+            backgroundCrop.addChild(layer)
+            backgroundLayers.append(layer)
+        }
         var generator = SeededGenerator(seed: 0x5354415253)
         for _ in 0..<150 {
             let star = SKShapeNode(circleOfRadius: generator.unitDouble() * 1.4 + 0.4)
@@ -228,6 +252,31 @@ private final class SnapshotRenderer {
             star.position = .init(x: Arena.minX + generator.unitDouble() * (Arena.maxX - Arena.minX), y: Arena.minY + generator.unitDouble() * (Arena.maxY - Arena.minY))
             star.zPosition = -90
             parent.addChild(star)
+        }
+    }
+
+    private func updateBackground(wave: Int, tick: Int) {
+        let sector = Sector.forWave(wave)
+        if sector != renderedSector {
+            renderedSector = sector
+            let prefix: String
+            switch sector {
+            case .frontierAlarm: prefix = "sector-frontier-alarm"
+            case .shatteredRelay: prefix = "sector-shattered-relay"
+            case .umbraGate: prefix = "sector-umbra-gate"
+            case .enemyInterior: prefix = "sector-enemy-interior"
+            case .furnaceReach: prefix = "sector-furnace-reach"
+            case .lastVector: prefix = "sector-last-vector"
+            }
+            for (index, suffix) in ["far", "middle", "near"].enumerated() {
+                backgroundLayers[index].texture = texture(named: "\(prefix)-\(suffix)")
+            }
+        }
+        let time = Double(tick) / 60
+        for (index, layer) in backgroundLayers.enumerated() {
+            let amplitude = Double(index + 1) * 5
+            layer.position.x = 720 + sin(time * (0.025 + Double(index) * 0.01)) * amplitude
+            layer.position.y = 450 + cos(time * (0.018 + Double(index) * 0.008)) * amplitude * 0.5
         }
     }
 
@@ -280,7 +329,10 @@ private final class SnapshotRenderer {
     }
 
     private func texture(named name: String) -> SKTexture? {
-        guard let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "Art") else { return nil }
+        let developmentURL = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+            .appendingPathComponent("Resources/Art/\(name).png")
+        guard let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "Art")
+                ?? (FileManager.default.fileExists(atPath: developmentURL.path) ? developmentURL : nil) else { return nil }
         return SKTexture(imageNamed: url.path)
     }
 

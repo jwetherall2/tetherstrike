@@ -1,0 +1,7 @@
+Use case: stylized-concept
+Asset type: 16:10 game environment background
+Primary request: Original stellar furnace approach for a premium neo-retro 2D shooter: distant dark industrial heat collectors, broad graphite structures at edges, restrained amber thermal seams, violet dust, and cobalt cooling lights.
+Style/medium: crisp painterly 2D environment with selective pixel texture
+Composition/framing: wide 16:10 fixed-screen playfield, dark low-frequency center kept clear for projectiles, hot structures near edges, no ships
+Lighting/mood: controlled dangerous heat, dark overall with restrained amber/cyan accents
+Constraints: no text, logos, watermark, UI, frames, literal sun filling the view, recognizable spacecraft, green dominant areas, or excessive bloom; original environment only

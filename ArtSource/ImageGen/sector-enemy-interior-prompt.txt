@@ -1,0 +1,7 @@
+Use case: stylized-concept
+Asset type: 16:10 game environment background
+Primary request: Original alien-machine interior for a premium neo-retro 2D shooter: cavernous black-violet conduits, ivory armored ribs, copper energy veins, distant cobalt chambers, and sparse magenta status lights.
+Style/medium: crisp painterly 2D environment with selective pixel texture
+Composition/framing: wide 16:10 fixed-screen playfield, dark low-frequency central combat corridor, architecture at edges, no ships
+Lighting/mood: immense enclosed depth, restrained cyan/magenta/amber accents
+Constraints: no text, logos, watermark, UI, frames, faces, organic gore, recognizable spacecraft, green dominant areas, or excessive bloom; original environment only

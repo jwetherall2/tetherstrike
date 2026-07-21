@@ -1,0 +1,11 @@
+Use case: stylized-concept
+Asset type: production game pickup sprite sheet
+Primary request: Create four distinct collectible canister sprites for an original premium neo-retro 2D space shooter in an exact 2-column by 2-row sheet: weapon-tier upgrade, missile stock, bomb stock, and shield restoration.
+Scene/backdrop: perfectly flat solid #00ff00 chroma-key background for background removal
+Subject: four compact mechanical salvage capsules with clearly different silhouettes: cyan forked emitter for weapon, red finned micro-missile pod, amber round shock-charge capsule, and cobalt hexagonal shield cell; copper/ivory shared hardware makes them a family
+Style/medium: crisp hand-painted top-down 2D game sprites with selective pixel texture, practical game icons without text
+Composition/framing: exact 2x2 equal invisible cells in the listed order, one centered pickup per cell, generous padding, no borders, no overlap
+Lighting/mood: controlled emissive accents, minimal bloom
+Color palette: ivory and copper hardware; cyan, red, amber, and cobalt identifiers; no green
+Constraints: uniform #00ff00 only in background; no shadows, gradients, texture, reflections, floor plane, captions, letters, numbers, logos, watermark, or text; opaque subjects; crisp edges; readable around 36x36 pixels; essential identity conveyed by shape as well as color
+Avoid: photorealism, inventory UI frames, text labels, familiar branded icons, excessive glow, fuzzy edges

@@ -1,0 +1,10 @@
+Use case: stylized-concept
+Asset type: production game major-boss sprite sheet
+Primary request: Create a six-frame sprite sheet for the original Umbra Regent mid-campaign boss in an exact 3-column by 2-row layout: phase 1 closed armor, phase 2 opened weapon vanes, phase 3 exposed reactor, damaged phase 1, damaged phase 3, and final destruction burst.
+Scene/backdrop: perfectly flat solid #00ff00 chroma-key background for background removal
+Subject: a large imposing asymmetrical crescent citadel craft with ivory armor ribs over black-violet machinery, a suspended magenta gravity core, copper conduits, cobalt sensor slits, and articulated weapon vanes; wholly original
+Style/medium: crisp hand-painted top-down 2D boss sprites with selective pixel texture, production consistency and readable phase changes
+Composition/framing: exact 3x2 equal invisible cells, centered, same scale, generous padding, no borders or overlap, intact boss points downward
+Color palette: ivory, black-violet, copper, magenta core, restrained cobalt and amber; no green
+Constraints: uniform #00ff00 background only; no shadows, gradients, reflections, floor, captions, text, logos, watermark; crisp opaque subject; phase silhouette changes must be obvious around 180x140 pixels
+Avoid: photorealism, humanoid face, literal crown, side/isometric view, copyrighted silhouettes, excessive bloom, fuzzy edges, UI framing

@@ -1,0 +1,11 @@
+Use case: stylized-concept
+Asset type: production game enemy sprite sheet
+Primary request: Create one coherent four-frame sprite sheet for the original Arc Weaver enemy family in a premium neo-retro 2D fixed-screen space shooter. Exact 2-column by 2-row layout: idle/thrust, spread-weapon firing, visibly damaged, and destruction burst.
+Scene/backdrop: perfectly flat solid #00ff00 chroma-key background for background removal
+Subject: a medium hostile crescent craft built from two swept dark-violet ceramic arcs joined around a bright magenta reactor bead, with thin copper conductors and paired amber exhausts; wholly original
+Style/medium: crisp hand-painted top-down 2D game sprites with selective pixel texture and consistent production lighting
+Composition/framing: exact 2x2 equal invisible cells, one centered sprite per cell, generous padding, no borders, no overlap, every intact craft points straight downward
+Lighting/mood: restrained cool rim light and minimal bloom
+Color palette: dark violet, gunmetal, copper, controlled magenta and amber; no green
+Constraints: one consistent design and scale; uniform #00ff00 only in background; no shadows, gradients, texture, reflections, floor plane, captions, letters, numbers, logos, watermark, or text; opaque subject; crisp edges; readable around 54x46 pixels
+Avoid: photorealism, side or isometric view, recognizable branded ship shapes, excessive glow, fuzzy edges, UI framing

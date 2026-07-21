@@ -1,0 +1,7 @@
+Use case: stylized-concept
+Asset type: 16:10 game environment background
+Primary request: Original deep-space frontier sensor field for a premium neo-retro 2D shooter: faint cobalt star clusters, a broken copper-white relay arc far in the distance, thin violet nebula wisps, and sparse drifting fragments.
+Style/medium: crisp painterly 2D environment with selective pixel texture
+Composition/framing: wide 16:10 fixed-screen playfield, dark low-frequency center kept clear for projectiles, details concentrated near edges, no ships
+Lighting/mood: cold warning silence, restrained cyan and amber pinlights
+Constraints: no text, logos, watermark, UI, frames, planets, recognizable spacecraft, green dominant areas, or excessive bloom; original environment only

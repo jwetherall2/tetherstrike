@@ -1,0 +1,7 @@
+Use case: stylized-concept
+Asset type: 16:10 game environment background
+Primary request: Original shattered communications field for a premium neo-retro 2D shooter: immense distant geometric relay fragments, thin copper signal filaments, blue-violet dust lanes, and sparse cold stars.
+Style/medium: crisp painterly 2D environment with selective pixel texture
+Composition/framing: wide 16:10 fixed-screen playfield, dark low-frequency center kept clear for projectiles, structures near edges and upper distance, no ships
+Lighting/mood: fractured signals, restrained cyan/magenta/amber glints
+Constraints: no text, logos, watermark, UI, frames, planets, recognizable spacecraft, green dominant areas, or excessive bloom; original environment only

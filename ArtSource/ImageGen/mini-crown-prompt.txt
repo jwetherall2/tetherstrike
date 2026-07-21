@@ -1,0 +1,10 @@
+Use case: stylized-concept
+Asset type: production game mini-boss sprite sheet
+Primary request: Create one coherent four-frame sprite sheet for the original Crown Engine rotating mini-boss family in a premium neo-retro 2D fixed-screen space shooter. Exact 2-column by 2-row layout: armored idle, radial-weapon firing, heavily damaged, and large destruction burst.
+Scene/backdrop: perfectly flat solid #00ff00 chroma-key background for background removal
+Subject: a wide floating engine with five uneven graphite-violet crown blades around a copper turbine ring, an intense amber core, ivory armor wedges, and small cyan/magenta weapon nodes; wholly original abstract machine
+Style/medium: crisp hand-painted top-down 2D game sprite sheet with selective pixel texture and consistent lighting
+Composition/framing: exact 2x2 equal invisible cells, centered with generous padding, no borders or overlap, intact craft points downward
+Color palette: graphite-violet, copper, amber, ivory, restrained cyan and magenta; no green
+Constraints: consistent design and scale; uniform #00ff00 background only; no shadows, gradients, reflections, floor, captions, text, logos, watermark; opaque subject; crisp edges; readable around 110x90 pixels
+Avoid: photorealism, literal royal crown, side/isometric view, copyrighted silhouettes, excessive bloom, fuzzy edges, UI framing

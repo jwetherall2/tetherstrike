@@ -1,5 +1,78 @@
 {
   "schemaVersion": 1,
   "generator": "OpenAI built-in ImageGen",
-  "assets": []
+  "assets": [
+    {
+      "id": "player-interceptor-sheet",
+      "taxonomy": "stylized-concept",
+      "assetType": "production game player-interceptor sprite sheet",
+      "mode": "built-in ImageGen",
+      "source": "player-interceptor-sheet-source.png",
+      "cleanedSource": "../../Resources/Art/player-interceptor-sheet-v2.png",
+      "runtimeFrames": [
+        "player-tier-1.png",
+        "player-tier-2.png",
+        "player-tier-3.png",
+        "player-tier-4.png",
+        "player-thrust-1.png",
+        "player-thrust-2.png",
+        "player-shield.png",
+        "player-hit.png",
+        "player-destroy-1.png",
+        "player-destroy-2.png",
+        "player-destroy-3.png",
+        "player-destroy-4.png"
+      ],
+      "prompt": "Use case: stylized-concept\nAsset type: production game player-interceptor sprite sheet\nPrimary request: Create one coherent sprite sheet for an original compact player interceptor used in a premium neo-retro 2D fixed-screen space shooter. Show twelve isolated orthographic top-down game sprites in an exact 4-column by 3-row grid: row 1 shows weapon tiers single, twin, triple, and quad with visibly additive small cyan emitter pods; row 2 shows two-frame cyan thrust animation, a readable translucent cyan shield-active state, and an amber hit state; row 3 shows four sequential destruction frames from intact silhouette through fragments and fading sparks.\nScene/backdrop: perfectly flat solid #00ff00 chroma-key background for background removal\nSubject: wholly original small white ceramic-armored and warm copper interceptor, narrow cobalt canopy, forward-pointing triangular silhouette, two short swept wings, compact cyan engine; distinct from any existing game ship\nStyle/medium: crisp hand-painted 2D game sprites with selective pixel texture, clean high-resolution production sprite sheet, consistent top-down lighting and scale\nComposition/framing: exact 4 by 3 grid, equal invisible cells, one centered sprite or destruction frame per cell, generous and consistent padding, no cell borders, no overlap, every ship points straight upward\nLighting/mood: restrained cool rim light, readable silhouette, minimal bloom\nColor palette: near-white, warm copper, deep cobalt, restrained cyan; amber only in the hit/destruction cells\nConstraints: one consistent ship design across all cells; opaque sprite subjects; background must be one uniform #00ff00 with no shadows, gradients, texture, reflections, floor plane, lighting variation, grid lines, captions, labels, logos, watermark, or text; do not use #00ff00 anywhere in any sprite; no cast shadow; no contact shadow; no reflection; production-ready clean edges; legible when each cell is reduced to about 64 by 80 pixels\nAvoid: photorealism, cockpit perspective, side views, isometric views, copyrighted ship silhouettes, excessive bloom, fuzzy edges, border frames, UI mockup, letters, numbers, trademarks",
+      "processing": "Built-in source copied into ArtSource; chroma removed with border auto-key, soft matte, despill, and one-pixel edge contraction; split 4x3 into aligned 256x320 Retina frames with Lanczos downsampling.",
+      "approval": "approved",
+      "review": {
+        "silhouette": "pass: forward triangular body remains legible at 58x72 logical pixels",
+        "alpha": "pass: RGBA, transparent corners, no detected green-dominant fringe after edge contraction",
+        "text": "pass: no text or watermark",
+        "originality": "pass: generated from the project brief without protected image inputs",
+        "palette": "pass: white/copper/cobalt/cyan with amber limited to hit and destruction",
+        "minimumSize": "pass: tier emitters remain distinguishable in 256x320 source frames"
+      }
+    },
+    {
+      "id": "enemy-needle-scout",
+      "taxonomy": "stylized-concept",
+      "assetType": "production game enemy sprite sheet",
+      "mode": "built-in ImageGen",
+      "promptFile": "enemy-needle-scout-prompt.txt",
+      "source": "enemy-needle-scout-source.png",
+      "cleanedSource": "../../Resources/Art/enemy-needle-scout-sheet.png",
+      "runtimeFrames": ["needleScout.png", "needleScout-fire.png", "needleScout-damaged.png", "needleScout-destroy.png"],
+      "processing": "Chroma removed with border auto-key, soft matte, despill, and one-pixel edge contraction; split 2x2 into aligned 256x256 frames.",
+      "approval": "approved",
+      "review": {"silhouette": "pass", "alpha": "pass: transparent corners and clean key removal", "text": "pass", "originality": "pass: no protected image inputs", "palette": "pass", "minimumSize": "pass"}
+    },
+    {
+      "id": "enemy-arc-weaver",
+      "taxonomy": "stylized-concept",
+      "assetType": "production game enemy sprite sheet",
+      "mode": "built-in ImageGen",
+      "promptFile": "enemy-arc-weaver-prompt.txt",
+      "source": "enemy-arc-weaver-source.png",
+      "cleanedSource": "../../Resources/Art/enemy-arc-weaver-sheet.png",
+      "runtimeFrames": ["arcWeaver.png", "arcWeaver-fire.png", "arcWeaver-damaged.png", "arcWeaver-destroy.png"],
+      "processing": "Chroma removed with border auto-key, soft matte, despill, and one-pixel edge contraction; split 2x2 into aligned 256x256 frames.",
+      "approval": "approved",
+      "review": {"silhouette": "pass", "alpha": "pass: transparent corners and clean key removal", "text": "pass", "originality": "pass: no protected image inputs", "palette": "pass", "minimumSize": "pass"}
+    },
+    {
+      "id": "enemy-relay-mite",
+      "taxonomy": "stylized-concept",
+      "assetType": "production game enemy sprite sheet",
+      "mode": "built-in ImageGen",
+      "promptFile": "enemy-relay-mite-prompt.txt",
+      "source": "enemy-relay-mite-source.png",
+      "cleanedSource": "../../Resources/Art/enemy-relay-mite-sheet.png",
+      "runtimeFrames": ["relayMite.png", "relayMite-fire.png", "relayMite-damaged.png", "relayMite-destroy.png"],
+      "processing": "Chroma removed with border auto-key, soft matte, despill, and one-pixel edge contraction; split 2x2 into aligned 256x256 frames.",
+      "approval": "approved",
+      "review": {"silhouette": "pass", "alpha": "pass: transparent corners and clean key removal", "text": "pass", "originality": "pass: no protected image inputs", "palette": "pass", "minimumSize": "pass"}
+    }
+  ]
 }

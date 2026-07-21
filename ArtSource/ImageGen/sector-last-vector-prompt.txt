@@ -1,0 +1,7 @@
+Use case: stylized-concept
+Asset type: 16:10 game environment background
+Primary request: Original final-vector chamber in deep space for a premium neo-retro 2D shooter: enormous distant triangular navigation lattice, broken ivory/copper orbit rails, a cobalt vanishing point, thin magenta energy vectors, sparse stars and debris.
+Style/medium: crisp painterly 2D environment with selective pixel texture
+Composition/framing: wide 16:10 fixed-screen playfield, dark low-frequency center kept clear for projectiles, converging architecture near edges, no ships
+Lighting/mood: final approach, austere and monumental, restrained cyan/magenta/amber accents
+Constraints: no text, logos, watermark, UI, frames, familiar sci-fi franchise designs, recognizable spacecraft, green dominant areas, or excessive bloom; original environment only

@@ -1,0 +1,9 @@
+Use case: stylized-concept
+Asset type: production game projectile and effect sprite sheet
+Primary request: Create twelve isolated original arcade projectile/effect sprites in an exact 4-column by 3-row sheet. Row 1: cyan single bolt, cyan twin bolt, cyan wide bolt, white-cyan missile. Row 2: magenta hostile orb, amber hostile needle, pink spread shard, cobalt homing spark. Row 3: mechanical cyan claw head, short cyan claw link, compact orange explosion, gray-copper debris cluster.
+Scene/backdrop: perfectly flat solid #00ff00 chroma-key background for background removal
+Style/medium: crisp hand-painted 2D game sprites with selective pixel texture, strong shape language, high contrast
+Composition/framing: exact 4x3 equal invisible cells in listed order, centered, consistent padding, no borders or overlap
+Color palette: cyan/white friendly, magenta/amber/pink/cobalt hostile, copper/gray debris; no green
+Constraints: uniform #00ff00 background only; no shadows, gradients, reflections, floor, captions, letters, numbers, logos, watermark or text; opaque subjects; essential allegiance conveyed by shape as well as color; readable at 8–28 pixels
+Avoid: photorealism, UI frames, fuzzy bloom blobs, copyrighted icons, excessive glow

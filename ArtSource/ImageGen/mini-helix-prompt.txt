@@ -1,0 +1,10 @@
+Use case: stylized-concept
+Asset type: production game mini-boss sprite sheet
+Primary request: Create one coherent four-frame sprite sheet for the original Helix Warden rotating mini-boss family in a premium neo-retro 2D fixed-screen space shooter. Exact 2-column by 2-row layout: armored idle, spread-weapon firing, heavily damaged, and large destruction burst.
+Scene/backdrop: perfectly flat solid #00ff00 chroma-key background for background removal
+Subject: a tall twin-spiral guardian made from two black-violet segmented armor ribbons circling an ivory reactor column, copper joints, cobalt sensor glass, and magenta emitters; wholly original mechanical spacecraft
+Style/medium: crisp hand-painted top-down 2D game sprite sheet with selective pixel texture and consistent lighting
+Composition/framing: exact 2x2 equal invisible cells, centered with generous padding, no borders or overlap, intact craft points downward
+Color palette: black-violet, ivory, copper, cobalt, restrained magenta; no green
+Constraints: consistent design and scale; uniform #00ff00 background only; no shadows, gradients, reflections, floor, captions, text, logos, watermark; opaque subject; crisp edges; readable around 100x86 pixels
+Avoid: photorealism, literal DNA symbol, side/isometric view, copyrighted silhouettes, excessive bloom, fuzzy edges, UI framing
