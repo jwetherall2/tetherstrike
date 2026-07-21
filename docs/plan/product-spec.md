@@ -1,0 +1,123 @@
+# Product specification
+
+## Product goal
+
+Create a polished native macOS arcade shooter that captures the risk/reward rhythm of Galactix's claw mechanic while presenting wholly original fiction, ships, enemies, audiovisuals, and interface design.
+
+Success means a player can install the signed app, complete all 99 waves using keyboard/mouse or a gamepad, resume from persistent checkpoints, understand the claw within the opening tutorial, and finish the campaign without encountering unfinished content or placeholder assets.
+
+## Player experience
+
+- Working title: **Tetherstrike**, pending release-stage trademark clearance.
+- Audience: players who enjoy compact score-driven shooters, retro mechanics, and modern presentation.
+- Mode: offline single-player only.
+- Presentation: fixed 16:10 playfield with a central combat arena and integrated side-console HUD.
+- Session shape: five-wave blocks suited to short play sessions, building toward a mid-campaign boss at wave 49 and final boss at wave 99.
+
+## Core loop
+
+1. Move left and right along the lower combat lane.
+2. Destroy formations and diving attackers with unlimited primary fire, limited missiles, and limited bombs.
+3. Dodge projectiles while preserving the regenerating shield and accumulated weapon tier.
+4. Position beneath upward-floating drops and deploy the claw to retrieve them before they leave the screen.
+5. Clear the current wave, bank progress at block checkpoints, and continue through increasingly demanding patterns.
+
+## Player systems
+
+### Movement and damage
+
+- Movement is horizontal only and clamped to the central combat arena.
+- The ship begins with a 100-point shield. Recharging starts two seconds after the latest hit at 12 points per second.
+- Reaching zero shield destroys the ship and restarts the current checkpoint block.
+- Any hit removes one primary-weapon tier above the base tier. Hits at the base tier only damage the shield.
+
+### Weapons
+
+- Primary fire has unlimited ammunition and four cumulative tiers: single, twin, triple, and quad shot.
+- Missiles consume one inventory unit, seek a valid target, and deal concentrated damage.
+- Bombs consume one inventory unit, clear hostile projectiles, destroy ordinary enemies, and damage bosses and mini-bosses.
+- Pickups provide one weapon tier, missile stock, bomb stock, or shield restoration.
+
+### Claw
+
+- Pressing the claw action starts a straight vertical extension from the player's current horizontal position.
+- The player can continue moving while the claw is active.
+- The claw retracts after capturing the first pickup or reaching maximum length; it does not damage enemies or block projectiles.
+- Pickups travel upward and disappear at the top of the arena, making collection an intentional positioning risk.
+
+### Score
+
+- Enemies and bosses have data-defined base values.
+- Consecutive kills build a combo; taking damage or restarting a block resets it.
+- Claw captures and no-hit wave clears award bonuses.
+- The selected difficulty multiplier is applied to the final awarded value.
+- Only banked checkpoint score is persisted. Score earned after the last checkpoint is discarded on death or quitting, preventing replay farming.
+
+## Campaign structure
+
+| Sector | Waves | Purpose |
+| --- | ---: | --- |
+| Frontier Alarm | 1–16 | Tutorialized formations and direct fire |
+| Shattered Relay | 17–32 | Spread patterns, chargers, and faster drops |
+| Umbra Gate | 33–49 | Homing pressure and the mid-campaign boss |
+| Enemy Interior | 50–66 | Upgraded enemy bodies and mixed formations |
+| Furnace Reach | 67–83 | Area denial, escorts, and dense crossfire |
+| Last Vector | 84–99 | Mastery tests and the final multi-phase boss |
+
+- Show a skippable opening briefing and concise illustrated briefings at waves 1, 17, 33, 50, 67, and 84.
+- Phase one uses blocks 1–5 through 41–45, followed by the boss lead-in at 46–49.
+- Phase two resets the cadence with blocks 50–54 through 95–99.
+- Ordinary five-wave blocks progress through direct fire, spread fire, homing fire, mixed formation, and mini-boss pressure. Wave 49 replaces the ordinary block ending with the mid-campaign boss; wave 99 replaces it with the final boss.
+- Content consists of eight standard enemy families, three rotating mini-boss families, and two major multi-phase bosses. Sector variants change silhouettes, weapons, formations, and timing rather than only recoloring enemies.
+
+## Progression and difficulty
+
+- Autosave at the end of each designed block and immediately after wave 49.
+- A checkpoint stores the next wave, banked score, weapon tier, missile and bomb inventory, and deterministic campaign seed.
+- On destruction, restore the block-start checkpoint loadout and banked score. On quitting mid-block, resume from the same checkpoint.
+- Completing wave 99 records the score, marks the difficulty complete, and unlocks its ending card; it does not add a separate New Game Plus mode.
+
+| Difficulty | Projectile speed | Damage | Score multiplier |
+| --- | ---: | ---: | ---: |
+| Rookie | 85% | 75% | 0.75× |
+| Pilot | 100% | 100% | 1.00× |
+| Ace | 120% | 125% | 1.50× |
+
+All difficulties use identical waves, bosses, story content, and drops.
+
+## Controls
+
+| Action | Keyboard | Mouse + keyboard | Extended gamepad |
+| --- | --- | --- | --- |
+| Move | A/D or arrows | Pointer horizontal position | Left stick or D-pad |
+| Primary fire | Space | Left button | A |
+| Claw | Shift | Right button | X |
+| Missile | X | X | Y |
+| Bomb | C | C | B |
+| Pause | Escape | Escape | Menu |
+
+- All gameplay actions are remappable.
+- The game pauses and prompts when the active controller disconnects.
+- Mouse input is constrained to the combat arena and does not require pointer capture.
+
+## Screens and presentation
+
+- Opening disclaimer and reduced-flashing reminder.
+- Title screen: Continue, New Campaign, Scores, Settings, Credits, Quit.
+- Difficulty selection and a concise interactive wave-one tutorial.
+- Sector briefing, gameplay HUD, pause overlay, checkpoint summary, game-over/retry prompt, ending, and credits.
+- Local top-ten scores are separated by difficulty.
+
+## Accessibility and settings
+
+- Remappable actions, high-contrast projectile mode, reduced flashing, and screen-shake intensity from off to full.
+- Separate master, music, and effects volume controls.
+- Windowed/fullscreen selection and remembered window size.
+- All essential state is conveyed by shape or text as well as color.
+
+## Explicit non-goals for version 1
+
+- Multiplayer, online leaderboards, Game Center, cloud saves, telemetry, in-app purchases, downloadable content, a level editor, and Mac App Store packaging.
+- Voice acting, branching narrative, alternate ships, roguelite upgrades, or procedural campaign generation.
+- Reusing or tracing original Galactix names, fiction, artwork, code, music, dialogue, or interface assets.
+

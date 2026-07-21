@@ -1,0 +1,19 @@
+# Decision log
+
+This file records settled choices so implementation does not depend on conversation history. Change a decision only through an explicit product revision and update the affected specifications at the same time.
+
+| Date | Decision | Rationale |
+| --- | --- | --- |
+| 2026-07-21 | Build an original spiritual successor, not a branded Galactix remake. | Preserve the distinctive mechanics while avoiding copied protected expression and distribution risk. |
+| 2026-07-21 | Use the working title **Tetherstrike**. | The name foregrounds the retrieval mechanic; final trademark clearance remains a release prerequisite. |
+| 2026-07-21 | Ship a faithful 99-wave campaign. | Retains the requested long-form structure and the original's mid/final boss cadence. |
+| 2026-07-21 | Restrict player movement to a horizontal lane. | Keeps claw positioning and timing central rather than turning the game into a conventional free-movement shooter. |
+| 2026-07-21 | Use five-wave checkpoints. | Supports short macOS play sessions while retaining arcade tension inside each block. |
+| 2026-07-21 | Ship Rookie, Pilot, and Ace difficulty presets with identical content. | Broadens accessibility without fragmenting campaign authoring or unlocks. |
+| 2026-07-21 | Use concise illustrated sector briefings, without voice-over. | Adds identity and pacing without interrupting arcade play or expanding audio scope excessively. |
+| 2026-07-21 | Adopt the neo-retro ImageGen mockup as the art direction. | It makes the claw readable, modernizes the side-console composition, and remains visually distinct from the original. |
+| 2026-07-21 | Target a signed standalone macOS release. | Deliver a normal downloadable Mac app without taking on App Store packaging or commerce requirements. |
+| 2026-07-22 | Use Swift 6, SwiftUI/AppKit, and SpriteKit with a pure-Swift deterministic core. | Provides a native Mac experience, Metal-backed 2D rendering, and testable gameplay rules without external engines. |
+| 2026-07-22 | Target macOS 14+ with a universal arm64/x86_64 archive. | Covers contemporary supported Macs while keeping framework and controller behavior consistent. |
+| 2026-07-22 | Keep version 1 offline and single-player. | Focuses the project on a complete campaign, artwork, polish, and dependable distribution. |
+
