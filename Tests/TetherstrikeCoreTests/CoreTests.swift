@@ -306,6 +306,61 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(ace.score, Int((Double(definition.score) * 1.05 * Difficulty.ace.scoreMultiplier).rounded()))
     }
 
+    func testNoHitWaveClearAwardsBonusAndDamageSuppressesIt() throws {
+        let content = try catalog()
+        var clean = try GameSimulation(catalog: content, difficulty: .pilot, seed: 0xB0_1A)
+        var damaged = try GameSimulation(catalog: content, difficulty: .pilot, seed: 0xB0_1A)
+        damaged._testInflictDamage(1)
+
+        let cleanEvents = try clearCurrentWave(&clean)
+        let damagedEvents = try clearCurrentWave(&damaged)
+
+        XCTAssertTrue(cleanEvents.contains(.waveCompleted(1)))
+        XCTAssertTrue(damagedEvents.contains(.waveCompleted(1)))
+        XCTAssertEqual(clean.currentWave, 2)
+        XCTAssertEqual(damaged.currentWave, 2)
+        XCTAssertEqual(clean.score - damaged.score, 1_000)
+    }
+
+    func testUnbankedWaveScoreIsDiscardedWhenCheckpointIsRestored() throws {
+        let start = Checkpoint(campaignSeed: 0xBA_4C, bankedScore: 2_500)
+        var game = try GameSimulation(catalog: catalog(), difficulty: .pilot, checkpoint: start)
+
+        _ = try clearCurrentWave(&game)
+        XCTAssertGreaterThan(game.score, start.bankedScore)
+        XCTAssertEqual(game.bankedScore, start.bankedScore)
+        XCTAssertEqual(game.checkpoint, start)
+
+        game.restoreCheckpoint()
+        XCTAssertEqual(game.currentWave, 1)
+        XCTAssertEqual(game.score, start.bankedScore)
+        XCTAssertEqual(game.bankedScore, start.bankedScore)
+    }
+
+    func testCheckpointWaveBanksScoreAndCarriesLoadout() throws {
+        let start = Checkpoint(
+            nextWave: 5,
+            campaignSeed: 0xC4_5E,
+            bankedScore: 4_000,
+            inventory: .init(missiles: 6, bombs: 4),
+            weaponTier: .triple
+        )
+        var game = try GameSimulation(catalog: catalog(), difficulty: .pilot, checkpoint: start)
+
+        let events = try clearCurrentWave(&game)
+
+        XCTAssertEqual(game.currentWave, 6)
+        XCTAssertEqual(game.checkpoint.nextWave, 6)
+        XCTAssertEqual(game.checkpoint.bankedScore, game.score)
+        XCTAssertEqual(game.bankedScore, game.score)
+        XCTAssertEqual(game.checkpoint.inventory, game.player.inventory)
+        XCTAssertEqual(game.checkpoint.weaponTier, game.player.weaponTier)
+        XCTAssertTrue(events.contains { event in
+            if case .checkpoint(let checkpoint) = event { checkpoint == game.checkpoint }
+            else { false }
+        })
+    }
+
     func testCollisionResolutionUsesStableEntityOrder() throws {
         var game = try GameSimulation(catalog: catalog(), seed: 15)
         game._testInsertEnemy(definitionID: "needleScout", at: .init(x: 720, y: 400), health: 1)
@@ -487,5 +542,28 @@ final class CoreTests: XCTestCase {
         XCTAssertThrowsError(try SaveMigrator.decodeAndMigrate(invalidSchema)) { error in
             XCTAssertEqual(error as? SaveMigrationError, .invalidSchema(0))
         }
+    }
+
+    private func clearCurrentWave(_ game: inout GameSimulation, tickLimit: Int = 5_000) throws -> [GameEvent] {
+        let startingWave = game.currentWave
+        var events: [GameEvent] = []
+        for _ in 0..<tickLimit {
+            game._testClearHostileProjectiles()
+            for enemy in game.enemies {
+                game._testInsertProjectile(
+                    owner: .player,
+                    kind: .primary,
+                    at: enemy.position,
+                    damage: 1_000_000
+                )
+            }
+            game.advance(input: .init(pointerTargetX: Arena.minX + 28))
+            let drained = game.drainEvents()
+            events.append(contentsOf: drained)
+            if drained.contains(.waveCompleted(startingWave)) { return events }
+            if game.status == .destroyed { XCTFail("wave-clear fixture destroyed the player") }
+        }
+        XCTFail("wave-clear fixture did not complete wave \(startingWave)")
+        return events
     }
 }
