@@ -2,8 +2,8 @@
 
 Version: 1.0.0 (build 1)
 
-Unsigned release-candidate code commit: `74f20616f5b6f666e09277925a2ab30c51a50d11`
-Unsigned DMG SHA-256: `293710a5668b01ac656e6638d72937c2c6a3a80a71d460c4c6f95cf27050aa64`
+Unsigned release-candidate code commit: `b08338a8dec23776e9edbc45950aaf79713812c6`
+Unsigned DMG SHA-256: `89d204c047319347fec90732674ca11e97a14265005265bdbf2d94bd3ad980d1`
 
 The checksum above identifies the locally verified unsigned candidate only. Developer ID signing and notarization alter the artifact; record the final public checksum after those steps.
 
@@ -14,12 +14,13 @@ The checksum above identifies the locally verified unsigned candidate only. Deve
 | Swift 6 debug/release build | Pass | `swift build`; `swift build -c release`; Xcode 26.6 native Release target |
 | Core/content/campaign | Pass | `make check`: waves 1–99 on Rookie, Pilot, Ace; all boss phases |
 | Persistence integration | Pass | New, pause, death, retry, checkpoint, quit/resume, malformed/read-only recovery, completion, scores |
-| Resource qualification | Pass | 26 approved ImageGen groups, 128 PNGs, 26 audio cues, 86.5 MB |
+| Resource qualification | Pass | 26 approved ImageGen groups, 128 source/runtime PNGs, seven compiled 1×/2× Retina atlases, 26 audio cues, 127.8 MB |
 | SpriteKit snapshot qualification | Pass | HUD, boss, accessibility, 960×600, 1440×900, and 250-projectile rasters generated and visually inspected |
 | 250-projectile simulation stress | Pass on Apple M4 development host | Optimized 600-tick run; M1-class hardware result remains required |
-| Universal binary | Pass | 93 MB app; `lipo` reports `x86_64 arm64` |
-| Unsigned DMG construction/integrity | Pass | 85 MB UDZO image; `hdiutil verify` passed |
-| Full XCTest/UI suite | Pass | `make xcode-test`: 23 SwiftPM tests (2 interaction journeys skipped in the headless runner by design), then 3/3 native macOS UI tests with zero skips or failures |
+| Runtime footprint | Pass on Apple M4 development host | Native checkpoint fixture and unsigned Release launch measured approximately 70 MB RSS, below the 500 MB target |
+| Universal binary | Pass | 134 MB app; `lipo` reports `x86_64 arm64` |
+| Unsigned DMG construction/integrity | Pass | 127 MB UDZO image; `hdiutil verify` passed |
+| Full XCTest/UI suite | Pass | `make xcode-test`: 24 SwiftPM tests (2 interaction journeys skipped in the headless runner by design), then 3/3 native macOS UI tests with zero skips or failures |
 
 ## Manual matrix
 
@@ -29,6 +30,7 @@ The checksum above identifies the locally verified unsigned candidate only. Deve
 | 960×600 and 1440×900 gameplay snapshots | Pass | Offscreen SpriteKit rasters inspected; all essential HUD state readable and combat layer clipped to arena |
 | Fullscreen Retina snapshots | Pass on development host | Native fullscreen transition produced a 3840×1620 Xcode attachment; layout and accessibility settings were visually inspected |
 | Accessibility visual variants | Pass on development host | High-contrast/reduced-flash 960×600 gameplay raster inspected; native UI journey toggles both Settings controls and retains screenshot evidence |
+| Retina atlases, ending card, and full Settings surface | Pass on development host | Native screenshots confirm atlas-backed gameplay, unlocked Pilot ending card, movement bindings on keyboard/gamepad, and explicit fullscreen selection |
 | Full campaign without test hooks | Pending | Human qualification required |
 | Keyboard and mouse campaign controls | Partial pass | Isolated live run confirmed keyboard movement and pause/resume; native UI journey verifies held mouse movement/fire and right-click tether; missile/bomb and full-campaign play remain human checks |
 | Extended-profile controller + disconnect/reconnect | Blocked | No controller detected on the development host; physical Extended-profile controller required |

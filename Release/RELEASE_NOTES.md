@@ -4,12 +4,13 @@
 
 - Complete original 99-wave offline campaign across six illustrated sectors.
 - Rookie, Pilot, and Ace modes with separate local top-ten score tables.
+- Difficulty-specific ending cards unlock after completion and remain visible from Scores.
 - Four-tier primary weapon, missiles, bombs, regenerating shield, combo scoring, and the risk/reward tether-claw salvage mechanic.
 - Eight standard enemy families, three rotating mini-boss families, and two major multi-phase bosses at waves 49 and 99.
 - Keyboard, mouse, and Extended-profile gamepad input with remapping and disconnect pause handling.
 - Atomic checkpoint saves with migration, backup recovery, and corrupt-primary preservation.
 - High-contrast projectiles, reduced flashing, adjustable screen shake, independent audio buses, fullscreen, and remembered window size.
-- Original ImageGen artwork and original sample-free synthesized soundtrack/effects, produced specifically for Tetherstrike.
+- Original ImageGen artwork in compiled 1×/2× Retina atlases and original sample-free synthesized soundtrack/effects, produced specifically for Tetherstrike.
 
 ## Requirements
 
@@ -25,7 +26,7 @@
 
 Automated deterministic gameplay, campaign reachability, boss phase, persistence recovery, resource provenance, alpha, audio, native macOS UI journeys, snapshots, and local stress checks pass. Signing, notarization, Gatekeeper verification, clean-account installation, physical gamepad validation, a manual full campaign, and M1-class performance qualification must be recorded in `Release/qualification.md` before public distribution.
 
-The locally verified unsigned candidate was built from commit `74f20616f5b6f666e09277925a2ab30c51a50d11`; its DMG SHA-256 is `293710a5668b01ac656e6638d72937c2c6a3a80a71d460c4c6f95cf27050aa64`. This is not the final public checksum because signing and notarization change the artifact.
+The locally verified unsigned candidate was built from commit `b08338a8dec23776e9edbc45950aaf79713812c6`; its DMG SHA-256 is `89d204c047319347fec90732674ca11e97a14265005265bdbf2d94bd3ad980d1`. This is not the final public checksum because signing and notarization change the artifact.
 
 ## Known limitations
 
