@@ -2,7 +2,7 @@
 
 Date: 2026-07-22
 
-Qualified code candidate: `af07b0cd2febee627b9ea2132ab8916f7fe6d707`
+Qualified code candidate: `85e51f35ad148fddf4aeb47dbb213eed3b5fa1cb`
 
 Host: Mac16,10 (Apple M4), macOS 26.5.2
 
@@ -34,7 +34,7 @@ Toolchain: Xcode 26.6 (build 17F113), Swift 6.3.3
 | Original production artwork | Pass | The asset audit validates 26 approved ImageGen groups, 26 preserved source assets, preserved prompts for every group, six-category review records, 128 runtime PNGs, and seven compiled 1×/2× Retina atlases. No Galactix artwork is present. |
 | Final presentation | Pass | Opening/title presentation, six briefings, checkpoint/ending flows, production HUD/UI, app icon, credits, legal notices, 26 original audio cues, and content-driven enemy/boss rendering metadata are integrated. |
 | Accessibility and display behavior | Pass in automation | High-contrast projectiles, reduced flashing, screen-shake control, audio mixing, keyboard remapping, readable 960×600 layouts, separately bounded ordnance rows, native 16:10 canvas fitting in tall windows, window-size persistence, fullscreen transitions, and accessibility snapshot variants pass automated checks. |
-| No production placeholders or broken assets | Pass | Resource, naming, reference, alpha, audio, artwork-provenance, and snapshot validators pass in `make check`; runtime content totals 127.8 MB. |
+| No production placeholders or broken assets | Pass | Resource, naming, reference, alpha, audio, artwork-provenance, and snapshot validators pass in `make check`; runtime content totals 127.8 MB. Release verification additionally byte-compares all packaged art, audio, icon, atlas, and campaign-data resources with the qualified source trees. |
 
 ## Gate 4 — Release qualification
 
@@ -43,9 +43,9 @@ Toolchain: Xcode 26.6 (build 17F113), Swift 6.3.3
 | Unit, content, integration, and snapshot validation | Pass | `swift test` passes 63 tests with zero failures; `make check` passes continuous and independent-wave campaigns, boss, persistence, art, audio, alpha, snapshot, dependency, and presentation checks. |
 | Memory and concurrency sanitizers | Pass | All 63 tests pass independently under AddressSanitizer and ThreadSanitizer. AddressSanitizer also clears both campaign modes on all three difficulties and the persistence integration journey. |
 | Xcode native build | Pass | Release build and static analysis pass without signing secrets. The native UI test bundle compiles for testing. |
-| Clean-source reproducibility | Pass | A fresh `git archive` of candidate `af07b0c` passes `make check`, `make release-dmg`, and the automatic mounted-artifact verifier. |
-| Universal hardened release artifact | Pass locally | The 135 MB macOS 14+ app contains `arm64` and `x86_64`, uses only approved system dependencies/search paths, has sealed resources and an ad-hoc signature with `flags=0x10002(adhoc,runtime)`, and both slices remain running after startup. |
-| DMG construction and integrity | Pass locally | `make release-verify` validates the ad-hoc app and DMG signatures, hardened runtime, architecture, dependency/search paths, size, image integrity, read-only mounted layout, mounted-app seal, Applications link, install guide, and production background. The local DMG SHA-256 is `57940ac50bd9127ff26f9fb47d4f08d599ab21e7ad72d8ee79d5cd889b95b380`. |
+| Clean-source reproducibility | Pass | A fresh `git archive` of candidate `85e51f3` passes `make check`, `make release-dmg`, and the exact-content mounted-artifact verifier. |
+| Universal hardened release artifact | Pass locally | The 135 MB macOS 14+ app contains `arm64` and `x86_64`, uses only approved system dependencies/search paths, has sealed resources, an empty entitlement dictionary, only the `Tetherstrike` runtime executable, and an ad-hoc signature with `flags=0x10002(adhoc,runtime)`; both slices remain running after startup. |
+| DMG construction and integrity | Pass locally | `make release-verify` validates the ad-hoc app and DMG signatures, hardened runtime, exact identity/version metadata, architecture, exact source-to-bundle resources, dependency/search paths, empty entitlements, size, image integrity, read-only mounted layout, byte-identical mounted app, exact Applications link/install guide/background, and a closed four-item root payload. Re-signed missing-resource/unexpected-entitlement fixtures and an extra-payload DMG fixture are rejected. The local DMG SHA-256 is `d1fd973e213b903f2d8d404d8bdc8bd93f6de8096f6717880de4a7c2b04af229`. |
 | Stress performance | Pass on development host | The clean-archive 250-projectile optimized fixture recorded a 0.006 ms maximum simulation tick and a 0.958 ms maximum SpriteKit synchronization update across 600 measured frames on Apple M4. |
 
 ## Public release inputs

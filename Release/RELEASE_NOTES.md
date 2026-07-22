@@ -23,6 +23,7 @@
 - High-contrast projectiles, reduced flashing, adjustable screen shake, independent audio buses, fullscreen, and remembered window size.
 - Minimum-size HUD consoles keep missiles and bombs on separately bounded rows, with automated label-containment and 16:10 tall-window fitting checks.
 - Original ImageGen artwork in compiled 1×/2× Retina atlases and original sample-free synthesized soundtrack/effects, produced specifically for Tetherstrike.
+- Release verification byte-compares packaged campaign data, art, audio, icons, and texture atlases with qualified source, requires empty entitlements and a single runtime executable, and rejects unexpected DMG payload.
 
 ## Requirements
 
@@ -38,7 +39,7 @@
 
 Automated deterministic gameplay, campaign reachability, boss phase, persistence recovery, artwork review provenance, alpha, audio, snapshots, local stress checks, dependency/search-path audit, sanitizer runs, and 63 Swift tests pass. Qualification now completes one continuous default-loadout campaign with every checkpoint and zero retries on all three difficulties, in addition to validating every wave independently. The suite verifies no-hit scoring and checkpoint banking rules, synchronized-pending recovery past a simultaneously damaged primary and backup, continuous AppKit mouse movement, one-step pointer response through the real app model, active-device handoff and persistence, 16:10 canvas fitting, minimum-size HUD containment, and bounded hostile shots. Credential-free packaging seals the app and DMG ad hoc, verifies the hardened-runtime flag and mounted artifact layout, and rejects non-Developer-ID artifacts before notarization. The prior candidate passed all five native macOS UI journeys; the current candidate's native rerun awaits an unlocked graphical login session. Developer ID signing, notarization, Gatekeeper verification, clean-account installation, physical gamepad validation, a manual full campaign, and M1-class performance qualification must be recorded in `Release/qualification.md` before public distribution.
 
-The locally verified ad-hoc-signed candidate was built from commit `af07b0cd2febee627b9ea2132ab8916f7fe6d707`; its DMG SHA-256 is `57940ac50bd9127ff26f9fb47d4f08d599ab21e7ad72d8ee79d5cd889b95b380`. This is not the final public checksum because Developer ID signing and notarization change the artifact.
+The locally verified ad-hoc-signed candidate was built from commit `85e51f35ad148fddf4aeb47dbb213eed3b5fa1cb`; its DMG SHA-256 is `d1fd973e213b903f2d8d404d8bdc8bd93f6de8096f6717880de4a7c2b04af229`. This is not the final public checksum because Developer ID signing and notarization change the artifact.
 
 ## Known limitations
 
