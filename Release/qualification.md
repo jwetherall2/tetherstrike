@@ -2,8 +2,8 @@
 
 Version: 1.0.0 (build 1)
 
-Unsigned release-candidate code commit: `856b6ffb76ee59392cde880573248b8747289627`
-Unsigned DMG SHA-256: `828f48ebfa6e8606daba8afe445c1ef12665954ac94e8efdf679783d08a20351`
+Unsigned release-candidate code commit: `0da2aeb063681a36c4de9bfa4bbba3bf51bf57a2`
+Unsigned DMG SHA-256: `df6228619a390d97e1f1b817ddf5382eab747eb68f400d0579f9bfd7a060f0f3`
 
 The checksum above identifies the locally verified unsigned candidate only. Developer ID signing and notarization alter the artifact; record the final public checksum after those steps.
 
@@ -11,7 +11,7 @@ The checksum above identifies the locally verified unsigned candidate only. Deve
 
 | Check | Status | Evidence |
 | --- | --- | --- |
-| Clean-checkout Swift 6 debug/release build | Pass | Fresh `git archive` of candidate `856b6ff`: `make check` and the Xcode 26.6 native Release build pass without third-party dependencies or signing secrets; the checked-in native UI target uses a privacy-isolated `/tmp` Derived Data path |
+| Clean-checkout Swift 6 debug/release build | Pass | Fresh `git archive` of candidate `0da2aeb`: `make check` passes; the Xcode 26.6 native Release build also passes without third-party dependencies or signing secrets; the checked-in native UI target uses a privacy-isolated `/tmp` Derived Data path |
 | Core/content/campaign | Pass | `make check`: waves 1–99 on Rookie, Pilot, Ace; all boss phases |
 | Persistence integration | Pass | New, pause, death, retry, checkpoint, quit/resume, malformed/read-only recovery, malformed-primary replacement without backup poisoning, completion-slot preservation, scores |
 | Resource qualification | Pass | 26 approved ImageGen groups with prompts, source assets, taxonomy, and six-category review records; 128 runtime PNGs, seven compiled 1×/2× Retina atlases, 26 audio cues, 127.8 MB |
@@ -20,7 +20,7 @@ The checksum above identifies the locally verified unsigned candidate only. Deve
 | Runtime footprint | Pass on Apple M4 development host | Native checkpoint fixture and unsigned Release launch measured approximately 70 MB RSS, below the 500 MB target |
 | Universal binary | Pass | 135 MB app; `lipo` reports `x86_64 arm64` |
 | Unsigned DMG construction/integrity | Pass | 127 MB UDZO image; `hdiutil verify` passed |
-| Full XCTest/UI suite | Pass | 41 SwiftPM tests (4 interaction journeys skipped in the headless runner by design), then 5/5 native macOS UI tests with zero skips or failures; native journeys verify menu hover/keyboard input, arrow-key movement, controller binding defaults, focus-loss pause, checkpoint freeze, disconnect-prompt persistence, backup recovery, migration rewrite, malformed-save handling, and read-only warnings |
+| Full XCTest/UI suite | Headless pass; native rerun pending unlocked GUI session | 43 SwiftPM tests pass (4 interaction journeys skipped in the headless runner by design), including relaunch window-size persistence and visible-screen fitting. The prior `856b6ff` candidate passed 5/5 native macOS UI tests with zero skips or failures; the current candidate rerun cannot activate any application while the macOS login session is locked, and the unchanged prior commit reproduces the same XCTest activation failure in that session. |
 
 ## Manual matrix
 
@@ -28,7 +28,7 @@ The checksum above identifies the locally verified unsigned candidate only. Deve
 | --- | --- | --- |
 | First launch, disclaimer, and title | Pass on development host | Native SwiftUI window inspected through accessibility tree and screenshots; production opening artwork and all copy present |
 | 960×600 and 1440×900 gameplay snapshots | Pass | Offscreen SpriteKit rasters inspected; all essential HUD state readable and combat layer clipped to arena |
-| Fullscreen Retina snapshots | Pass on development host | Reproducible native UI test enters fullscreen, captures a 3840×1620 Xcode attachment, and returns to the remembered windowed frame; layout and accessibility settings were visually inspected |
+| Fullscreen Retina snapshots | Prior candidate pass; current rerun pending unlocked GUI session | Native UI test enters fullscreen, captures a 3840×1620 Xcode attachment, and returns to the remembered windowed frame; candidate `0da2aeb` additionally has unit coverage for persistence through relaunch and visible-screen fitting |
 | Accessibility visual variants | Pass on development host | High-contrast/reduced-flash 960×600 gameplay raster inspected; native UI journey toggles both Settings controls and retains screenshot evidence |
 | Retina atlases, ending card, and full Settings surface | Pass on development host | Native screenshots confirm atlas-backed gameplay, unlocked Pilot ending card, movement bindings on keyboard/gamepad, and explicit fullscreen selection |
 | Full campaign without test hooks | Pending | Human qualification required |
