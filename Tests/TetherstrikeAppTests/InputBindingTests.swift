@@ -49,13 +49,16 @@ final class InputBindingTests: XCTestCase {
         XCTAssertTrue(state.capture(horizontal: 0, vertical: 0, confirm: true, cancel: true).isEmpty)
     }
 
-    func testControllerMenuButtonsStaySuppressedFromGameplayUntilReleased() {
+    func testOnlyHandledControllerMenuButtonsStaySuppressedFromGameplayUntilReleased() {
         var state = ControllerInputState()
+        state.capture(.a, isPressed: true)
         state.capture(.b, isPressed: true)
-        XCTAssertEqual(state.value(for: .b), 1)
+        XCTAssertTrue(state.isPressed(.fire, bindings: .defaults))
+        XCTAssertTrue(state.isPressed(.bomb, bindings: .defaults))
 
         state.consumeUntilRelease(.b)
-        XCTAssertEqual(state.value(for: .b), 0)
+        XCTAssertTrue(state.isPressed(.fire, bindings: .defaults), "an unhandled A edge must remain available to gameplay")
+        XCTAssertFalse(state.isPressed(.bomb, bindings: .defaults))
         XCTAssertFalse(state.pendingPresses.contains(.b))
 
         state.capture(.b, isPressed: true)

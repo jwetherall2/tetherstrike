@@ -263,8 +263,6 @@ final class InputCoordinator: NSObject, ObservableObject {
             confirm: pad.buttonA.isPressed,
             cancel: pad.buttonB.isPressed
         ) {
-            if command == .confirm { controllerState.consumeUntilRelease(.a) }
-            else if command == .cancel { controllerState.consumeUntilRelease(.b) }
             menuCommands.send(command)
         }
         if abs(controllerState.leftStickX) > 0.12 || abs(controllerState.dPadX) > 0.12 || !controllerState.pressed.isEmpty {
@@ -283,6 +281,11 @@ final class InputCoordinator: NSObject, ObservableObject {
 
     func registerControllerActivity() {
         activeProfile = .extendedGamepad
+    }
+
+    func consumeMenuCommand(_ command: ControllerMenuCommand) {
+        if command == .confirm { controllerState.consumeUntilRelease(.a) }
+        else if command == .cancel { controllerState.consumeUntilRelease(.b) }
     }
 
     private func refreshPointerLocation() {

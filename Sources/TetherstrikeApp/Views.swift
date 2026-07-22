@@ -41,7 +41,10 @@ private struct DisclaimerView: View {
         }
         .onReceive(model.input.menuCommands) { command in
             guard model.startupError == nil, model.saveNotice == nil else { return }
-            if command == .confirm { model.acceptDisclaimer() }
+            if command == .confirm {
+                model.input.consumeMenuCommand(command)
+                model.acceptDisclaimer()
+            }
         }
     }
 }
@@ -114,7 +117,9 @@ private struct TitleView: View {
             switch command {
             case .previous: moveSelection(by: -1)
             case .next: moveSelection(by: 1)
-            case .confirm: activate(selectedItem)
+            case .confirm:
+                model.input.consumeMenuCommand(command)
+                activate(selectedItem)
             case .cancel: break
             }
         }
@@ -193,8 +198,12 @@ private struct DifficultyView: View {
             switch command {
             case .previous: moveSelection(by: -1)
             case .next: moveSelection(by: 1)
-            case .confirm: start(selection)
-            case .cancel: model.screen = .title
+            case .confirm:
+                model.input.consumeMenuCommand(command)
+                start(selection)
+            case .cancel:
+                model.input.consumeMenuCommand(command)
+                model.screen = .title
             }
         }
     }
@@ -233,8 +242,13 @@ private struct BriefingView: View {
         }.padding(50)
         .onReceive(model.input.menuCommands) { command in
             guard model.startupError == nil, model.saveNotice == nil else { return }
-            if command == .confirm { model.beginBriefedWave() }
-            else if command == .cancel { model.quitToTitle() }
+            if command == .confirm {
+                model.input.consumeMenuCommand(command)
+                model.beginBriefedWave()
+            } else if command == .cancel {
+                model.input.consumeMenuCommand(command)
+                model.quitToTitle()
+            }
         }
     }
     private var briefingArtwork: String {
@@ -309,8 +323,12 @@ private struct GameOverlayView: View {
             switch command {
             case .previous: moveSelection(by: -1)
             case .next: moveSelection(by: 1)
-            case .confirm: activate(selectedAction)
-            case .cancel: activate(0)
+            case .confirm:
+                model.input.consumeMenuCommand(command)
+                activate(selectedAction)
+            case .cancel:
+                model.input.consumeMenuCommand(command)
+                activate(0)
             }
         }
     }
@@ -382,7 +400,10 @@ private struct ScoresView: View {
             guard model.startupError == nil, model.saveNotice == nil else { return }
             if command == .previous { difficulty = Difficulty.allCases[(Difficulty.allCases.firstIndex(of: difficulty)! + 2) % 3] }
             else if command == .next { difficulty = Difficulty.allCases[(Difficulty.allCases.firstIndex(of: difficulty)! + 1) % 3] }
-            else if command == .cancel { model.screen = .title }
+            else if command == .cancel {
+                model.input.consumeMenuCommand(command)
+                model.screen = .title
+            }
         }
     }
     private var endingCardText: String {
@@ -459,7 +480,10 @@ private struct SettingsView: View {
         }
         .onReceive(model.input.menuCommands) { command in
             guard model.startupError == nil, model.saveNotice == nil else { return }
-            if command == .cancel { model.screen = model.currentSnapshot == nil ? .title : .gameplay }
+            if command == .cancel {
+                model.input.consumeMenuCommand(command)
+                model.screen = model.currentSnapshot == nil ? .title : .gameplay
+            }
         }
     }
     private func keyboardBinding(_ action: GameAction) -> Binding<KeyboardKey> {
@@ -489,7 +513,10 @@ private struct CreditsView: View {
         }
         .onReceive(model.input.menuCommands) { command in
             guard model.startupError == nil, model.saveNotice == nil else { return }
-            if command == .confirm || command == .cancel { model.screen = .title }
+            if command == .confirm || command == .cancel {
+                model.input.consumeMenuCommand(command)
+                model.screen = .title
+            }
         }
     }
 }
@@ -507,7 +534,10 @@ private struct EndingView: View {
         }
         .onReceive(model.input.menuCommands) { command in
             guard model.startupError == nil, model.saveNotice == nil else { return }
-            if command == .confirm || command == .cancel { model.quitToTitle() }
+            if command == .confirm || command == .cancel {
+                model.input.consumeMenuCommand(command)
+                model.quitToTitle()
+            }
         }
     }
 }
@@ -617,6 +647,7 @@ private struct NoticeOverlay: View {
     let title: String; let message: String; let input: InputCoordinator; let dismiss: @MainActor @Sendable () -> Void
     var body: some View { VStack(spacing: 16) { Text(title).font(.title.bold()); Text(message).multilineTextAlignment(.center); Button("OK", action: dismiss).keyboardShortcut(.defaultAction) }.padding(30).frame(maxWidth: 520).background(.black, in: RoundedRectangle(cornerRadius: 20)).overlay(RoundedRectangle(cornerRadius: 20).stroke(.orange, lineWidth: 2)).onReceive(input.menuCommands) { command in
         guard command == .confirm || command == .cancel else { return }
+        input.consumeMenuCommand(command)
         // Keep the modal state set until every subscriber has observed this command.
         // Otherwise SwiftUI may dismiss first and let the underlying screen consume
         // the same A/B edge, depending on subscription delivery order.
