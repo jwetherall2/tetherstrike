@@ -200,7 +200,7 @@ final class GameModel: ObservableObject, GameSceneDriver {
         simulation = game
         let snapshot = game.snapshot()
         currentSnapshot = snapshot
-        updateGameplayMusic(snapshot)
+        if !snapshot.paused { updateGameplayMusic(snapshot) }
         process(events)
         presentationEvents.append(contentsOf: events)
     }
@@ -395,6 +395,7 @@ final class GameModel: ObservableObject, GameSceneDriver {
             currentSnapshot = simulation?.snapshot()
             screen = .gameplay
             overlay = .paused
+            audio.pause()
         case "controller-disconnected":
             guard let catalog else { return }
             let checkpoint = Checkpoint(nextWave: 17, campaignSeed: 0x51A9, bankedScore: 78_900, inventory: .init(missiles: 4, bombs: 2), weaponTier: .twin)
@@ -403,6 +404,7 @@ final class GameModel: ObservableObject, GameSceneDriver {
             currentSnapshot = simulation?.snapshot()
             screen = .gameplay
             overlay = .controllerDisconnected
+            audio.pause()
         case "briefing-frontier-alarm": screen = .briefing(.frontierAlarm)
         case "briefing-shattered-relay": screen = .briefing(.shatteredRelay)
         case "briefing-umbra-gate": screen = .briefing(.umbraGate)

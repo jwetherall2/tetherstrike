@@ -82,6 +82,35 @@ final class InputBindingTests: XCTestCase {
     }
 }
 
+final class AudioPlaybackIntentTests: XCTestCase {
+    func testRecoveryPreservesPausedIntentUntilExplicitResume() {
+        var intent = AudioPlaybackIntent()
+        XCTAssertTrue(intent.select("title-loop"))
+        XCTAssertTrue(intent.wantsPlayback)
+
+        intent.pause()
+        let trackToRescheduleDuringRecovery = intent.track
+
+        XCTAssertEqual(trackToRescheduleDuringRecovery, "title-loop")
+        XCTAssertFalse(intent.wantsPlayback, "engine recovery must not turn a paused track back on")
+        intent.resume()
+        XCTAssertTrue(intent.wantsPlayback)
+    }
+
+    func testSelectingAndStoppingTracksProducesStablePlaybackIntent() {
+        var intent = AudioPlaybackIntent()
+        XCTAssertTrue(intent.select("combat-one"))
+        XCTAssertFalse(intent.select("combat-one"))
+        XCTAssertTrue(intent.select("boss-one"))
+        XCTAssertEqual(intent.track, "boss-one")
+        intent.stop()
+        XCTAssertNil(intent.track)
+        XCTAssertFalse(intent.wantsPlayback)
+        intent.resume()
+        XCTAssertFalse(intent.wantsPlayback)
+    }
+}
+
 private struct LegacyBindings: Encodable {
     let keyboard: [GameAction: KeyboardKey]
     let keyboardAlternates: [GameAction: KeyboardKey]

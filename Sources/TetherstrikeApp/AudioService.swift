@@ -1,5 +1,21 @@
 import AVFoundation
 
+struct AudioPlaybackIntent: Equatable, Sendable {
+    private(set) var track: String?
+    private(set) var wantsPlayback = false
+
+    mutating func select(_ name: String) -> Bool {
+        let changed = track != name
+        track = name
+        wantsPlayback = true
+        return changed
+    }
+
+    mutating func pause() { wantsPlayback = false }
+    mutating func resume() { if track != nil { wantsPlayback = true } }
+    mutating func stop() { track = nil; wantsPlayback = false }
+}
+
 @MainActor
 final class AudioService: NSObject {
     private static let effectNames = [
@@ -15,7 +31,7 @@ final class AudioService: NSObject {
     private var effectPlayers: [AVAudioPlayerNode] = []
     private var files: [String: AVAudioFile] = [:]
     private var effectBuffers: [String: AVAudioPCMBuffer] = [:]
-    private var currentMusic: String?
+    private var playbackIntent = AudioPlaybackIntent()
     private var pendingMusicStart: DispatchWorkItem?
 
     override init() {
@@ -46,32 +62,43 @@ final class AudioService: NSObject {
     }
 
     func playMusic(_ name: String) {
-        if currentMusic == name {
+        if playbackIntent.track == name {
+            _ = playbackIntent.select(name)
             if !musicPlayer.isPlaying { startMusicWhenOutputIsReady(name) }
             return
         }
         guard let file = audioFile(named: name) else { return }
-        currentMusic = name; musicPlayer.stop()
-        musicPlayer.scheduleFile(file, at: nil, completionCallbackType: .dataPlayedBack) { [weak self] _ in
-            Task { @MainActor in
-                guard let self, self.currentMusic == name else { return }
-                self.currentMusic = nil; self.playMusic(name)
-            }
-        }
+        _ = playbackIntent.select(name)
+        scheduleMusicFile(file, named: name)
         startMusicWhenOutputIsReady(name)
     }
 
-    func pause() { musicPlayer.pause() }
-    func resume() { if let currentMusic { startMusicWhenOutputIsReady(currentMusic) } }
-    func stopMusic() { pendingMusicStart?.cancel(); pendingMusicStart = nil; currentMusic = nil; musicPlayer.stop() }
+    func pause() {
+        playbackIntent.pause()
+        pendingMusicStart?.cancel(); pendingMusicStart = nil
+        musicPlayer.pause()
+    }
+
+    func resume() {
+        playbackIntent.resume()
+        if let track = playbackIntent.track { startMusicWhenOutputIsReady(track) }
+    }
+
+    func stopMusic() {
+        pendingMusicStart?.cancel(); pendingMusicStart = nil
+        playbackIntent.stop()
+        musicPlayer.stop()
+    }
 
     func recoverOutput() {
-        let music = currentMusic
+        let music = playbackIntent.track
         pendingMusicStart?.cancel(); pendingMusicStart = nil
         musicPlayer.stop(); engine.stop()
         try? engine.start()
-        currentMusic = nil
-        if let music { playMusic(music) }
+        if let music, let file = audioFile(named: music) {
+            scheduleMusicFile(file, named: music)
+            if playbackIntent.wantsPlayback { startMusicWhenOutputIsReady(music) }
+        }
     }
 
     @objc private func engineConfigurationChanged(_ notification: Notification) { recoverOutput() }
@@ -80,7 +107,7 @@ final class AudioService: NSObject {
 
     private func startMusicWhenOutputIsReady(_ name: String) {
         pendingMusicStart?.cancel()
-        guard currentMusic == name else { return }
+        guard playbackIntent.track == name, playbackIntent.wantsPlayback else { return }
         if !engine.isRunning { try? engine.start() }
         if outputIsReady {
             pendingMusicStart = nil
@@ -92,6 +119,19 @@ final class AudioService: NSObject {
         }
         pendingMusicStart = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
+    }
+
+    private func scheduleMusicFile(_ file: AVAudioFile, named name: String) {
+        musicPlayer.stop()
+        file.framePosition = 0
+        musicPlayer.scheduleFile(file, at: nil, completionCallbackType: .dataPlayedBack) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.playbackIntent.track == name, self.playbackIntent.wantsPlayback,
+                      let file = self.audioFile(named: name) else { return }
+                self.scheduleMusicFile(file, named: name)
+                self.startMusicWhenOutputIsReady(name)
+            }
+        }
     }
 
     private func audioFile(named name: String) -> AVAudioFile? {
