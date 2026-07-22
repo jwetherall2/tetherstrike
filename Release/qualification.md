@@ -2,11 +2,16 @@
 
 Version: 1.0.0 (build 1)
 
+Unsigned release-candidate code commit: `74f20616f5b6f666e09277925a2ab30c51a50d11`
+Unsigned DMG SHA-256: `293710a5668b01ac656e6638d72937c2c6a3a80a71d460c4c6f95cf27050aa64`
+
+The checksum above identifies the locally verified unsigned candidate only. Developer ID signing and notarization alter the artifact; record the final public checksum after those steps.
+
 ## Automated checks
 
 | Check | Status | Evidence |
 | --- | --- | --- |
-| Swift 6 debug/release build | Pass | `swift build`; `swift build -c release` |
+| Swift 6 debug/release build | Pass | `swift build`; `swift build -c release`; Xcode 26.6 native Release target |
 | Core/content/campaign | Pass | `make check`: waves 1–99 on Rookie, Pilot, Ace; all boss phases |
 | Persistence integration | Pass | New, pause, death, retry, checkpoint, quit/resume, malformed/read-only recovery, completion, scores |
 | Resource qualification | Pass | 26 approved ImageGen groups, 128 PNGs, 26 audio cues, 86.5 MB |
@@ -14,7 +19,7 @@ Version: 1.0.0 (build 1)
 | 250-projectile simulation stress | Pass on Apple M4 development host | Optimized 600-tick run; M1-class hardware result remains required |
 | Universal binary | Pass | 93 MB app; `lipo` reports `x86_64 arm64` |
 | Unsigned DMG construction/integrity | Pass | 85 MB UDZO image; `hdiutil verify` passed |
-| Full XCTest/UI suite | Blocked | Full Xcode is not installed/selected on this host |
+| Full XCTest/UI suite | Pass | `make xcode-test`: 23 SwiftPM tests (2 interaction journeys skipped in the headless runner by design), then 3/3 native macOS UI tests with zero skips or failures |
 
 ## Manual matrix
 
@@ -22,8 +27,8 @@ Version: 1.0.0 (build 1)
 | --- | --- | --- |
 | First launch, disclaimer, and title | Pass on development host | Native SwiftUI window inspected through accessibility tree and screenshots; production opening artwork and all copy present |
 | 960×600 and 1440×900 gameplay snapshots | Pass | Offscreen SpriteKit rasters inspected; all essential HUD state readable and combat layer clipped to arena |
-| Fullscreen Retina snapshots | Pending | Full-Xcode UI runner/manual pass required |
-| Accessibility visual variants | Partial pass | High-contrast/reduced-flash 960×600 gameplay raster inspected; live Settings interaction remains pending |
+| Fullscreen Retina snapshots | Pass on development host | Native fullscreen transition produced a 3840×1620 Xcode attachment; layout and accessibility settings were visually inspected |
+| Accessibility visual variants | Pass on development host | High-contrast/reduced-flash 960×600 gameplay raster inspected; native UI journey toggles both Settings controls and retains screenshot evidence |
 | Full campaign without test hooks | Pending | Human qualification required |
 | Keyboard and mouse campaign controls | Pending | Human qualification required |
 | Extended-profile controller + disconnect/reconnect | Blocked | Physical controller required |
