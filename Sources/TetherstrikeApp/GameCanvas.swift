@@ -7,30 +7,41 @@ import TetherstrikePresentation
 struct GameCanvas: NSViewRepresentable {
     let scene: TetherstrikeScene
     let input: InputCoordinator
+    let inputEnabled: Bool
 
     func makeNSView(context: Context) -> FocusableSKView {
         let view = FocusableSKView(frame: .zero)
         view.inputCoordinator = input
+        view.inputEnabled = inputEnabled
         view.preferredFramesPerSecond = 60
         view.presentScene(scene)
-        view.window?.makeFirstResponder(view)
         return view
     }
 
     func updateNSView(_ view: FocusableSKView, context: Context) {
         if view.scene !== scene { view.presentScene(scene) }
         view.inputCoordinator = input
-        DispatchQueue.main.async { view.window?.makeFirstResponder(view) }
+        view.inputEnabled = inputEnabled
     }
 }
 
 @MainActor
 final class FocusableSKView: SKView {
     weak var inputCoordinator: InputCoordinator?
+    var inputEnabled = false {
+        didSet {
+            if inputEnabled, !oldValue { requestInputFocus() }
+        }
+    }
     private var tracking: NSTrackingArea?
 
     override var acceptsFirstResponder: Bool { true }
     override func becomeFirstResponder() -> Bool { true }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        if inputEnabled { requestInputFocus() }
+    }
 
     override func updateTrackingAreas() {
         if let tracking { removeTrackingArea(tracking) }
@@ -40,16 +51,39 @@ final class FocusableSKView: SKView {
         super.updateTrackingAreas()
     }
 
-    override func keyDown(with event: NSEvent) { inputCoordinator?.keyDown(event.keyCode) }
+    override func keyDown(with event: NSEvent) {
+        guard inputEnabled else {
+            super.keyDown(with: event)
+            return
+        }
+        inputCoordinator?.keyDown(event.keyCode)
+    }
     override func keyUp(with event: NSEvent) { inputCoordinator?.keyUp(event.keyCode) }
-    override func mouseDown(with event: NSEvent) { updatePointer(event); inputCoordinator?.mouseDown(0) }
+    override func mouseDown(with event: NSEvent) {
+        guard inputEnabled else {
+            super.mouseDown(with: event)
+            return
+        }
+        requestInputFocus(); updatePointer(event); inputCoordinator?.mouseDown(0)
+    }
     override func mouseUp(with event: NSEvent) { inputCoordinator?.mouseUp(0) }
-    override func rightMouseDown(with event: NSEvent) { updatePointer(event); inputCoordinator?.mouseDown(1) }
+    override func rightMouseDown(with event: NSEvent) {
+        guard inputEnabled else {
+            super.rightMouseDown(with: event)
+            return
+        }
+        requestInputFocus(); updatePointer(event); inputCoordinator?.mouseDown(1)
+    }
     override func rightMouseUp(with event: NSEvent) { inputCoordinator?.mouseUp(1) }
-    override func mouseMoved(with event: NSEvent) { updatePointer(event) }
-    override func mouseDragged(with event: NSEvent) { updatePointer(event) }
-    override func rightMouseDragged(with event: NSEvent) { updatePointer(event) }
-    override func otherMouseDragged(with event: NSEvent) { updatePointer(event) }
+    override func mouseMoved(with event: NSEvent) { if inputEnabled { updatePointer(event) } }
+    override func mouseDragged(with event: NSEvent) { if inputEnabled { updatePointer(event) } }
+    override func rightMouseDragged(with event: NSEvent) { if inputEnabled { updatePointer(event) } }
+    override func otherMouseDragged(with event: NSEvent) { if inputEnabled { updatePointer(event) } }
+
+    private func requestInputFocus() {
+        guard let window, window.firstResponder !== self else { return }
+        window.makeFirstResponder(self)
+    }
 
     private func updatePointer(_ event: NSEvent) {
         guard let scene else { return }

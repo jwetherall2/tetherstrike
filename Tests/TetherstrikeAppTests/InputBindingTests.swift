@@ -3,6 +3,15 @@ import XCTest
 import TetherstrikeCore
 
 final class InputBindingTests: XCTestCase {
+    func testGameplayInputPolicyOnlyAllowsInteractiveGameplayOverlays() {
+        XCTAssertTrue(GameplayInputPolicy.allowsInput(while: nil))
+        XCTAssertTrue(GameplayInputPolicy.allowsInput(while: .tutorial(0)))
+        XCTAssertFalse(GameplayInputPolicy.allowsInput(while: .paused))
+        XCTAssertFalse(GameplayInputPolicy.allowsInput(while: .controllerDisconnected))
+        XCTAssertFalse(GameplayInputPolicy.allowsInput(while: .checkpoint(.init(campaignSeed: 1))))
+        XCTAssertFalse(GameplayInputPolicy.allowsInput(while: .gameOver))
+    }
+
     func testDefaultControllerBindingsUseStickAndDPad() {
         XCTAssertEqual(InputBindings.defaults.gamepad[.moveLeft], .leftStickLeft)
         XCTAssertEqual(InputBindings.defaults.gamepad[.moveRight], .leftStickRight)

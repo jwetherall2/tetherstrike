@@ -12,6 +12,14 @@ enum GameOverlay: Equatable {
     case tutorial(Int), paused, controllerDisconnected, checkpoint(Checkpoint), gameOver
 }
 
+enum GameplayInputPolicy {
+    static func allowsInput(while overlay: GameOverlay?) -> Bool {
+        guard let overlay else { return true }
+        if case .tutorial = overlay { return true }
+        return false
+    }
+}
+
 @MainActor
 final class GameModel: ObservableObject, GameSceneDriver {
     @Published var screen: AppScreen = .disclaimer
