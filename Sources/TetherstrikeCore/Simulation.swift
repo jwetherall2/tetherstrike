@@ -632,7 +632,7 @@ public struct GameSimulation: Sendable {
         claw = ClawState(headY: Arena.playerY)
         spawnedCounts.removeAll(keepingCapacity: true)
         bossSpawned = false
-        combo = 0
+        if !keepPlayer { combo = 0 }
         waveTookDamage = false
         if keepPlayer {
             player.position = .init(x: 720, y: Arena.playerY)
