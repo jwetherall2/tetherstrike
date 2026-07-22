@@ -26,6 +26,7 @@ public struct SaveStore: Sendable {
     public var backupURL: URL { directory.appendingPathComponent("save.backup.json") }
     public var corruptURL: URL { directory.appendingPathComponent("save.corrupt.json") }
     private var temporaryURL: URL { directory.appendingPathComponent("save.pending.json") }
+    private var recoveryURL: URL { directory.appendingPathComponent("save.recovery.json") }
 
     public init(directory: URL? = nil) {
         if let directory { self.directory = directory }
@@ -37,7 +38,12 @@ public struct SaveStore: Sendable {
 
     public func load() throws -> SaveLoadResult {
         let manager = FileManager.default
-        guard manager.fileExists(atPath: primaryURL.path) else { return .fresh(SaveData()) }
+        guard manager.fileExists(atPath: primaryURL.path) else {
+            guard manager.fileExists(atPath: backupURL.path) else { return .fresh(SaveData()) }
+            let backup = try decode(Data(contentsOf: backupURL))
+            try? manager.copyItem(at: backupURL, to: primaryURL)
+            return .recoveredFromBackup(backup)
+        }
         do {
             return .loaded(try decode(Data(contentsOf: primaryURL)))
         } catch {
@@ -45,10 +51,14 @@ public struct SaveStore: Sendable {
             let backup = try decode(Data(contentsOf: backupURL))
             do {
                 try? manager.removeItem(at: corruptURL)
-                try manager.moveItem(at: primaryURL, to: corruptURL)
-                try manager.copyItem(at: backupURL, to: primaryURL)
+                try manager.copyItem(at: primaryURL, to: corruptURL)
+                try? manager.removeItem(at: recoveryURL)
+                try manager.copyItem(at: backupURL, to: recoveryURL)
+                _ = try decode(Data(contentsOf: recoveryURL))
+                _ = try manager.replaceItemAt(primaryURL, withItemAt: recoveryURL)
             } catch {
                 // Read-only media can still continue from the validated backup.
+                try? manager.removeItem(at: recoveryURL)
             }
             return .recoveredFromBackup(backup)
         }

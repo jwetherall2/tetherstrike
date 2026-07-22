@@ -50,6 +50,17 @@ func runIntegrationChecks() throws {
     let roundTrip = loadedSave(from: try store.load())
     try require(roundTrip == first, "ISO-8601 save round trip changed data")
 
+    let backupOnlyDirectory = directory.appendingPathComponent("backup-only", isDirectory: true)
+    try manager.createDirectory(at: backupOnlyDirectory, withIntermediateDirectories: true)
+    let backupOnlyStore = SaveStore(directory: backupOnlyDirectory)
+    try manager.copyItem(at: store.backupURL, to: backupOnlyStore.backupURL)
+    guard case .recoveredFromBackup(let backupOnlyRecovery) = try backupOnlyStore.load() else {
+        throw IntegrationFailure(description: "backup without a primary was treated as a fresh save")
+    }
+    try require(backupOnlyRecovery == first, "backup-only recovery returned unexpected data")
+    let reconstructedPrimary = loadedSave(from: try backupOnlyStore.load())
+    try require(reconstructedPrimary == first, "backup-only recovery did not reconstruct the primary")
+
     var second = first
     second.campaigns[.pilot] = CampaignSlot(checkpoint: .init(nextWave: 6, campaignSeed: 0xA11CE, bankedScore: 9_000, inventory: .init(missiles: 4, bombs: 3), weaponTier: .twin))
     try store.save(second)
