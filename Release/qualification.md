@@ -2,8 +2,8 @@
 
 Version: 1.0.0 (build 1)
 
-Unsigned release-candidate code commit: `586fcfb45f5fb861dafa2e00308f290c55ed23b4`
-Unsigned DMG SHA-256: `0a8028023be6fb23c3dafc78050a781324a2c297807e861f5ab4be62c0343dc1`
+Unsigned release-candidate code commit: `3d11952a677e419d385adb30a3c095c57afff24f`
+Unsigned DMG SHA-256: `23144a0d1dd464b20aac9c9492ff321135ecf47679b9aac952f59a6f6c795465`
 
 The checksum above identifies the locally verified unsigned candidate only. Developer ID signing and notarization alter the artifact; record the final public checksum after those steps.
 
@@ -11,16 +11,16 @@ The checksum above identifies the locally verified unsigned candidate only. Deve
 
 | Check | Status | Evidence |
 | --- | --- | --- |
-| Clean-checkout Swift 6 debug/release build | Pass | Fresh `git archive` of candidate `586fcfb`: `make check` and the Xcode 26.6 native Release build pass without third-party dependencies or signing secrets; the checked-in native UI target uses a privacy-isolated `/tmp` Derived Data path |
+| Clean-checkout Swift 6 debug/release build | Pass | Fresh `git archive` of candidate `3d11952`: `make check` and the Xcode 26.6 native Release build pass without third-party dependencies or signing secrets; the checked-in native UI target uses a privacy-isolated `/tmp` Derived Data path |
 | Core/content/campaign | Pass | `make check`: waves 1–99 on Rookie, Pilot, Ace; all boss phases |
 | Persistence integration | Pass | New, pause, death, retry, checkpoint, quit/resume, malformed/read-only recovery, malformed-primary replacement without backup poisoning, completion-slot preservation, scores |
 | Resource qualification | Pass | 26 approved ImageGen groups with prompts, source assets, taxonomy, and six-category review records; 128 runtime PNGs, seven compiled 1×/2× Retina atlases, 26 audio cues, 127.8 MB |
 | Snapshot qualification | Pass | Six SpriteKit HUD/tether/boss/accessibility/stress rasters plus native title, all six briefings, focus-loss pause, checkpoint, ending, settings, save notices, and 3840×1620 fullscreen attachments generated and visually inspected |
-| 250-projectile simulation/presentation stress | Pass on Apple M4 development host | Clean optimized run: 0.007 ms maximum simulation tick; 0.366 ms average, 0.594 ms p99, and 0.871 ms maximum SpriteKit synchronization update across 600 measured frames; M1-class hardware result remains required |
+| 250-projectile simulation/presentation stress | Pass on Apple M4 development host | Clean optimized run: 0.008 ms maximum simulation tick; 0.431 ms average, 0.912 ms p99, and 1.391 ms maximum SpriteKit synchronization update across 600 measured frames; M1-class hardware result remains required |
 | Runtime footprint | Pass on Apple M4 development host | Native checkpoint fixture and unsigned Release launch measured approximately 70 MB RSS, below the 500 MB target |
 | Universal binary | Pass | 135 MB app; `lipo` reports `x86_64 arm64` |
-| Unsigned DMG construction/integrity | Pass | 127 MB UDZO image; `hdiutil verify` passed |
-| Full XCTest/UI suite | Pass | 34 SwiftPM tests (4 interaction journeys skipped in the headless runner by design), then 5/5 native macOS UI tests with zero skips or failures; native journeys verify menu hover/keyboard input, arrow-key movement, focus-loss pause, checkpoint freeze, disconnect-prompt persistence, backup recovery, migration rewrite, malformed-save handling, and read-only warnings |
+| Unsigned DMG construction/integrity | Pass | 126 MB UDZO image; `hdiutil verify` passed |
+| Full XCTest/UI suite | Pass | 39 SwiftPM tests (4 interaction journeys skipped in the headless runner by design), then 5/5 native macOS UI tests with zero skips or failures; native journeys verify menu hover/keyboard input, arrow-key movement, controller binding defaults, focus-loss pause, checkpoint freeze, disconnect-prompt persistence, backup recovery, migration rewrite, malformed-save handling, and read-only warnings |
 
 ## Manual matrix
 
@@ -33,7 +33,7 @@ The checksum above identifies the locally verified unsigned candidate only. Deve
 | Retina atlases, ending card, and full Settings surface | Pass on development host | Native screenshots confirm atlas-backed gameplay, unlocked Pilot ending card, movement bindings on keyboard/gamepad, and explicit fullscreen selection |
 | Full campaign without test hooks | Pending | Human qualification required |
 | Keyboard and mouse campaign controls | Partial pass | Native UI journey verifies immediate mouse tracking/fire, right-click tether, keyboard missile/bomb consumption, simulation-tick input latching, pause/resume, menu keyboard navigation, and screenshot evidence; full-campaign play remains the human check |
-| Extended-profile controller + disconnect/reconnect | Blocked | No controller detected on the development host; physical Extended-profile controller required |
+| Extended-profile controller + disconnect/reconnect | Blocked | Pure input tests pass for analog stick magnitude, D-pad movement, arbitrary action remaps, alternate bindings, quick-tap latching, persistence, and exact legacy-default migration; native UI checks the displayed stick/D-pad defaults. No controller is detected on the development host, so physical disconnect/reconnect validation still requires hardware. |
 | Focus loss, sleep/wake, audio-device change | Focus loss automated pass; remaining partial | Native UI journey activates Finder and verifies the game pauses before resuming; interruption handling clears transient input and the audio engine observes configuration/wake recovery. Sleep/wake and live device switching still require manual OS exercise |
 | M1-class 250-projectile stress | Blocked | M1-class or slower supported Mac required |
 | Fresh/migrated/read-only/corrupt saves | Headless and native automated pass; disposable-account manual pending | Native launches verify backup restoration and notice, unchanged malformed primary, schema-1 rewrite to schema 2, and a read-only warning without disk mutation |
