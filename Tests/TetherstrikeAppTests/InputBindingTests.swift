@@ -91,6 +91,45 @@ final class InputBindingTests: XCTestCase {
     }
 
     @MainActor
+    func testFrameSamplesLatestPointerPositionOutsideQueuedMouseEvents() throws {
+        let input = InputCoordinator()
+        var livePointer = 0.2
+        input.pointerLocationProvider = { livePointer }
+
+        XCTAssertNil(input.frame(bindings: .defaults).pointerTargetX)
+        input.mouseMoved(normalizedX: livePointer)
+        livePointer = 0.85
+
+        let frame = input.frame(bindings: .defaults)
+        XCTAssertEqual(
+            try XCTUnwrap(frame.pointerTargetX),
+            Arena.minX + livePointer * (Arena.maxX - Arena.minX),
+            accuracy: 0.001
+        )
+        XCTAssertEqual(input.activeProfile, .mouseKeyboard)
+    }
+
+    @MainActor
+    func testUnchangedPointerSampleDoesNotOverrideKeyboardActivity() {
+        let input = InputCoordinator()
+        var livePointer = 0.7
+        input.pointerLocationProvider = { livePointer }
+        input.mouseMoved(normalizedX: livePointer)
+        input.keyDown(KeyboardKey.a.keyCodes.first!)
+
+        let frame = input.frame(bindings: .defaults)
+
+        XCTAssertEqual(frame.moveAxis, -1)
+        XCTAssertNil(frame.pointerTargetX)
+        XCTAssertEqual(input.activeProfile, .keyboard)
+        input.consumePendingPresses()
+        input.keyUp(KeyboardKey.a.keyCodes.first!)
+        livePointer = 0.6
+        XCTAssertNotNil(input.frame(bindings: .defaults).pointerTargetX)
+        XCTAssertEqual(input.activeProfile, .mouseKeyboard)
+    }
+
+    @MainActor
     func testLastActiveInputProfileControlsControllerDisconnectPrompting() {
         let input = InputCoordinator()
         XCTAssertEqual(input.activeProfile, .keyboard)

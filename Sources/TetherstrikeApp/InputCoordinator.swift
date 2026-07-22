@@ -54,9 +54,11 @@ final class InputCoordinator: NSObject, ObservableObject {
     private(set) var pointerNormalizedX: Double?
     private var pendingKeyPresses: Set<UInt16> = []
     private var pendingMousePresses: Set<Int> = []
+    private var sampledPointerNormalizedX: Double?
     @Published private(set) var controllerConnected = false
     private(set) var activeProfile = ActiveInputProfile.keyboard
     var onActiveControllerDisconnect: (() -> Void)?
+    var pointerLocationProvider: (() -> Double?)?
 
     private var controller: GCController?
     private var controllerState = ControllerInputState()
@@ -85,7 +87,9 @@ final class InputCoordinator: NSObject, ObservableObject {
     func mouseUp(_ button: Int) { pressedMouseButtons.remove(button) }
     func mouseMoved(normalizedX: Double) {
         activeProfile = .mouseKeyboard
-        pointerNormalizedX = min(max(normalizedX, 0), 1)
+        let normalizedX = min(max(normalizedX, 0), 1)
+        sampledPointerNormalizedX = normalizedX
+        pointerNormalizedX = normalizedX
     }
     func clearTransientState() {
         pressedKeyCodes.removeAll(); pressedMouseButtons.removeAll()
@@ -94,6 +98,7 @@ final class InputCoordinator: NSObject, ObservableObject {
     }
 
     func frame(bindings: InputBindings) -> InputFrame {
+        refreshPointerLocation()
         let activeKeyCodes = pressedKeyCodes.union(pendingKeyPresses)
         let activeMouseButtons = pressedMouseButtons.union(pendingMousePresses)
         func keyboard(_ action: GameAction) -> Bool {
@@ -203,6 +208,16 @@ final class InputCoordinator: NSObject, ObservableObject {
 
     func registerControllerActivity() {
         activeProfile = .extendedGamepad
+    }
+
+    private func refreshPointerLocation() {
+        guard let sampledX = pointerLocationProvider?() else { return }
+        let normalizedX = min(max(sampledX, 0), 1)
+        defer { sampledPointerNormalizedX = normalizedX }
+        guard let previous = sampledPointerNormalizedX else { return }
+        guard abs(normalizedX - previous) > 0.000_001 else { return }
+        activeProfile = .mouseKeyboard
+        pointerNormalizedX = normalizedX
     }
 
     @discardableResult

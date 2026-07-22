@@ -13,6 +13,7 @@ struct GameCanvas: NSViewRepresentable {
         let view = FocusableSKView(frame: .zero)
         view.inputCoordinator = input
         view.inputEnabled = inputEnabled
+        input.pointerLocationProvider = { [weak view] in view?.currentPointerNormalizedX() }
         view.preferredFramesPerSecond = 60
         view.presentScene(scene)
         return view
@@ -22,6 +23,7 @@ struct GameCanvas: NSViewRepresentable {
         if view.scene !== scene { view.presentScene(scene) }
         view.inputCoordinator = input
         view.inputEnabled = inputEnabled
+        input.pointerLocationProvider = { [weak view] in view?.currentPointerNormalizedX() }
     }
 }
 
@@ -92,5 +94,13 @@ final class FocusableSKView: SKView {
         let point = scene.convertPoint(fromView: convert(event.locationInWindow, from: nil))
         let normalized = (Double(point.x) - Arena.minX) / (Arena.maxX - Arena.minX)
         inputCoordinator?.mouseMoved(normalizedX: normalized)
+    }
+
+    func currentPointerNormalizedX() -> Double? {
+        guard inputEnabled, let window, window.isKeyWindow, let scene else { return nil }
+        let viewPoint = convert(window.mouseLocationOutsideOfEventStream, from: nil)
+        guard bounds.contains(viewPoint) else { return nil }
+        let scenePoint = scene.convertPoint(fromView: viewPoint)
+        return (Double(scenePoint.x) - Arena.minX) / (Arena.maxX - Arena.minX)
     }
 }
