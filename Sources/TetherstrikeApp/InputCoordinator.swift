@@ -96,9 +96,9 @@ final class InputCoordinator: NSObject, ObservableObject {
         let selectedAxis: Double
         let pointerTargetX: Double?
         if abs(controllerAxis) > 0.12 {
-            selectedAxis = controllerAxis; pointerTargetX = nil; controllerWasActive = true
+            selectedAxis = controllerAxis; pointerTargetX = nil; pointerNormalizedX = nil; controllerWasActive = true
         } else if keyboardAxis != 0 {
-            selectedAxis = keyboardAxis; pointerTargetX = nil
+            selectedAxis = keyboardAxis; pointerTargetX = nil; pointerNormalizedX = nil
         } else if let pointerNormalizedX {
             selectedAxis = 0
             pointerTargetX = Arena.minX + pointerNormalizedX * (Arena.maxX - Arena.minX)

@@ -55,6 +55,27 @@ final class InputBindingTests: XCTestCase {
         }
     }
 
+    @MainActor
+    func testKeyboardMovementDoesNotReleaseBackToAStalePointerTarget() {
+        let input = InputCoordinator()
+        input.mouseMoved(normalizedX: 0.8)
+        XCTAssertNotNil(input.frame(bindings: .defaults).pointerTargetX)
+
+        input.keyDown(KeyboardKey.a.keyCodes.first!)
+        let keyboardFrame = input.frame(bindings: .defaults)
+        XCTAssertEqual(keyboardFrame.moveAxis, -1)
+        XCTAssertNil(keyboardFrame.pointerTargetX)
+        input.consumePendingPresses()
+        input.keyUp(KeyboardKey.a.keyCodes.first!)
+
+        let releasedFrame = input.frame(bindings: .defaults)
+        XCTAssertEqual(releasedFrame.moveAxis, 0)
+        XCTAssertNil(releasedFrame.pointerTargetX)
+
+        input.mouseMoved(normalizedX: 0.3)
+        XCTAssertNotNil(input.frame(bindings: .defaults).pointerTargetX)
+    }
+
     func testControllerBindingRoundTripPreservesAlternates() throws {
         var bindings = InputBindings.defaults
         bindings.gamepad[.claw] = .leftShoulder
