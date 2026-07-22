@@ -28,6 +28,17 @@ rm -rf "${app_path}"
 mkdir -p "${app_path}/Contents/MacOS" "${app_path}/Contents/Resources"
 lipo -create "${arm_binary_path}" "${x86_binary_path}" -output "${app_path}/Contents/MacOS/Tetherstrike"
 lipo "${app_path}/Contents/MacOS/Tetherstrike" -verify_arch arm64 x86_64
+developer_root="$(xcode-select -p)"
+developer_rpaths=("${(@f)$(otool -l "${app_path}/Contents/MacOS/Tetherstrike" | awk '$1 == "cmd" && $2 == "LC_RPATH" { reading = 1; next } reading && $1 == "path" { print $2; reading = 0 }' | sort -u)}")
+for rpath in "${developer_rpaths[@]}"; do
+    if [[ -n "${rpath}" && "${rpath}" == "${developer_root}"/* ]]; then
+        install_name_tool -delete_rpath "${rpath}" "${app_path}/Contents/MacOS/Tetherstrike"
+    fi
+done
+if otool -l "${app_path}/Contents/MacOS/Tetherstrike" | grep -Fq "path ${developer_root}/"; then
+    print -u2 "Packaged executable retains an Xcode developer-directory runtime search path."
+    exit 1
+fi
 cp "${repo_root}/Config/Info.plist" "${app_path}/Contents/Info.plist"
 
 for resource_bundle in "${arm_binary_dir}"/*.bundle(N); do
