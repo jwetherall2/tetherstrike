@@ -29,6 +29,20 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual((0..<1_000).map { _ in left.next() }, (0..<1_000).map { _ in right.next() })
     }
 
+    func testWeightedDropsAreDeterministicAndCoverEveryKind() throws {
+        let content = try catalog()
+        let checkpoint = Checkpoint(nextWave: 40, campaignSeed: 43)
+        var left = try GameSimulation(catalog: content, checkpoint: checkpoint)
+        var right = try GameSimulation(catalog: content, checkpoint: checkpoint)
+        var observed = Set<PickupKind>()
+        for _ in 0..<2_000 {
+            let first = left._testChooseDrop()
+            XCTAssertEqual(first, right._testChooseDrop())
+            observed.insert(first)
+        }
+        XCTAssertEqual(observed, Set(PickupKind.allCases))
+    }
+
     func testFixedStepAccumulatorIsDisplayRateIndependent() throws {
         let content = try catalog()
         var atSixty = try GameSimulation(catalog: content, seed: 7)

@@ -10,6 +10,7 @@ Version: 1.0.0 (build 1)
 | Core/content/campaign | Pass | `make check`: waves 1–99 on Rookie, Pilot, Ace; all boss phases |
 | Persistence integration | Pass | New, pause, death, retry, checkpoint, quit/resume, malformed/read-only recovery, completion, scores |
 | Resource qualification | Pass | 26 approved ImageGen groups, 128 PNGs, 26 audio cues, 86.5 MB |
+| SpriteKit snapshot qualification | Pass | HUD, boss, accessibility, 960×600, 1440×900, and 250-projectile rasters generated and visually inspected |
 | 250-projectile simulation stress | Pass on Apple M4 development host | Optimized 600-tick run; M1-class hardware result remains required |
 | Universal binary | Pass | 93 MB app; `lipo` reports `x86_64 arm64` |
 | Unsigned DMG construction/integrity | Pass | 85 MB UDZO image; `hdiutil verify` passed |
@@ -19,9 +20,10 @@ Version: 1.0.0 (build 1)
 
 | Scenario | Status | Notes |
 | --- | --- | --- |
-| First launch and disclaimer | Blocked | Desktop session locked during UI automation |
-| 960×600, 1440×900, fullscreen Retina snapshots | Blocked | Desktop session locked during UI automation |
-| Accessibility visual variants | Blocked | Desktop session locked during UI automation |
+| First launch, disclaimer, and title | Pass on development host | Native SwiftUI window inspected through accessibility tree and screenshots; production opening artwork and all copy present |
+| 960×600 and 1440×900 gameplay snapshots | Pass | Offscreen SpriteKit rasters inspected; all essential HUD state readable and combat layer clipped to arena |
+| Fullscreen Retina snapshots | Pending | Full-Xcode UI runner/manual pass required |
+| Accessibility visual variants | Partial pass | High-contrast/reduced-flash 960×600 gameplay raster inspected; live Settings interaction remains pending |
 | Full campaign without test hooks | Pending | Human qualification required |
 | Keyboard and mouse campaign controls | Pending | Human qualification required |
 | Extended-profile controller + disconnect/reconnect | Blocked | Physical controller required |

@@ -17,10 +17,25 @@ func runChecks() throws {
     try require(content.waves[48].bossID == "umbraRegent", "wave 49 boss is incorrect")
     try require(content.waves[98].bossID == "vectorHeart", "wave 99 boss is incorrect")
     try require(Set(content.enemies.values.map(\.family)).count == 11, "enemy family inventory is incomplete")
+    try require(Set(content.waves.flatMap(\.spawnGroups).map(\.formation)) == content.formations, "campaign does not exercise every formation")
+    try require(Set(content.waves.flatMap(\.spawnGroups).map(\.entryPath)) == content.paths, "campaign does not exercise every entry path")
+    try require(Set(content.waves.flatMap(\.spawnGroups).map(\.weaponPattern)) == content.patterns, "campaign does not exercise every fire pattern")
+    try require(Set(content.waves.flatMap(\.dropTable).map(\.kind)) == Set(PickupKind.allCases), "campaign does not exercise every pickup kind")
 
     var firstGenerator = SeededGenerator(seed: 42)
     var secondGenerator = SeededGenerator(seed: 42)
     for _ in 0..<2_000 { try require(firstGenerator.next() == secondGenerator.next(), "seeded generator diverged") }
+
+    var firstDrops = try GameSimulation(catalog: content, checkpoint: .init(nextWave: 40, campaignSeed: 43))
+    var secondDrops = try GameSimulation(catalog: content, checkpoint: .init(nextWave: 40, campaignSeed: 43))
+    var observedDrops = Set<PickupKind>()
+    for _ in 0..<2_000 {
+        let first = firstDrops._testChooseDrop()
+        let second = secondDrops._testChooseDrop()
+        try require(first == second, "weighted drop selection is not deterministic")
+        observedDrops.insert(first)
+    }
+    try require(observedDrops == Set(PickupKind.allCases), "weighted drop table did not produce every pickup kind")
 
     var atSixty = try GameSimulation(catalog: content, seed: 7)
     var atOneTwenty = try GameSimulation(catalog: content, seed: 7)

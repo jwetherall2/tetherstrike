@@ -57,7 +57,10 @@ private struct WindowConfigurator: NSViewRepresentable {
             let defaults = UserDefaults.standard
             let width = defaults.double(forKey: "windowWidth")
             let height = defaults.double(forKey: "windowHeight")
-            if width >= 960, height >= 600 { window.setContentSize(.init(width: width, height: height)) }
+            if width >= 960, height >= 600 {
+                let visible = window.screen?.visibleFrame.size ?? NSScreen.main?.visibleFrame.size ?? .init(width: 1_440, height: 900)
+                window.setContentSize(.init(width: min(width, visible.width), height: min(height, visible.height)))
+            }
             NotificationCenter.default.addObserver(self, selector: #selector(windowDidEndLiveResize(_:)), name: NSWindow.didEndLiveResizeNotification, object: window)
             NotificationCenter.default.addObserver(self, selector: #selector(windowDidEnterFullScreen(_:)), name: NSWindow.didEnterFullScreenNotification, object: window)
             NotificationCenter.default.addObserver(self, selector: #selector(windowDidExitFullScreen(_:)), name: NSWindow.didExitFullScreenNotification, object: window)

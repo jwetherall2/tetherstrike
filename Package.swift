@@ -12,6 +12,7 @@ let package = Package(
         .executable(name: "TetherstrikeCoreChecks", targets: ["TetherstrikeCoreChecks"]),
         .executable(name: "TetherstrikeIntegrationChecks", targets: ["TetherstrikeIntegrationChecks"]),
         .executable(name: "TetherstrikeResourceChecks", targets: ["TetherstrikeResourceChecks"]),
+        .executable(name: "TetherstrikeSnapshotChecks", targets: ["TetherstrikeSnapshotChecks"]),
     ],
     targets: [
         .target(
@@ -46,6 +47,11 @@ let package = Package(
         ),
         .executableTarget(
             name: "TetherstrikeResourceChecks",
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .executableTarget(
+            name: "TetherstrikeSnapshotChecks",
+            dependencies: ["TetherstrikeCore", "TetherstrikePresentation"],
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .testTarget(

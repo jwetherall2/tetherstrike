@@ -46,6 +46,7 @@ public final class TetherstrikeScene: SKScene {
 @MainActor
 private final class SnapshotRenderer {
     var settings = PresentationSettings()
+    private let combatCrop = SKCropNode()
     private let world = SKNode()
     private let effects = SKNode()
     private let hud = SKNode()
@@ -66,8 +67,12 @@ private final class SnapshotRenderer {
     func install(in scene: SKScene) {
         guard !installed else { return }
         installed = true
-        scene.addChild(world)
-        scene.addChild(effects)
+        let combatMask = SKShapeNode(rect: .init(x: Arena.minX, y: Arena.minY, width: Arena.maxX - Arena.minX, height: Arena.maxY - Arena.minY))
+        combatMask.fillColor = .white
+        combatCrop.maskNode = combatMask
+        scene.addChild(combatCrop)
+        combatCrop.addChild(world)
+        combatCrop.addChild(effects)
         scene.addChild(hud)
         makeBackdrop(in: world)
         makeConsoles(in: hud)

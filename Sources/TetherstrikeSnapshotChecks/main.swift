@@ -1,0 +1,112 @@
+import AppKit
+import Foundation
+import SpriteKit
+@_spi(Testing) import TetherstrikeCore
+import TetherstrikePresentation
+
+struct SnapshotFailure: Error, CustomStringConvertible {
+    let description: String
+}
+
+@MainActor
+final class StaticDriver: GameSceneDriver {
+    var currentSnapshot: GameSnapshot?
+    var presentationSettings: PresentationSettings
+    var events: [GameEvent]
+
+    init(snapshot: GameSnapshot, settings: PresentationSettings = .init(), events: [GameEvent] = []) {
+        currentSnapshot = snapshot
+        presentationSettings = settings
+        self.events = events
+    }
+
+    func advance(deltaTime: TimeInterval) { }
+    func drainPresentationEvents() -> [GameEvent] {
+        defer { events.removeAll() }
+        return events
+    }
+}
+
+@MainActor
+func writeSnapshot(name: String, size: CGSize, driver: StaticDriver, output: URL) throws -> Double {
+    let view = SKView(frame: .init(origin: .zero, size: size))
+    view.preferredFramesPerSecond = 60
+    let scene = TetherstrikeScene()
+    scene.driver = driver
+    view.presentScene(scene)
+    scene.update(0)
+    scene.update(1.0 / 60.0)
+    let start = Date.timeIntervalSinceReferenceDate
+    guard let texture = view.texture(from: scene) else {
+        throw SnapshotFailure(description: "SpriteKit could not rasterize \(name)")
+    }
+    let image = texture.cgImage()
+    let elapsed = (Date.timeIntervalSinceReferenceDate - start) * 1_000
+    guard let bitmap = NSBitmapImageRep(
+        bitmapDataPlanes: nil, pixelsWide: Int(size.width), pixelsHigh: Int(size.height),
+        bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+        colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+    ) else { throw SnapshotFailure(description: "could not allocate \(name)") }
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+    NSGraphicsContext.current?.imageInterpolation = .high
+    NSImage(cgImage: image, size: .init(width: image.width, height: image.height)).draw(in: .init(origin: .zero, size: size))
+    NSGraphicsContext.restoreGraphicsState()
+    guard let png = bitmap.representation(using: .png, properties: [:]) else {
+        throw SnapshotFailure(description: "could not encode \(name)")
+    }
+    let url = output.appendingPathComponent("\(name).png")
+    try png.write(to: url, options: .atomic)
+    guard let verify = NSBitmapImageRep(data: png) else { throw SnapshotFailure(description: "could not decode \(name)") }
+    if verify.pixelsWide != Int(size.width) || verify.pixelsHigh != Int(size.height) { throw SnapshotFailure(description: "\(name) has wrong dimensions") }
+    if png.count < 20_000 { throw SnapshotFailure(description: "\(name) appears blank or incomplete") }
+    return elapsed
+}
+
+@MainActor
+func runSnapshotChecks() throws {
+    let catalog = try ContentLoader.bundled()
+    let output = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("dist/snapshots", isDirectory: true)
+    try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+
+    var normal = try GameSimulation(catalog: catalog, difficulty: .pilot, seed: 0x5155)
+    for _ in 0..<160 { normal.advance(input: .init(moveAxis: 0.3, isFiring: true)) }
+    _ = normal.drainEvents()
+    let normalDriver = StaticDriver(snapshot: normal.snapshot())
+    let normalTime = try writeSnapshot(name: "hud-1440x900", size: .init(width: 1_440, height: 900), driver: normalDriver, output: output)
+    _ = try writeSnapshot(name: "hud-960x600", size: .init(width: 960, height: 600), driver: normalDriver, output: output)
+
+    var accessible = normal
+    accessible._testInflictDamage(25)
+    let hitEvents = accessible.drainEvents()
+    let accessibleDriver = StaticDriver(snapshot: accessible.snapshot(), settings: .init(highContrastProjectiles: true, reducedFlashing: true, screenShake: 0), events: hitEvents)
+    _ = try writeSnapshot(name: "accessibility-960x600", size: .init(width: 960, height: 600), driver: accessibleDriver, output: output)
+
+    var boss = try GameSimulation(catalog: catalog, difficulty: .ace, checkpoint: .init(nextWave: 49, campaignSeed: 0xB055, inventory: .init(missiles: 9, bombs: 5), weaponTier: .quad))
+    for _ in 0..<100 { boss.advance(input: .init()) }
+    _ = boss.drainEvents()
+    guard boss.snapshot().hud.bossHealthFraction != nil else { throw SnapshotFailure(description: "boss snapshot has no boss") }
+    let bossDriver = StaticDriver(snapshot: boss.snapshot())
+    _ = try writeSnapshot(name: "boss-1440x900", size: .init(width: 1_440, height: 900), driver: bossDriver, output: output)
+
+    var stress = try GameSimulation(catalog: catalog, difficulty: .ace, seed: 0x250)
+    for index in 0..<250 {
+        stress._testInsertProjectile(owner: .enemy, kind: index.isMultiple(of: 4) ? .homingHostile : .hostile, at: .init(x: Arena.minX + 40 + Double(index % 20) * 46, y: 220 + Double((index / 20) % 13) * 48), velocity: .zero, damage: 0)
+    }
+    guard stress.projectiles.count == 250 else { throw SnapshotFailure(description: "stress snapshot does not contain 250 projectiles") }
+    let stressDriver = StaticDriver(snapshot: stress.snapshot(), settings: .init(highContrastProjectiles: true))
+    let stressTime = try writeSnapshot(name: "stress-250-1440x900", size: .init(width: 1_440, height: 900), driver: stressDriver, output: output)
+    // GPU-to-CPU texture readback is intentionally not the presentation-frame metric;
+    // the core verifier separately enforces the 33 ms simulation budget.
+    if stressTime > 500 { throw SnapshotFailure(description: String(format: "250-projectile raster readback appears stalled: %.2f ms", stressTime)) }
+
+    print(String(format: "PASS: five SpriteKit snapshots at 960×600/1440×900; normal %.2f ms, 250-projectile %.2f ms", normalTime, stressTime))
+    print("Snapshots: \(output.path)")
+}
+
+do {
+    try MainActor.assumeIsolated { try runSnapshotChecks() }
+} catch {
+    fputs("FAIL: \(error)\n", stderr)
+    exit(1)
+}

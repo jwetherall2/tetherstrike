@@ -1,4 +1,4 @@
-.PHONY: build check quick-check integration-check resource-check xcode-test run regenerate-content release-app
+.PHONY: build check quick-check integration-check resource-check snapshot-check xcode-test run regenerate-content release-app
 
 build:
 	swift build
@@ -10,12 +10,16 @@ check:
 	swift run -c release TetherstrikeCoreChecks --campaign
 	swift run -c release TetherstrikeIntegrationChecks
 	swift run -c release TetherstrikeResourceChecks
+	swift run -c release TetherstrikeSnapshotChecks
 
 integration-check:
 	swift run -c release TetherstrikeIntegrationChecks
 
 resource-check:
 	swift run -c release TetherstrikeResourceChecks
+
+snapshot-check:
+	swift run -c release TetherstrikeSnapshotChecks
 
 xcode-test:
 	xcrun --find xcodebuild

@@ -9,6 +9,7 @@ final class AudioService {
     private var effectPlayers: [AVAudioPlayerNode] = []
     private var files: [String: AVAudioFile] = [:]
     private var currentMusic: String?
+    private var pendingMusicStart: DispatchWorkItem?
 
     init() {
         engine.attach(musicMixer); engine.attach(effectsMixer); engine.attach(musicPlayer)
@@ -28,12 +29,16 @@ final class AudioService {
     }
 
     func playEffect(_ name: String) {
-        guard let file = audioFile(named: name), let player = effectPlayers.first(where: { !$0.isPlaying }) ?? effectPlayers.first else { return }
+        guard outputIsReady, let file = audioFile(named: name), let player = effectPlayers.first(where: { !$0.isPlaying }) ?? effectPlayers.first else { return }
         player.stop(); player.scheduleFile(file, at: nil); player.play()
     }
 
     func playMusic(_ name: String) {
-        guard currentMusic != name, let file = audioFile(named: name) else { return }
+        if currentMusic == name {
+            if !musicPlayer.isPlaying { startMusicWhenOutputIsReady(name) }
+            return
+        }
+        guard let file = audioFile(named: name) else { return }
         currentMusic = name; musicPlayer.stop()
         musicPlayer.scheduleFile(file, at: nil, completionCallbackType: .dataPlayedBack) { [weak self] _ in
             Task { @MainActor in
@@ -41,12 +46,30 @@ final class AudioService {
                 self.currentMusic = nil; self.playMusic(name)
             }
         }
-        musicPlayer.play()
+        startMusicWhenOutputIsReady(name)
     }
 
     func pause() { musicPlayer.pause() }
-    func resume() { if currentMusic != nil { musicPlayer.play() } }
-    func stopMusic() { currentMusic = nil; musicPlayer.stop() }
+    func resume() { if let currentMusic { startMusicWhenOutputIsReady(currentMusic) } }
+    func stopMusic() { pendingMusicStart?.cancel(); pendingMusicStart = nil; currentMusic = nil; musicPlayer.stop() }
+
+    private var outputIsReady: Bool { engine.isRunning && engine.outputNode.lastRenderTime != nil }
+
+    private func startMusicWhenOutputIsReady(_ name: String) {
+        pendingMusicStart?.cancel()
+        guard currentMusic == name else { return }
+        if !engine.isRunning { try? engine.start() }
+        if outputIsReady {
+            pendingMusicStart = nil
+            musicPlayer.play()
+            return
+        }
+        let work = DispatchWorkItem { [weak self] in
+            Task { @MainActor in self?.startMusicWhenOutputIsReady(name) }
+        }
+        pendingMusicStart = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
+    }
 
     private func audioFile(named name: String) -> AVAudioFile? {
         if let file = files[name] { return file }

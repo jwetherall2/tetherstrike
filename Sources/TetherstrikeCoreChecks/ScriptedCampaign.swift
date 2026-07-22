@@ -88,16 +88,18 @@ func verifyEveryWave(catalog: ContentCatalog, difficulty: Difficulty) throws -> 
 func verifyProjectileStress(catalog: ContentCatalog, projectileCount: Int = 250, ticks: Int = 600) throws -> (averageMilliseconds: Double, maximumMilliseconds: Double) {
     var game = try GameSimulation(catalog: catalog, difficulty: .ace, seed: 0x5354_5245_5353)
     for index in 0..<projectileCount {
-        let x = Arena.minX + 40 + Double(index % 20) * 68
-        let y = 500 + Double((index / 20) % 6) * 45
+        let x = Arena.minX + 40 + Double(index % 20) * 46
+        let y = 260 + Double((index / 20) % 13) * 42
         game._testInsertProjectile(owner: .enemy, kind: .hostile, at: .init(x: x, y: y), velocity: .zero, damage: 0)
     }
+    guard game.projectiles.count == projectileCount else { throw CheckFailure(description: "stress fixture did not create \(projectileCount) projectiles") }
     var total = 0.0
     var maximum = 0.0
     for _ in 0..<ticks {
         let start = Date.timeIntervalSinceReferenceDate
         game.advance(input: .init(moveAxis: -1))
         _ = game.drainEvents()
+        if game.projectiles.count < projectileCount { throw CheckFailure(description: "stress fixture dropped authoritative projectiles") }
         let elapsed = (Date.timeIntervalSinceReferenceDate - start) * 1_000
         total += elapsed
         maximum = max(maximum, elapsed)

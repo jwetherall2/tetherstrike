@@ -668,4 +668,6 @@ public struct GameSimulation: Sendable {
     @_spi(Testing) public mutating func _testInsertProjectile(owner: ProjectileOwner, kind: ProjectileKind, at position: Vector2, velocity: Vector2 = .zero, damage: Double = 1) {
         projectiles.append(makeProjectile(owner: owner, kind: kind, position: position, velocity: velocity, radius: 6, damage: damage))
     }
+
+    @_spi(Testing) public mutating func _testChooseDrop() -> PickupKind { chooseDrop() }
 }

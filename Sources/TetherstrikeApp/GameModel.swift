@@ -64,6 +64,9 @@ final class GameModel: ObservableObject, GameSceneDriver {
         audio.apply(settings: settings)
         audio.playMusic("title-loop")
         observeApplicationLifecycle()
+        #if DEBUG
+        applyUITestFixture()
+        #endif
     }
 
     func acceptDisclaimer() { screen = .title }
@@ -225,6 +228,7 @@ final class GameModel: ObservableObject, GameSceneDriver {
     }
 
     private func persistSave() {
+        saveData.lastUsedInputProfile = input.controllerWasActive ? "extendedGamepad" : (input.pointerAxis == nil ? "keyboard" : "mouseKeyboard")
         do { try store.save(saveData) }
         catch { saveNotice = "Progress could not be saved: \(error.localizedDescription)" }
     }
@@ -285,6 +289,32 @@ final class GameModel: ObservableObject, GameSceneDriver {
         let development = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("Resources/\(folder)/\(name).\(fileExtension)")
         return FileManager.default.fileExists(atPath: development.path) ? development : nil
     }
+
+    #if DEBUG
+    private func applyUITestFixture() {
+        guard let fixture = ProcessInfo.processInfo.environment["TETHERSTRIKE_UI_FIXTURE"] else { return }
+        switch fixture {
+        case "ending":
+            screen = .ending(.pilot, 987_654)
+        case "checkpoint":
+            guard let catalog else { return }
+            let checkpoint = Checkpoint(nextWave: 50, campaignSeed: 0x51A7, bankedScore: 123_450, inventory: .init(missiles: 7, bombs: 4), weaponTier: .quad)
+            simulation = try? GameSimulation(catalog: catalog, difficulty: .pilot, checkpoint: checkpoint)
+            currentSnapshot = simulation?.snapshot()
+            screen = .gameplay
+            overlay = .checkpoint(checkpoint)
+        case "pause":
+            guard let catalog else { return }
+            let checkpoint = Checkpoint(nextWave: 84, campaignSeed: 0x51A8, bankedScore: 456_700, inventory: .init(missiles: 5, bombs: 3), weaponTier: .triple)
+            simulation = try? GameSimulation(catalog: catalog, difficulty: .ace, checkpoint: checkpoint)
+            simulation?.setPaused(true)
+            currentSnapshot = simulation?.snapshot()
+            screen = .gameplay
+            overlay = .paused
+        default: break
+        }
+    }
+    #endif
 }
 
 private enum RuntimeResourceError: Error, CustomStringConvertible {
