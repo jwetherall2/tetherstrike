@@ -509,8 +509,16 @@ public struct GameSimulation: Sendable {
         for projectile in projectiles.sorted(by: { $0.id < $1.id }) where projectile.owner == .player {
             guard !removedProjectiles.contains(projectile.id) else { continue }
             for enemy in enemies.sorted(by: { $0.id < $1.id }) {
-                let radius = enemy.bossID.flatMap { catalog.bosses[$0]?.collisionRadius } ?? catalog.enemies[enemy.definitionID]?.collisionShape.boundingRadius ?? 24
-                if Circle(center: projectile.position, radius: projectile.radius).intersects(.init(center: enemy.position, radius: radius)) {
+                let projectileCircle = Circle(center: projectile.position, radius: projectile.radius)
+                let intersects: Bool
+                if let bossID = enemy.bossID, let radius = catalog.bosses[bossID]?.collisionRadius {
+                    intersects = projectileCircle.intersects(.init(center: enemy.position, radius: radius))
+                } else if let shape = catalog.enemies[enemy.definitionID]?.collisionShape {
+                    intersects = shape.intersects(projectileCircle, centeredAt: enemy.position)
+                } else {
+                    intersects = projectileCircle.intersects(.init(center: enemy.position, radius: 24))
+                }
+                if intersects {
                     enemyDamage[enemy.id, default: 0] += projectile.damage
                     removedProjectiles.insert(projectile.id)
                     break

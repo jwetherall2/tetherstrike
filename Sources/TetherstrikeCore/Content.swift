@@ -28,6 +28,20 @@ public enum CollisionShape: Codable, Hashable, Sendable {
     public var boundingRadius: Double {
         switch self { case .circle(let r): r; case .box(let w, let h): max(w, h) / 2 }
     }
+
+    public var hasValidBounds: Bool {
+        switch self {
+        case .circle(let radius): radius > 0
+        case .box(let width, let height): width > 0 && height > 0
+        }
+    }
+
+    public func intersects(_ circle: Circle, centeredAt center: Vector2) -> Bool {
+        switch self {
+        case .circle(let radius): Circle(center: center, radius: radius).intersects(circle)
+        case .box(let width, let height): AxisAlignedBox(center: center, width: width, height: height).intersects(circle)
+        }
+    }
 }
 
 public struct EnemyDefinition: Codable, Hashable, Sendable, Identifiable {
@@ -151,6 +165,17 @@ public enum ContentValidator {
         if standardFamilies.count != 8 { issues.append("Content must define exactly eight standard enemy families") }
         if miniBossFamilies.count != 3 { issues.append("Content must define exactly three mini-boss families") }
         if catalog.bosses.count != 2 { issues.append("Content must define exactly two major bosses") }
+
+        for enemy in catalog.enemies.values {
+            if !enemy.collisionShape.hasValidBounds { issues.append("Enemy \(enemy.id) has an invalid collision shape") }
+            if enemy.health <= 0 || enemy.movementSpeed <= 0 || enemy.projectileSpeed <= 0 || enemy.fireIntervalTicks < 1 || enemy.score <= 0 {
+                issues.append("Enemy \(enemy.id) has invalid gameplay bounds")
+            }
+            if enemy.family.isEmpty || enemy.presentationID.isEmpty { issues.append("Enemy \(enemy.id) has incomplete identity metadata") }
+        }
+        if Set(catalog.enemies.values.map(\.presentationID)).count != catalog.enemies.count {
+            issues.append("Enemy presentation identifiers must be unique")
+        }
 
         for wave in catalog.waves {
             if wave.sector != .forWave(wave.number) { issues.append("Wave \(wave.number) has the wrong sector") }

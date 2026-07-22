@@ -50,6 +50,29 @@ public struct Circle: Codable, Hashable, Sendable {
     }
 }
 
+public struct AxisAlignedBox: Codable, Hashable, Sendable {
+    public var center: Vector2
+    public var halfWidth: Double
+    public var halfHeight: Double
+
+    public init(center: Vector2, width: Double, height: Double) {
+        self.center = center
+        self.halfWidth = width / 2
+        self.halfHeight = height / 2
+    }
+
+    public func intersects(_ circle: Circle) -> Bool {
+        let nearestX = min(max(circle.center.x, center.x - halfWidth), center.x + halfWidth)
+        let nearestY = min(max(circle.center.y, center.y - halfHeight), center.y + halfHeight)
+        return circle.center.distanceSquared(to: .init(x: nearestX, y: nearestY)) <= circle.radius * circle.radius
+    }
+
+    public func intersects(_ other: Self) -> Bool {
+        abs(center.x - other.center.x) <= halfWidth + other.halfWidth
+            && abs(center.y - other.center.y) <= halfHeight + other.halfHeight
+    }
+}
+
 public enum Arena {
     public static let canvasWidth = 1_440.0
     public static let canvasHeight = 900.0

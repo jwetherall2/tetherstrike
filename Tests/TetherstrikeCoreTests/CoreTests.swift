@@ -261,6 +261,24 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(game.combo, 1)
     }
 
+    func testAxisAlignedBoxCollisionUsesItsActualEdges() {
+        let box = AxisAlignedBox(center: .init(x: 100, y: 100), width: 80, height: 20)
+        XCTAssertTrue(box.intersects(Circle(center: .init(x: 142, y: 100), radius: 3)))
+        XCTAssertFalse(box.intersects(Circle(center: .init(x: 100, y: 114), radius: 3)))
+        XCTAssertTrue(box.intersects(.init(center: .init(x: 139, y: 109), width: 4, height: 4)))
+        XCTAssertFalse(box.intersects(.init(center: .init(x: 145, y: 115), width: 4, height: 4)))
+    }
+
+    func testContentValidationRejectsInvalidEnemyHitboxes() throws {
+        var content = try catalog()
+        var enemy = try XCTUnwrap(content.enemies["needleScout"])
+        enemy.collisionShape = .box(width: -20, height: 40)
+        content.enemies[enemy.id] = enemy
+        XCTAssertThrowsError(try ContentValidator.validate(content)) { error in
+            XCTAssertTrue(String(describing: error).contains("invalid collision shape"))
+        }
+    }
+
     func testPauseStopsSimulationTick() throws {
         var game = try GameSimulation(catalog: catalog(), seed: 16)
         game.advance(input: .init(pause: true))
