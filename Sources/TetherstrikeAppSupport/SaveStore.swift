@@ -51,9 +51,8 @@ public struct SaveStore: Sendable {
         }
         do {
             return .loaded(try decode(Data(contentsOf: primaryURL)))
-        } catch {
-            if manager.fileExists(atPath: backupURL.path) {
-                let backup = try decode(Data(contentsOf: backupURL))
+        } catch let primaryError {
+            if let backup = validBackupSave() {
                 do {
                     try? manager.removeItem(at: corruptURL)
                     try manager.copyItem(at: primaryURL, to: corruptURL)
@@ -71,7 +70,7 @@ public struct SaveStore: Sendable {
                 promotePending(manager: manager, preservePrimary: true)
                 return .recoveredFromInterruptedWrite(pending)
             }
-            throw error
+            throw primaryError
         }
     }
 
@@ -121,6 +120,11 @@ public struct SaveStore: Sendable {
     private func validPendingSave() -> SaveData? {
         guard FileManager.default.fileExists(atPath: temporaryURL.path) else { return nil }
         return try? decode(Data(contentsOf: temporaryURL))
+    }
+
+    private func validBackupSave() -> SaveData? {
+        guard FileManager.default.fileExists(atPath: backupURL.path) else { return nil }
+        return try? decode(Data(contentsOf: backupURL))
     }
 
     private func promotePending(manager: FileManager, preservePrimary: Bool) {

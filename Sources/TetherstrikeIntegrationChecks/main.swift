@@ -84,6 +84,28 @@ func runIntegrationChecks() throws {
     let preservedInterruptedPrimary = try Data(contentsOf: corruptWithPendingStore.corruptURL)
     try require(preservedInterruptedPrimary == Data("broken-primary".utf8), "pending recovery did not preserve the corrupt primary")
 
+    let fullyInterruptedDirectory = directory.appendingPathComponent("corrupt-primary-backup-with-pending", isDirectory: true)
+    try manager.createDirectory(at: fullyInterruptedDirectory, withIntermediateDirectories: true)
+    let fullyInterruptedStore = SaveStore(directory: fullyInterruptedDirectory)
+    let damagedPrimary = Data("damaged-primary".utf8)
+    try damagedPrimary.write(to: fullyInterruptedStore.primaryURL)
+    try Data("damaged-backup".utf8).write(to: fullyInterruptedStore.backupURL)
+    try manager.copyItem(at: store.primaryURL, to: fullyInterruptedDirectory.appendingPathComponent("save.pending.json"))
+    guard case .recoveredFromInterruptedWrite(let fullyInterruptedRecovery) = try fullyInterruptedStore.load() else {
+        throw IntegrationFailure(description: "validated pending save did not supersede an invalid primary and backup")
+    }
+    try require(fullyInterruptedRecovery == first, "invalid-primary-and-backup recovery returned unexpected data")
+    let preservedFullyInterruptedPrimary = try Data(contentsOf: fullyInterruptedStore.corruptURL)
+    try require(preservedFullyInterruptedPrimary == damagedPrimary, "fully interrupted recovery did not preserve the corrupt primary")
+    let rebuiltPrimary = loadedSave(from: try fullyInterruptedStore.load())
+    try require(rebuiltPrimary == first, "fully interrupted recovery did not rebuild the primary")
+    let rebuiltBackupDirectory = directory.appendingPathComponent("rebuilt-backup", isDirectory: true)
+    try manager.createDirectory(at: rebuiltBackupDirectory, withIntermediateDirectories: true)
+    let rebuiltBackupStore = SaveStore(directory: rebuiltBackupDirectory)
+    try manager.copyItem(at: fullyInterruptedStore.backupURL, to: rebuiltBackupStore.primaryURL)
+    let rebuiltBackup = loadedSave(from: try rebuiltBackupStore.load())
+    try require(rebuiltBackup == first, "fully interrupted recovery did not rebuild a valid backup")
+
     var second = first
     second.campaigns[.pilot] = CampaignSlot(checkpoint: .init(nextWave: 6, campaignSeed: 0xA11CE, bankedScore: 9_000, inventory: .init(missiles: 4, bombs: 3), weaponTier: .twin))
     try store.save(second)
@@ -219,7 +241,7 @@ func runIntegrationChecks() throws {
     )
     try require(newlyCompleted.completed, "completed simulation was not stored as completed")
 
-    print("PASS: new game, pause, death, retry, checkpoint, quit, resume, interrupted/malformed/read-only save recovery and replacement, completion, and score recording")
+    print("PASS: new game, pause, death, retry, checkpoint, quit, resume, interrupted/corrupt-backup/malformed/read-only save recovery and replacement, completion, and score recording")
 }
 
 extension Optional {
