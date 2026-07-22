@@ -2,8 +2,8 @@
 
 Version: 1.0.0 (build 1)
 
-Unsigned release-candidate code commit: `0da2aeb063681a36c4de9bfa4bbba3bf51bf57a2`
-Unsigned DMG SHA-256: `df6228619a390d97e1f1b817ddf5382eab747eb68f400d0579f9bfd7a060f0f3`
+Unsigned release-candidate code commit: `a56ec5c027697b5a427689b655750ee15779d240`
+Unsigned DMG SHA-256: `ee85609d375b4020dcdc916ca6199b8f25ee98286e7dfa0c065af5a2167d9376`
 
 The checksum above identifies the locally verified unsigned candidate only. Developer ID signing and notarization alter the artifact; record the final public checksum after those steps.
 
@@ -11,7 +11,7 @@ The checksum above identifies the locally verified unsigned candidate only. Deve
 
 | Check | Status | Evidence |
 | --- | --- | --- |
-| Clean-checkout Swift 6 debug/release build | Pass | Fresh `git archive` of candidate `0da2aeb`: `make check` passes; the Xcode 26.6 native Release build also passes without third-party dependencies or signing secrets; the checked-in native UI target uses a privacy-isolated `/tmp` Derived Data path |
+| Clean-checkout Swift 6 debug/release build | Pass | Fresh `git archive` of candidate `a56ec5c`: `make check` and universal `make release-app` pass; the Xcode 26.6 native Release build also passes without signing secrets; the checked-in native UI target uses a privacy-isolated `/tmp` Derived Data path |
 | Core/content/campaign | Pass | `make check`: waves 1–99 on Rookie, Pilot, Ace; all boss phases |
 | Persistence integration | Pass | New, pause, death, retry, checkpoint, quit/resume, malformed/read-only recovery, malformed-primary replacement without backup poisoning, completion-slot preservation, scores |
 | Resource qualification | Pass | 26 approved ImageGen groups with prompts, source assets, taxonomy, and six-category review records; 128 runtime PNGs, seven compiled 1×/2× Retina atlases, 26 audio cues, 127.8 MB |
@@ -19,8 +19,10 @@ The checksum above identifies the locally verified unsigned candidate only. Deve
 | 250-projectile simulation/presentation stress | Pass on Apple M4 development host | Clean optimized run: 0.005 ms maximum simulation tick; 0.607 ms average, 1.763 ms p99, and 2.795 ms maximum SpriteKit synchronization update across 600 measured frames; M1-class hardware result remains required |
 | Runtime footprint | Pass on Apple M4 development host | Native checkpoint fixture and unsigned Release launch measured approximately 70 MB RSS, below the 500 MB target |
 | Universal binary | Pass | 135 MB app; `lipo` reports `x86_64 arm64` |
+| Runtime dependency and search-path audit | Pass | SwiftPM reports no external dependencies; `otool` reports only Apple system libraries/frameworks, `/usr/lib/swift`, and the bundle-local loader path. Packaging removes and rejects Xcode developer-directory `LC_RPATH` entries. |
 | Unsigned DMG construction/integrity | Pass | 127 MB UDZO image; `hdiutil verify` passed |
 | Full XCTest/UI suite | Headless pass; native rerun pending unlocked GUI session | 43 SwiftPM tests pass (4 interaction journeys skipped in the headless runner by design), including relaunch window-size persistence and visible-screen fitting. The prior `856b6ff` candidate passed 5/5 native macOS UI tests with zero skips or failures; the current candidate rerun cannot activate any application while the macOS login session is locked, and the unchanged prior commit reproduces the same XCTest activation failure in that session. |
+| Memory and concurrency sanitizers | Pass | All 43 Swift tests pass independently with AddressSanitizer and ThreadSanitizer; no sanitizer findings were reported. |
 
 ## Manual matrix
 

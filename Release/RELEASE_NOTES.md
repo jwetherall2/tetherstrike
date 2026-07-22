@@ -30,9 +30,9 @@
 
 ## Qualification status
 
-Automated deterministic gameplay, campaign reachability, boss phase, persistence recovery, artwork review provenance, alpha, audio, snapshots, local stress checks, and 43 Swift tests pass. The prior candidate passed all five native macOS UI journeys; the current candidate's native rerun awaits an unlocked graphical login session. Signing, notarization, Gatekeeper verification, clean-account installation, physical gamepad validation, a manual full campaign, and M1-class performance qualification must be recorded in `Release/qualification.md` before public distribution.
+Automated deterministic gameplay, campaign reachability, boss phase, persistence recovery, artwork review provenance, alpha, audio, snapshots, local stress checks, dependency/search-path audit, sanitizer runs, and 43 Swift tests pass. The prior candidate passed all five native macOS UI journeys; the current candidate's native rerun awaits an unlocked graphical login session. Signing, notarization, Gatekeeper verification, clean-account installation, physical gamepad validation, a manual full campaign, and M1-class performance qualification must be recorded in `Release/qualification.md` before public distribution.
 
-The locally verified unsigned candidate was built from commit `0da2aeb063681a36c4de9bfa4bbba3bf51bf57a2`; its DMG SHA-256 is `df6228619a390d97e1f1b817ddf5382eab747eb68f400d0579f9bfd7a060f0f3`. This is not the final public checksum because signing and notarization change the artifact.
+The locally verified unsigned candidate was built from commit `a56ec5c027697b5a427689b655750ee15779d240`; its DMG SHA-256 is `ee85609d375b4020dcdc916ca6199b8f25ee98286e7dfa0c065af5a2167d9376`. This is not the final public checksum because signing and notarization change the artifact.
 
 ## Known limitations
 
