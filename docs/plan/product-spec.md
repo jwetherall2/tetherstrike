@@ -100,6 +100,7 @@ All difficulties use identical waves, bosses, story content, and drops.
 - All gameplay actions are remappable.
 - The game pauses and prompts when the active controller disconnects.
 - Mouse input maps directly to the pointer's clamped horizontal position in the combat arena and does not require pointer capture.
+- In menus and overlays, the left stick or D-pad moves the visible selection, A confirms, and B cancels or returns. Menu A/B edges are consumed until release so they cannot also trigger gameplay actions after a transition.
 
 ## Screens and presentation
 

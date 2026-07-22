@@ -49,6 +49,7 @@ The `TetherstrikeCoreChecks`, `TetherstrikeIntegrationChecks`, `TetherstrikeReso
 ## Runtime data flow
 
 1. Input adapters normalize current device state into one `InputFrame` per simulation tick.
+   Controller menu commands are edge-latched independently; A/B commands consumed by a menu remain suppressed from gameplay until the physical button is released.
 2. The core advances at a fixed 60 Hz using an accumulator independent of display refresh rate.
 3. The core emits a `GameSnapshot` and typed one-shot events such as hit, pickup, explosion, checkpoint, and wave completion.
 4. Presentation interpolates render positions and consumes events once.
