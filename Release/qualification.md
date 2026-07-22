@@ -2,8 +2,8 @@
 
 Version: 1.0.0 (build 1)
 
-Unsigned release-candidate code commit: `f2e16f99d073ede0181f046be42d03ad449c8e16`
-Unsigned DMG SHA-256: `7c1778fedade5f49c895a1f38c1d4b4ed4e24c3ec61e756b639d98dfe39a3e2b`
+Unsigned release-candidate code commit: `23ee504c4fc61146aac488b9fb1b1a5007f83071`
+Unsigned DMG SHA-256: `bab2386ccb19642cc98852fad96ce96cc764cc7fd825bcd2524e249689173b6e`
 
 The checksum above identifies the locally verified unsigned candidate only. Developer ID signing and notarization alter the artifact; record the final public checksum after those steps.
 
