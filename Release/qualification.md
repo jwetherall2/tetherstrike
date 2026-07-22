@@ -32,7 +32,7 @@ The checksum above identifies the locally verified unsigned candidate only. Deve
 | Accessibility visual variants | Pass on development host | High-contrast/reduced-flash 960×600 gameplay raster inspected; native UI journey toggles both Settings controls and retains screenshot evidence |
 | Retina atlases, ending card, and full Settings surface | Pass on development host | Native screenshots confirm atlas-backed gameplay, unlocked Pilot ending card, movement bindings on keyboard/gamepad, and explicit fullscreen selection |
 | Full campaign without test hooks | Pending | Human qualification required |
-| Keyboard and mouse campaign controls | Partial pass | Isolated live run confirmed keyboard movement and pause/resume; native UI journey verifies held mouse movement/fire and right-click tether; missile/bomb and full-campaign play remain human checks |
+| Keyboard and mouse campaign controls | Partial pass | Isolated live run confirmed keyboard movement and pause/resume; native UI journey verifies held mouse movement/fire, right-click tether, keyboard missile/bomb consumption, and screenshot evidence; full-campaign play remains the human check |
 | Extended-profile controller + disconnect/reconnect | Blocked | No controller detected on the development host; physical Extended-profile controller required |
 | Focus loss, sleep/wake, audio-device change | Partial pass | Native focus-loss pause and resume observed; sleep/wake and live audio-device switching still require manual hardware/OS exercise |
 | M1-class 250-projectile stress | Blocked | M1-class or slower supported Mac required |

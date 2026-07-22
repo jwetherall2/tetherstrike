@@ -37,6 +37,12 @@ final class UITestContract: XCTestCase {
         arenaInput.rightClick()
         XCTAssertTrue(tetherPrompt.waitForNonExistence(timeout: 10))
         attach(app, name: "hud-mouse-tether")
+        XCTAssertTrue(hudText(in: app, containing: "MISSILES  3").waitForExistence(timeout: 10))
+        app.typeKey("x", modifierFlags: [])
+        XCTAssertTrue(hudText(in: app, containing: "MISSILES  2").waitForExistence(timeout: 10))
+        app.typeKey("c", modifierFlags: [])
+        XCTAssertTrue(hudText(in: app, containing: "BOMBS  1").waitForExistence(timeout: 10))
+        attach(app, name: "hud-keyboard-ordnance")
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(app.staticTexts["PAUSED"].waitForExistence(timeout: 10))
         attach(app, name: "pause-overlay")
@@ -109,5 +115,10 @@ final class UITestContract: XCTestCase {
         attachment.name = name
         attachment.lifetime = .keepAlways
         add(attachment)
+    }
+
+    @MainActor
+    private func hudText(in app: XCUIApplication, containing text: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
     }
 }
