@@ -63,7 +63,7 @@ This is the requirement-by-requirement trace for the approved product specificat
 | Top ten separated by difficulty | Pass | `SaveData.record` sorts/truncates independently; UI picker and completion card are present. |
 | High contrast, reduced flashing, shake 0–100% | Pass | Presentation settings clamp malformed values; snapshots and effects paths cover variants. Essential projectile ownership also uses distinct textures/shapes. |
 | Independent master/music/effects volume | Pass | Separate mixer buses, immediate settings callback, persistence, and exact mixer-level tests. |
-| Windowed/fullscreen and remembered size | Pass in automation | Persisted fullscreen/size, visible-screen fitting, 960×600 minimum, aspect-fit behavior, and fullscreen UI fixture. Current native rerun requires an unlocked automation session. |
+| Windowed/fullscreen and remembered size | Pass in automation | Persisted fullscreen/size, visible-screen fitting, 960×600 minimum, aspect-fit behavior, and the fullscreen UI fixture pass; all five native UI journeys completed on the development host. |
 | Essential state conveyed beyond color | Pass | Text HUD, numeric meters/inventory, distinct projectile/pickup artwork, silhouettes, and overlay copy; minimum-size containment and accessibility snapshots pass. |
 | Non-goals remain excluded | Pass | No multiplayer, online services, Game Center, cloud, telemetry, IAP, DLC, editor, App Store path, voice-over, branching narrative, alternate ship, roguelite, or procedural campaign feature is present. |
 
@@ -121,6 +121,6 @@ This is the requirement-by-requirement trace for the approved product specificat
 | Gate 1 — vertical slice | Pass in automation | Waves 1–5, combat, inputs, checkpoint/relaunch, HUD, tutorial, and stress route pass. Physical gamepad play is included in the external controller matrix. |
 | Gate 2 — complete systems | Pass | 99-wave validation, deterministic reachability, all boss phases, save migration/recovery, scores, remapping, disconnect, and ending. |
 | Gate 3 — content and polish | Pass locally | Production art/audio/UI/accessibility and all-difficulty campaign reachability pass; manual campaign remains Gate 4 evidence. |
-| Gate 4 — automated/local artifact | Pass after candidate qualification | Normal/sanitizer suites, `make check`, Xcode build/analyze/UI build-for-testing, clean archive, release DMG, and mounted verification must be rerun and recorded for each new candidate. |
+| Gate 4 — automated/local artifact | Pass | Normal/sanitizer suites, `make check`, Xcode build/analyze, all five native UI journeys, clean archive, release DMG, and mounted verification were rerun and recorded for candidate `8fa3db2`. |
 | Gate 4 — manual/external | External | Manual no-hook campaign; physical Extended-profile controller; physical lifecycle/audio exercises; M1-class performance; signed/notarized/quarantined installation; trademark clearance. |
 | Public definition of done | Not yet met | Do not publish while any external row above remains pending or blocked. |

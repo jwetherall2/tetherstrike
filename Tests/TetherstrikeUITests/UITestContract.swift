@@ -22,6 +22,7 @@ final class UITestContract: XCTestCase {
         let scores = app.buttons["title-menu-scores"]
         XCTAssertTrue(newCampaign.waitForExistence(timeout: 10))
         XCTAssertTrue(scores.waitForExistence(timeout: 10))
+        newCampaign.hover()
         XCTAssertTrue(waitForSelection(newCampaign))
         attach(app, name: "title-1440x900")
         scores.hover()
@@ -77,6 +78,7 @@ final class UITestContract: XCTestCase {
         highContrast.click()
         app.checkBoxes["Reduced flashing"].click()
         attach(app, name: "settings-accessibility")
+        terminateAndWait(app)
     }
 
     @MainActor
@@ -98,7 +100,7 @@ final class UITestContract: XCTestCase {
             XCTAssertTrue(app.staticTexts["SECTOR BRIEFING"].waitForExistence(timeout: 20))
             XCTAssertTrue(app.staticTexts[title].exists)
             attach(app, name: "fixture-\(fixture)")
-            app.terminate()
+            terminateAndWait(app)
         }
         for fixture in ["checkpoint", "pause", "controller-disconnected", "ending", "scores-unlocked"] {
             let app = try application(saveName: fixture)
@@ -119,7 +121,7 @@ final class UITestContract: XCTestCase {
                 XCTAssertFalse(app.staticTexts["PAUSED"].exists)
             }
             attach(app, name: "fixture-\(fixture)")
-            app.terminate()
+            terminateAndWait(app)
         }
     }
 
@@ -143,7 +145,7 @@ final class UITestContract: XCTestCase {
         attach(app, name: "fullscreen-retina")
         fullscreen.click()
         XCTAssertTrue(waitForWindowedFrame(window, near: windowedFrame))
-        app.terminate()
+        terminateAndWait(app)
     }
 
     @MainActor
