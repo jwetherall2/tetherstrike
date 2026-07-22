@@ -49,10 +49,8 @@ final class UITestContract: XCTestCase {
         XCTAssertTrue(tetherPrompt.waitForNonExistence(timeout: 10))
         attach(app, name: "hud-mouse-tether")
         XCTAssertTrue(hudText(in: app, containing: "MISSILES  3").waitForExistence(timeout: 10))
-        app.typeKey("x", modifierFlags: [])
-        XCTAssertTrue(hudText(in: app, containing: "MISSILES  2").waitForExistence(timeout: 10))
-        app.typeKey("c", modifierFlags: [])
-        XCTAssertTrue(hudText(in: app, containing: "BOMBS  1").waitForExistence(timeout: 10))
+        XCTAssertTrue(typeGameplayKey("x", expecting: hudText(in: app, containing: "MISSILES  2"), in: app))
+        XCTAssertTrue(typeGameplayKey("c", expecting: hudText(in: app, containing: "BOMBS  1"), in: app))
         attach(app, name: "hud-keyboard-ordnance")
 
         XCUIApplication(bundleIdentifier: "com.apple.finder").activate()
@@ -325,6 +323,25 @@ final class UITestContract: XCTestCase {
     private func terminateAndWait(_ app: XCUIApplication) {
         app.terminate()
         _ = app.wait(for: .notRunning, timeout: 10)
+    }
+
+    @MainActor
+    private func typeGameplayKey(_ key: String, expecting expected: XCUIElement, in app: XCUIApplication) -> Bool {
+        app.activate()
+        resumeAfterExternalFocusLossIfNeeded(in: app)
+        app.typeKey(key, modifierFlags: [])
+        if expected.waitForExistence(timeout: 3) { return true }
+        guard app.staticTexts["PAUSED"].exists else { return false }
+        resumeAfterExternalFocusLossIfNeeded(in: app)
+        app.typeKey(key, modifierFlags: [])
+        return expected.waitForExistence(timeout: 10)
+    }
+
+    @MainActor
+    private func resumeAfterExternalFocusLossIfNeeded(in app: XCUIApplication) {
+        guard app.staticTexts["PAUSED"].exists else { return }
+        let resume = app.buttons["Resume"]
+        if resume.waitForExistence(timeout: 2) { resume.click() }
     }
 
     private func requireNativeUITestTarget() throws {

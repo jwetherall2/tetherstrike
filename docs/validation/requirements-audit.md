@@ -75,7 +75,7 @@ This is the requirement-by-requirement trace for the approved product specificat
 | Fixed 60 Hz deterministic simulation and seeded RNG | Pass | Integer ticks, bounded real-time accumulator, finite input/time sanitization, seeded drop/campaign checks, and display-rate equality test. |
 | Snapshot/event data flow; presentation never mutates rules | Pass | Immutable snapshots and one-shot events drive SpriteKit; Core owns all collisions and progression. |
 | Menu command edge latching isolated from gameplay | Pass | Independent menu state and per-source until-release suppression. |
-| Core data contracts and `Sendable` boundaries | Pass | Difficulty/actions/input/content/snapshot/checkpoint/save contracts are typed and Swift 6 strict-concurrency/sanitizer builds pass. |
+| Core data contracts and `Sendable` boundaries | Pass | Difficulty/actions/input/content/snapshot/checkpoint/save contracts are typed and Swift 6 strict-concurrency/sanitizer builds pass. AVAudioEngine and controller framework notifications explicitly enter `MainActor` from their delivery queues before accessing isolated state. |
 | Version-controlled JSON and recoverable load failure | Pass | Three bundled documents; load/validation errors become a dismissible app content notice. |
 | Unique IDs, complete references, safe bounds, finite schedules, boss/checkpoint rules | Pass | Validator now reports duplicate enemy/boss identifiers instead of allowing `Dictionary` construction to trap, rejects non-finite numeric bounds, overflow-checks schedule/drop arithmetic, and retains all prior campaign-reference checks. |
 | Stable collision order and simple circle/AABB primitives | Pass | Monotonic entity IDs preserve array order; collision tests cover stable first-hit behavior and exact AABB edges. |
@@ -96,7 +96,7 @@ This is the requirement-by-requirement trace for the approved product specificat
 | Last-used input profile persists and restores | Pass | Save writes actual active profile; launch restores keyboard/mouse or an available controller profile, with corruption rejected. |
 | No mid-block simulation persistence | Pass | Quit policy writes only the simulation checkpoint. |
 | Music/effects preload/stream and bounded effects voices | Pass | 16-player effects pool, preloaded short buffers, scheduled looping music files, and 26-cue resource validation. |
-| Focus/user pause and audio-device recovery | Pass in automation / partial physical | Focus loss now pauses music on every screen; non-gameplay music resumes on activation, while interrupted gameplay stays paused until explicit resume. Engine recovery preserves intent and avoids duplicate/delayed starts. Live device switching remains manual. |
+| Focus/user pause and audio-device recovery | Pass in automation / partial physical | Focus loss pauses music on every screen; non-gameplay music resumes on activation, while interrupted gameplay stays paused until explicit resume. Engine recovery preserves intent and avoids duplicate/delayed starts. A packaged hardware-output run exposed and then verified the fix for an off-main AVAudioEngine configuration callback; detached-executor regressions cover audio and controller notifications. Live device switching remains manual. |
 | Sleep/wake safety | Pass in automation / partial physical | Sleep pauses, suppresses held inputs until release, resets the scene clock, recovers output, and never auto-resumes gameplay. Physical sleep remains manual. |
 
 ## Performance and packaging
@@ -121,6 +121,6 @@ This is the requirement-by-requirement trace for the approved product specificat
 | Gate 1 — vertical slice | Pass in automation | Waves 1–5, combat, inputs, checkpoint/relaunch, HUD, tutorial, and stress route pass. Physical gamepad play is included in the external controller matrix. |
 | Gate 2 — complete systems | Pass | 99-wave validation, deterministic reachability, all boss phases, save migration/recovery, scores, remapping, disconnect, and ending. |
 | Gate 3 — content and polish | Pass locally | Production art/audio/UI/accessibility and all-difficulty campaign reachability pass; manual campaign remains Gate 4 evidence. |
-| Gate 4 — automated/local artifact | Pass | Normal/sanitizer suites, `make check`, Xcode build/analyze, all five native UI journeys, clean archive, release DMG, and mounted verification were rerun and recorded for candidate `8fa3db2`. |
+| Gate 4 — automated/local artifact | Pass | Normal/sanitizer suites, `make check`, Xcode build/analyze, all five native UI journeys, clean archive, release DMG, and mounted verification were rerun and recorded for candidate `aa95c32`. |
 | Gate 4 — manual/external | External | Manual no-hook campaign; physical Extended-profile controller; physical lifecycle/audio exercises; M1-class performance; signed/notarized/quarantined installation; trademark clearance. |
 | Public definition of done | Not yet met | Do not publish while any external row above remains pending or blocked. |
