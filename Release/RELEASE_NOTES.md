@@ -9,7 +9,7 @@
 - Eight standard enemy families, three rotating mini-boss families, and two major multi-phase bosses at waves 49 and 99.
 - Keyboard, mouse, and Extended-profile gamepad input with primary/alternate remapping, paired A/D and arrow-key movement aliases, remappable analog-stick/D-pad directions, directly captured Menu/Pause presses, and disconnect pause handling.
 - Immediate clamped pointer tracking, clean keyboard/controller-to-mouse handoff without stale-position snap-back, and simulation-tick-latched keyboard, mouse, and gamepad taps for responsive controls.
-- Gameplay canvas focus changes occur only on activation or click; the stored simulation mutates without per-frame entity-array copies, audio levels update only when settings change, and frame snapshots bypass whole-view SwiftUI publication. Pause, checkpoint, disconnect, and game-over overlays also block background gameplay input.
+- The gameplay window explicitly accepts continuous mouse-move events. Canvas focus changes occur only on activation or click; the stored simulation mutates without per-frame entity-array copies, audio levels update only when settings change, and frame snapshots bypass whole-view SwiftUI publication. Pause, checkpoint, disconnect, and game-over overlays also block background gameplay input.
 - Immediate player presentation with fixed-step interpolation for enemies, projectiles, pickups, and the tether claw.
 - Shape-accurate circular and axis-aligned collision bounds, strict enemy presentation validation, and combos that carry across wave transitions until damage.
 - Checkpoint summaries freeze combat until dismissed, controller disconnect prompts remain visible, and completed campaign slots cannot be reopened accidentally.
@@ -33,9 +33,9 @@
 
 ## Qualification status
 
-Automated deterministic gameplay, campaign reachability, boss phase, persistence recovery, artwork review provenance, alpha, audio, snapshots, local stress checks, dependency/search-path audit, sanitizer runs, and 54 Swift tests pass. The suite includes an app-level regression that moves the player to a mouse target in one fixed simulation step. The prior candidate passed all five native macOS UI journeys; the current candidate's native rerun awaits an unlocked graphical login session. Signing, notarization, Gatekeeper verification, clean-account installation, physical gamepad validation, a manual full campaign, and M1-class performance qualification must be recorded in `Release/qualification.md` before public distribution.
+Automated deterministic gameplay, campaign reachability, boss phase, persistence recovery, artwork review provenance, alpha, audio, snapshots, local stress checks, dependency/search-path audit, sanitizer runs, and 55 Swift tests pass. The suite verifies continuous AppKit mouse movement and moves the player to a mouse target through the real app model in one fixed simulation step. The prior candidate passed all five native macOS UI journeys; the current candidate's native rerun awaits an unlocked graphical login session. Signing, notarization, Gatekeeper verification, clean-account installation, physical gamepad validation, a manual full campaign, and M1-class performance qualification must be recorded in `Release/qualification.md` before public distribution.
 
-The locally verified unsigned candidate was built from commit `26b50fbd7f5faf29514e6472459faa457648f06f`; its DMG SHA-256 is `912387bcb2a64ee3080999a0b36982b7f6e0cb170b3d1711c23276135077e1d6`. This is not the final public checksum because signing and notarization change the artifact.
+The locally verified unsigned candidate was built from commit `2205e9a70c0ca2ba97911803c88423b7863b7fb0`; its DMG SHA-256 is `e892a154b4d7d6372ad1e86c53f017336abd3afc088bdedcdcc5f3cf76b93360`. This is not the final public checksum because signing and notarization change the artifact.
 
 ## Known limitations
 
