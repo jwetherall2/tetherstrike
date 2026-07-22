@@ -18,7 +18,7 @@ The checksum above identifies the locally verified unsigned candidate only. Deve
 | Snapshot qualification | Pass | Five SpriteKit HUD/boss/accessibility/stress rasters plus native title, all six briefings, pause, checkpoint, ending, settings, and 3840×1620 fullscreen attachments generated and visually inspected |
 | 250-projectile simulation stress | Pass on Apple M4 development host | Optimized 600-tick run; M1-class hardware result remains required |
 | Runtime footprint | Pass on Apple M4 development host | Native checkpoint fixture and unsigned Release launch measured approximately 70 MB RSS, below the 500 MB target |
-| Universal binary | Pass | 134 MB app; `lipo` reports `x86_64 arm64` |
+| Universal binary | Pass | 135 MB app; `lipo` reports `x86_64 arm64` |
 | Unsigned DMG construction/integrity | Pass | 127 MB UDZO image; `hdiutil verify` passed |
 | Full XCTest/UI suite | Pass | `make xcode-test`: 27 SwiftPM tests (3 interaction journeys skipped in the headless runner by design), then 4/4 native macOS UI tests with zero skips or failures |
 
