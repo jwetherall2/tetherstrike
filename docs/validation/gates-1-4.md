@@ -2,7 +2,7 @@
 
 Date: 2026-07-22
 
-Qualified code candidate: `6ba756815d3dcfecb676176a59cec3bb1b2bd054`
+Qualified code candidate: `06744d3c61da495a8112ef37b56637fd83d68158`
 
 Host: Mac16,10 (Apple M4), macOS 26.5.2
 
@@ -33,20 +33,20 @@ Toolchain: Xcode 26.6 (build 17F113), Swift 6.3.3
 | --- | --- | --- |
 | Original production artwork | Pass | The asset audit validates 26 approved ImageGen groups, 26 preserved source assets, preserved prompts for every group, six-category review records, 128 runtime PNGs, and seven compiled 1×/2× Retina atlases. No Galactix artwork is present. |
 | Final presentation | Pass | Opening/title presentation, six briefings, checkpoint/ending flows, production HUD/UI, app icon, credits, legal notices, 26 original audio cues, and content-driven enemy/boss rendering metadata are integrated. |
-| Accessibility and display behavior | Pass in automation | High-contrast projectiles, reduced flashing, screen-shake control, audio mixing, keyboard remapping, readable 960×600 layouts, separately bounded ordnance rows, native 16:10 canvas fitting in tall windows, window-size persistence, fullscreen transitions, and accessibility snapshot variants pass automated checks. |
+| Accessibility and display behavior | Pass in automation | High-contrast projectiles, reduced flashing, finite screen-shake recovery, independent audio mixing/recovery intent, full settings and keyboard/gamepad remapping persistence, malformed-preference recovery, settings preservation through save recovery, sleep/wake pause safety, readable 960×600 layouts, separately bounded ordnance rows, native 16:10 canvas fitting in tall windows, window-size persistence, fullscreen transitions, and accessibility snapshot variants pass automated checks. |
 | No production placeholders or broken assets | Pass | Resource, naming, reference, alpha, audio, artwork-provenance, and snapshot validators pass in `make check`; runtime content totals 127.8 MB. Release verification additionally byte-compares all packaged art, audio, icon, atlas, and campaign-data resources with the qualified source trees. |
 
 ## Gate 4 — Release qualification
 
 | Requirement | Result | Evidence |
 | --- | --- | --- |
-| Unit, content, integration, and snapshot validation | Pass | `swift test` passes 63 tests with zero failures; `make check` passes continuous and independent-wave campaigns, boss, persistence, art, audio, alpha, snapshot, dependency, and presentation checks. |
-| Memory and concurrency sanitizers | Pass | All 63 tests pass independently under AddressSanitizer and ThreadSanitizer. AddressSanitizer also clears both campaign modes on all three difficulties and the persistence integration journey. |
+| Unit, content, integration, and snapshot validation | Pass | `swift test` passes 68 tests with zero failures; `make check` passes continuous and independent-wave campaigns, boss, persistence, art, audio, alpha, snapshot, dependency, and presentation checks. |
+| Memory and concurrency sanitizers | Pass | All 68 tests pass independently under AddressSanitizer and ThreadSanitizer. AddressSanitizer also clears both campaign modes on all three difficulties and the persistence integration journey. |
 | Xcode native build | Pass | Release build and static analysis pass without signing secrets. The native UI test bundle compiles for testing. |
-| Clean-source reproducibility | Pass | A fresh `git archive` of candidate `6ba7568` passes `make check`, `make release-dmg`, and the exact-content mounted-artifact verifier. |
+| Clean-source reproducibility | Pass | A fresh `git archive` of candidate `06744d3` passes 68 Swift tests, `make check`, `make release-dmg`, and the exact-content mounted-artifact verifier. |
 | Universal hardened release artifact | Pass locally | The 135 MB macOS 14+ app contains `arm64` and `x86_64`, uses only approved system dependencies/search paths, has sealed resources, an empty entitlement dictionary, only the `Tetherstrike` runtime executable, and an ad-hoc signature with `flags=0x10002(adhoc,runtime)`; both slices remain running after startup. |
-| DMG construction and integrity | Pass locally | `make release-verify` validates the ad-hoc app and DMG signatures, hardened runtime, exact identity/version metadata, architecture, exact source-to-bundle resources, dependency/search paths, empty entitlements, size, image integrity, read-only mounted layout, byte-identical mounted app, exact Applications link/install guide/background, and a closed four-item root payload. Re-signed missing-resource/unexpected-entitlement fixtures and an extra-payload DMG fixture are rejected. The local DMG SHA-256 is `cbf99392a0969e85f4e1854c128053025514310369a6f0ecae312343c3afc9b9`. |
-| Stress performance | Pass on development host | The clean-archive 250-projectile optimized fixture recorded a 0.007 ms maximum simulation tick and a 3.147 ms maximum SpriteKit synchronization update across 600 measured frames on Apple M4. |
+| DMG construction and integrity | Pass locally | `make release-verify` validates the ad-hoc app and DMG signatures, hardened runtime, exact identity/version metadata, architecture, exact source-to-bundle resources, dependency/search paths, empty entitlements, size, image integrity, read-only mounted layout, byte-identical mounted app, exact Applications link/install guide/background, and a closed four-item root payload. Re-signed missing-resource/unexpected-entitlement fixtures and an extra-payload DMG fixture are rejected. The local DMG SHA-256 is `0ea503ea979fde7f811f50e1d711693135df9bc205e5c1ceaf21f0851143af56`. |
+| Stress performance | Pass on development host | The clean-archive 250-projectile optimized fixture recorded a 0.033 ms maximum simulation tick and a 0.766 ms maximum SpriteKit synchronization update across 600 measured frames on Apple M4. |
 
 ## Public release inputs
 
