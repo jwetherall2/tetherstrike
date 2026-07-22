@@ -1,4 +1,4 @@
-.PHONY: build check quick-check integration-check resource-check snapshot-check xcode-test ui-test run regenerate-content release-app
+.PHONY: build check quick-check integration-check resource-check snapshot-check xcode-test ui-test run regenerate-content release-app release-dmg notarize-release
 
 build:
 	swift build
@@ -37,3 +37,9 @@ regenerate-content:
 
 release-app:
 	Scripts/build-app-bundle.sh
+
+release-dmg: release-app
+	Scripts/build-dmg.sh
+
+notarize-release: release-dmg
+	Scripts/notarize-release.sh
