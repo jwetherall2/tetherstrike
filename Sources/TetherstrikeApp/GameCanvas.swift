@@ -42,12 +42,14 @@ final class FocusableSKView: SKView {
 
     override func keyDown(with event: NSEvent) { inputCoordinator?.keyDown(event.keyCode) }
     override func keyUp(with event: NSEvent) { inputCoordinator?.keyUp(event.keyCode) }
-    override func mouseDown(with event: NSEvent) { inputCoordinator?.mouseDown(0) }
+    override func mouseDown(with event: NSEvent) { updatePointer(event); inputCoordinator?.mouseDown(0) }
     override func mouseUp(with event: NSEvent) { inputCoordinator?.mouseUp(0) }
-    override func rightMouseDown(with event: NSEvent) { inputCoordinator?.mouseDown(1) }
+    override func rightMouseDown(with event: NSEvent) { updatePointer(event); inputCoordinator?.mouseDown(1) }
     override func rightMouseUp(with event: NSEvent) { inputCoordinator?.mouseUp(1) }
     override func mouseMoved(with event: NSEvent) { updatePointer(event) }
     override func mouseDragged(with event: NSEvent) { updatePointer(event) }
+    override func rightMouseDragged(with event: NSEvent) { updatePointer(event) }
+    override func otherMouseDragged(with event: NSEvent) { updatePointer(event) }
 
     private func updatePointer(_ event: NSEvent) {
         guard let scene else { return }

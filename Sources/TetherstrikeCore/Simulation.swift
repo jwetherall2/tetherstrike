@@ -175,7 +175,7 @@ public struct GameSimulation: Sendable {
         tick += 1
         waveTick += 1
 
-        movePlayer(axis: input.moveAxis)
+        movePlayer(axis: input.moveAxis, pointerTargetX: input.pointerTargetX)
         updateShield()
         updateClaw(input: input)
         updateWeapons(input: input)
@@ -256,9 +256,15 @@ public struct GameSimulation: Sendable {
         lastPauseInput = input.pause
     }
 
-    private mutating func movePlayer(axis: Double) {
-        let speed = 500.0
-        player.position.x = min(max(player.position.x + axis * speed * Self.fixedTimeStep, Arena.minX + 28), Arena.maxX - 28)
+    private mutating func movePlayer(axis: Double, pointerTargetX: Double?) {
+        let minimumX = Arena.minX + 28
+        let maximumX = Arena.maxX - 28
+        if let pointerTargetX {
+            player.position.x = min(max(pointerTargetX, minimumX), maximumX)
+        } else {
+            let speed = 500.0
+            player.position.x = min(max(player.position.x + axis * speed * Self.fixedTimeStep, minimumX), maximumX)
+        }
     }
 
     private mutating func updateShield() {

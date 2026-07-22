@@ -6,7 +6,9 @@ import TetherstrikeCore
 final class InputCoordinator: NSObject, ObservableObject {
     private(set) var pressedKeyCodes: Set<UInt16> = []
     private(set) var pressedMouseButtons: Set<Int> = []
-    private(set) var pointerAxis: Double?
+    private(set) var pointerNormalizedX: Double?
+    private var pendingKeyPresses: Set<UInt16> = []
+    private var pendingMousePresses: Set<Int> = []
     @Published private(set) var controllerConnected = false
     private(set) var controllerWasActive = false
     var onActiveControllerDisconnect: (() -> Void)?
@@ -25,17 +27,23 @@ final class InputCoordinator: NSObject, ObservableObject {
 
     deinit { NotificationCenter.default.removeObserver(self) }
 
-    func keyDown(_ code: UInt16) { pressedKeyCodes.insert(code) }
+    func keyDown(_ code: UInt16) { pressedKeyCodes.insert(code); pendingKeyPresses.insert(code) }
     func keyUp(_ code: UInt16) { pressedKeyCodes.remove(code) }
-    func mouseDown(_ button: Int) { pressedMouseButtons.insert(button) }
+    func mouseDown(_ button: Int) { pressedMouseButtons.insert(button); pendingMousePresses.insert(button) }
     func mouseUp(_ button: Int) { pressedMouseButtons.remove(button) }
-    func mouseMoved(normalizedX: Double) { pointerAxis = min(max(normalizedX * 2 - 1, -1), 1) }
-    func clearTransientState() { pressedKeyCodes.removeAll(); pressedMouseButtons.removeAll(); pointerAxis = nil }
+    func mouseMoved(normalizedX: Double) { pointerNormalizedX = min(max(normalizedX, 0), 1) }
+    func clearTransientState() {
+        pressedKeyCodes.removeAll(); pressedMouseButtons.removeAll()
+        pendingKeyPresses.removeAll(); pendingMousePresses.removeAll()
+        pointerNormalizedX = nil
+    }
 
     func frame(bindings: InputBindings) -> InputFrame {
+        let activeKeyCodes = pressedKeyCodes.union(pendingKeyPresses)
+        let activeMouseButtons = pressedMouseButtons.union(pendingMousePresses)
         func keyboard(_ action: GameAction) -> Bool {
             guard let key = bindings.keyboard[action] else { return false }
-            return !key.keyCodes.isDisjoint(with: pressedKeyCodes)
+            return !key.keyCodes.isDisjoint(with: activeKeyCodes)
         }
         func button(_ action: GameAction) -> Bool {
             guard let button = bindings.gamepad[action] else { return false }
@@ -44,19 +52,31 @@ final class InputCoordinator: NSObject, ObservableObject {
         let keyboardAxis = (keyboard(.moveRight) ? 1.0 : 0) - (keyboard(.moveLeft) ? 1.0 : 0)
         let controllerDigitalAxis = (button(.moveRight) ? 1.0 : 0) - (button(.moveLeft) ? 1.0 : 0)
         let selectedAxis: Double
-        if abs(controllerAxis) > 0.12 { selectedAxis = controllerAxis; controllerWasActive = true }
-        else if controllerDigitalAxis != 0 { selectedAxis = controllerDigitalAxis; controllerWasActive = true }
-        else if keyboardAxis != 0 { selectedAxis = keyboardAxis }
-        else if let pointerAxis { selectedAxis = pointerAxis }
-        else { selectedAxis = 0 }
-        return InputFrame(
+        let pointerTargetX: Double?
+        if abs(controllerAxis) > 0.12 {
+            selectedAxis = controllerAxis; pointerTargetX = nil; controllerWasActive = true
+        } else if controllerDigitalAxis != 0 {
+            selectedAxis = controllerDigitalAxis; pointerTargetX = nil; controllerWasActive = true
+        } else if keyboardAxis != 0 {
+            selectedAxis = keyboardAxis; pointerTargetX = nil
+        } else if let pointerNormalizedX {
+            selectedAxis = 0
+            pointerTargetX = Arena.minX + pointerNormalizedX * (Arena.maxX - Arena.minX)
+        } else {
+            selectedAxis = 0; pointerTargetX = nil
+        }
+        let frame = InputFrame(
             moveAxis: selectedAxis,
-            isFiring: keyboard(.fire) || button(.fire) || pressedMouseButtons.contains(0),
-            deployClaw: keyboard(.claw) || button(.claw) || pressedMouseButtons.contains(1),
+            pointerTargetX: pointerTargetX,
+            isFiring: keyboard(.fire) || button(.fire) || activeMouseButtons.contains(0),
+            deployClaw: keyboard(.claw) || button(.claw) || activeMouseButtons.contains(1),
             launchMissile: keyboard(.missile) || button(.missile),
             detonateBomb: keyboard(.bomb) || button(.bomb),
             pause: keyboard(.pause) || button(.pause)
         )
+        pendingKeyPresses.removeAll(keepingCapacity: true)
+        pendingMousePresses.removeAll(keepingCapacity: true)
+        return frame
     }
 
     @objc private func controllerConnectedNotification(_ note: Notification) {

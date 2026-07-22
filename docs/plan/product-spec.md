@@ -99,7 +99,7 @@ All difficulties use identical waves, bosses, story content, and drops.
 
 - All gameplay actions are remappable.
 - The game pauses and prompts when the active controller disconnects.
-- Mouse input is constrained to the combat arena and does not require pointer capture.
+- Mouse input maps directly to the pointer's clamped horizontal position in the combat arena and does not require pointer capture.
 
 ## Screens and presentation
 

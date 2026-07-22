@@ -26,6 +26,7 @@ public enum GameAction: String, Codable, CaseIterable, Sendable {
 
 public struct InputFrame: Codable, Equatable, Sendable {
     public var moveAxis: Double
+    public var pointerTargetX: Double?
     public var isFiring: Bool
     public var deployClaw: Bool
     public var launchMissile: Bool
@@ -34,6 +35,7 @@ public struct InputFrame: Codable, Equatable, Sendable {
 
     public init(
         moveAxis: Double = 0,
+        pointerTargetX: Double? = nil,
         isFiring: Bool = false,
         deployClaw: Bool = false,
         launchMissile: Bool = false,
@@ -41,6 +43,7 @@ public struct InputFrame: Codable, Equatable, Sendable {
         pause: Bool = false
     ) {
         self.moveAxis = min(max(moveAxis, -1), 1)
+        self.pointerTargetX = pointerTargetX
         self.isFiring = isFiring
         self.deployClaw = deployClaw
         self.launchMissile = launchMissile

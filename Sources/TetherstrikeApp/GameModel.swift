@@ -207,7 +207,7 @@ final class GameModel: ObservableObject, GameSceneDriver {
         guard currentSnapshot?.hud.wave == 1, tutorialStep < 3 else { return }
         let completed: Bool
         switch tutorialStep {
-        case 0: completed = abs(input.moveAxis) > 0.2
+        case 0: completed = abs(input.moveAxis) > 0.2 || input.pointerTargetX != nil
         case 1: completed = input.isFiring
         default: completed = input.deployClaw
         }
@@ -261,7 +261,7 @@ final class GameModel: ObservableObject, GameSceneDriver {
     }
 
     private func persistSave() {
-        saveData.lastUsedInputProfile = input.controllerWasActive ? "extendedGamepad" : (input.pointerAxis == nil ? "keyboard" : "mouseKeyboard")
+        saveData.lastUsedInputProfile = input.controllerWasActive ? "extendedGamepad" : (input.pointerNormalizedX == nil ? "keyboard" : "mouseKeyboard")
         do { try store.save(saveData) }
         catch { saveNotice = "Progress could not be saved: \(error.localizedDescription)" }
     }

@@ -63,6 +63,20 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(game.player.position.x, Arena.maxX - 28, accuracy: 0.001)
     }
 
+    func testPointerMovementTracksImmediatelyAndClampsToArena() throws {
+        var game = try GameSimulation(catalog: catalog(), seed: 81)
+        let targetX = Arena.maxX - 160
+
+        game.advance(input: .init(pointerTargetX: targetX))
+        XCTAssertEqual(game.player.position.x, targetX, accuracy: 0.001)
+
+        game.advance(input: .init(pointerTargetX: Arena.minX - 100))
+        XCTAssertEqual(game.player.position.x, Arena.minX + 28, accuracy: 0.001)
+
+        game.advance(input: .init(pointerTargetX: Arena.maxX + 100))
+        XCTAssertEqual(game.player.position.x, Arena.maxX - 28, accuracy: 0.001)
+    }
+
     func testDamageDegradesWeaponAndShieldRechargesAfterDelay() throws {
         let start = Checkpoint(campaignSeed: 9, inventory: .init(), weaponTier: .quad)
         var game = try GameSimulation(catalog: catalog(), checkpoint: start)
