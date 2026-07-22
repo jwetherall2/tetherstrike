@@ -161,7 +161,7 @@ private final class SnapshotRenderer {
                 let node = acquire(from: &enemyPool)
                 let miniBoss = ["bastionPod", "helixWarden", "crownEngine"].contains(enemy.definitionID)
                 node.size = enemy.bossID == nil ? (miniBoss ? .init(width: 108, height: 108) : .init(width: 62, height: 62)) : .init(width: 190, height: 160)
-                node.texture = texture(named: enemy.definitionID)
+                node.texture = texture(named: enemy.presentationID)
                 node.zPosition = 14
                 world.addChild(node)
                 enemyNodes[enemy.id] = node
@@ -169,15 +169,15 @@ private final class SnapshotRenderer {
             }()
             node.position = point(interpolated(previous: previousPositions[enemy.id], current: enemy.position, alpha: interpolationAlpha))
             let fraction = max(0, enemy.health / enemy.maxHealth)
-            if let bossID = enemy.bossID {
-                let phaseName = enemy.bossPhase == 0 ? bossID : "\(bossID)-phase-\(enemy.bossPhase + 1)"
-                node.texture = texture(named: fraction < 0.18 ? "\(bossID)-damaged" : phaseName) ?? node.texture
-            } else if fraction < 0.35, let damaged = texture(named: "\(enemy.definitionID)-damaged") {
+            if enemy.bossID != nil {
+                let phaseName = enemy.bossPhase == 0 ? enemy.presentationID : "\(enemy.presentationID)-phase-\(enemy.bossPhase + 1)"
+                node.texture = texture(named: fraction < 0.18 ? "\(enemy.presentationID)-damaged" : phaseName) ?? node.texture
+            } else if fraction < 0.35, let damaged = texture(named: "\(enemy.presentationID)-damaged") {
                 node.texture = damaged
-            } else if tick <= enemyFireUntilTick[enemy.id, default: -1], let firing = texture(named: "\(enemy.definitionID)-fire") {
+            } else if tick <= enemyFireUntilTick[enemy.id, default: -1], let firing = texture(named: "\(enemy.presentationID)-fire") {
                 node.texture = firing
             } else {
-                node.texture = texture(named: enemy.definitionID) ?? node.texture
+                node.texture = texture(named: enemy.presentationID) ?? node.texture
             }
             node.color = fraction < 0.35 ? .systemRed : .white
             node.colorBlendFactor = fraction < 0.35 ? 0.45 : 0
@@ -320,9 +320,9 @@ private final class SnapshotRenderer {
                 capture.color = .cyan; capture.colorBlendFactor = 0.75; capture.blendMode = .add; capture.zPosition = 74
                 effects.addChild(capture)
                 capture.run(.sequence([.group([.scale(to: 1.55, duration: 0.18), .fadeOut(withDuration: 0.22)]), .removeFromParent()]))
-            case .enemyDestroyed(let id, let definitionID):
+            case .enemyDestroyed(let id, let presentationID):
                 if let position = enemyNodes[id]?.position {
-                    makeDestructionSprite(named: "\(definitionID)-destroy", at: position, size: enemyNodes[id]?.size ?? .init(width: 72, height: 72))
+                    makeDestructionSprite(named: "\(presentationID)-destroy", at: position, size: enemyNodes[id]?.size ?? .init(width: 72, height: 72))
                     makeExplosion(at: position)
                 }
             case .playerDestroyed:

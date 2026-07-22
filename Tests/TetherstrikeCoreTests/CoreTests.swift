@@ -197,6 +197,27 @@ final class CoreTests: XCTestCase {
         }
     }
 
+    func testPresentationIdentifiersFlowFromContentIntoSnapshotsAndEvents() throws {
+        var content = try catalog()
+        var definition = try XCTUnwrap(content.enemies["needleScout"])
+        definition.presentationID = "test-needle-visual"
+        content.enemies[definition.id] = definition
+        var game = try GameSimulation(catalog: content, seed: 0xA47)
+
+        for _ in 0..<40 where game.enemies.isEmpty { game.advance(input: .init()) }
+        XCTAssertEqual(game.enemies.first?.presentationID, "test-needle-visual")
+
+        game._testInsertEnemy(definitionID: definition.id, at: .init(x: 720, y: 400), health: 1)
+        let insertedID = try XCTUnwrap(game.enemies.last?.id)
+        game._testInsertProjectile(owner: .player, kind: .primary, at: .init(x: 720, y: 400))
+        game.advance(input: .init())
+        XCTAssertTrue(game.drainEvents().contains { event in
+            if case .enemyDestroyed(let id, let presentationID) = event {
+                id == insertedID && presentationID == "test-needle-visual"
+            } else { false }
+        })
+    }
+
     func testClawCapturesOnlyFirstPickupAndAppliesOnRetraction() throws {
         var game = try GameSimulation(catalog: catalog(), seed: 14)
         let x = game.player.position.x

@@ -24,7 +24,7 @@
           "weaponPattern" : "radial"
         }
       ],
-      "presentationID" : "boss-umbra-regent",
+      "presentationID" : "umbraRegent",
       "score" : 25000
     },
     {
@@ -57,7 +57,7 @@
           "weaponPattern" : "radial"
         }
       ],
-      "presentationID" : "boss-vector-heart",
+      "presentationID" : "vectorHeart",
       "score" : 75000
     }
   ]

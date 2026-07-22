@@ -11,20 +11,20 @@ func write(_ object: Any, named name: String) throws {
 }
 
 let standardFamilies: [[String: Any]] = [
-    ["id": "needleScout", "family": "needle", "health": 2.0, "movementSpeed": 170.0, "projectileSpeed": 285.0, "fireIntervalTicks": 150, "score": 100, "presentationID": "enemy-needle"],
-    ["id": "arcWeaver", "family": "weaver", "health": 3.0, "movementSpeed": 155.0, "projectileSpeed": 300.0, "fireIntervalTicks": 138, "score": 150, "presentationID": "enemy-weaver"],
-    ["id": "relayMite", "family": "mite", "health": 3.0, "movementSpeed": 190.0, "projectileSpeed": 315.0, "fireIntervalTicks": 132, "score": 180, "presentationID": "enemy-mite"],
-    ["id": "umbraSkate", "family": "skate", "health": 4.0, "movementSpeed": 175.0, "projectileSpeed": 330.0, "fireIntervalTicks": 120, "score": 220, "presentationID": "enemy-skate"],
-    ["id": "vaultLeech", "family": "leech", "health": 5.0, "movementSpeed": 165.0, "projectileSpeed": 340.0, "fireIntervalTicks": 114, "score": 260, "presentationID": "enemy-leech"],
-    ["id": "furnaceRay", "family": "ray", "health": 6.0, "movementSpeed": 180.0, "projectileSpeed": 360.0, "fireIntervalTicks": 106, "score": 310, "presentationID": "enemy-ray"],
-    ["id": "cinderEscort", "family": "escort", "health": 7.0, "movementSpeed": 205.0, "projectileSpeed": 375.0, "fireIntervalTicks": 98, "score": 370, "presentationID": "enemy-escort"],
-    ["id": "vectorShrike", "family": "shrike", "health": 8.0, "movementSpeed": 220.0, "projectileSpeed": 395.0, "fireIntervalTicks": 90, "score": 440, "presentationID": "enemy-shrike"],
+    ["id": "needleScout", "family": "needle", "health": 2.0, "movementSpeed": 170.0, "projectileSpeed": 285.0, "fireIntervalTicks": 150, "score": 100, "presentationID": "needleScout"],
+    ["id": "arcWeaver", "family": "weaver", "health": 3.0, "movementSpeed": 155.0, "projectileSpeed": 300.0, "fireIntervalTicks": 138, "score": 150, "presentationID": "arcWeaver"],
+    ["id": "relayMite", "family": "mite", "health": 3.0, "movementSpeed": 190.0, "projectileSpeed": 315.0, "fireIntervalTicks": 132, "score": 180, "presentationID": "relayMite"],
+    ["id": "umbraSkate", "family": "skate", "health": 4.0, "movementSpeed": 175.0, "projectileSpeed": 330.0, "fireIntervalTicks": 120, "score": 220, "presentationID": "umbraSkate"],
+    ["id": "vaultLeech", "family": "leech", "health": 5.0, "movementSpeed": 165.0, "projectileSpeed": 340.0, "fireIntervalTicks": 114, "score": 260, "presentationID": "vaultLeech"],
+    ["id": "furnaceRay", "family": "ray", "health": 6.0, "movementSpeed": 180.0, "projectileSpeed": 360.0, "fireIntervalTicks": 106, "score": 310, "presentationID": "furnaceRay"],
+    ["id": "cinderEscort", "family": "escort", "health": 7.0, "movementSpeed": 205.0, "projectileSpeed": 375.0, "fireIntervalTicks": 98, "score": 370, "presentationID": "cinderEscort"],
+    ["id": "vectorShrike", "family": "shrike", "health": 8.0, "movementSpeed": 220.0, "projectileSpeed": 395.0, "fireIntervalTicks": 90, "score": 440, "presentationID": "vectorShrike"],
 ]
 
 let miniBosses: [[String: Any]] = [
-    ["id": "bastionPod", "family": "miniBastion", "health": 26.0, "movementSpeed": 105.0, "projectileSpeed": 320.0, "fireIntervalTicks": 72, "score": 1_400, "presentationID": "mini-bastion"],
-    ["id": "helixWarden", "family": "miniHelix", "health": 32.0, "movementSpeed": 115.0, "projectileSpeed": 350.0, "fireIntervalTicks": 66, "score": 1_800, "presentationID": "mini-helix"],
-    ["id": "crownEngine", "family": "miniCrown", "health": 40.0, "movementSpeed": 125.0, "projectileSpeed": 385.0, "fireIntervalTicks": 58, "score": 2_300, "presentationID": "mini-crown"],
+    ["id": "bastionPod", "family": "miniBastion", "health": 26.0, "movementSpeed": 105.0, "projectileSpeed": 320.0, "fireIntervalTicks": 72, "score": 1_400, "presentationID": "bastionPod"],
+    ["id": "helixWarden", "family": "miniHelix", "health": 32.0, "movementSpeed": 115.0, "projectileSpeed": 350.0, "fireIntervalTicks": 66, "score": 1_800, "presentationID": "helixWarden"],
+    ["id": "crownEngine", "family": "miniCrown", "health": 40.0, "movementSpeed": 125.0, "projectileSpeed": 385.0, "fireIntervalTicks": 58, "score": 2_300, "presentationID": "crownEngine"],
 ]
 
 let enemies = (standardFamilies + miniBosses).map { base -> [String: Any] in
@@ -125,7 +125,7 @@ for wave in 1...99 {
 let bosses: [[String: Any]] = [
     [
         "id": "umbraRegent", "health": 320.0, "collisionRadius": 82.0, "score": 25_000,
-        "presentationID": "boss-umbra-regent",
+        "presentationID": "umbraRegent",
         "phases": [
             ["healthFraction": 1.0, "movement": "sweep", "weaponPattern": "spread", "fireIntervalTicks": 54],
             ["healthFraction": 0.65, "movement": "orbit", "weaponPattern": "crossfire", "fireIntervalTicks": 42],
@@ -134,7 +134,7 @@ let bosses: [[String: Any]] = [
     ],
     [
         "id": "vectorHeart", "health": 620.0, "collisionRadius": 100.0, "score": 75_000,
-        "presentationID": "boss-vector-heart",
+        "presentationID": "vectorHeart",
         "phases": [
             ["healthFraction": 1.0, "movement": "sweep", "weaponPattern": "burst", "fireIntervalTicks": 46],
             ["healthFraction": 0.72, "movement": "orbit", "weaponPattern": "spread", "fireIntervalTicks": 38],

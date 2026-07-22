@@ -336,18 +336,21 @@ final class GameModel: ObservableObject, GameSceneDriver {
     }
 
     private func validateRuntimeResources() throws {
-        let enemyArt = [
-            "needleScout", "arcWeaver", "relayMite", "umbraSkate", "vaultLeech", "furnaceRay", "cinderEscort", "vectorShrike",
-            "bastionPod", "helixWarden", "crownEngine",
-        ].flatMap { [$0, "\($0)-fire", "\($0)-damaged", "\($0)-destroy"] }
+        guard let catalog else { return }
+        let enemyArt = catalog.enemies.values.flatMap { enemy in
+            [enemy.presentationID, "\(enemy.presentationID)-fire", "\(enemy.presentationID)-damaged", "\(enemy.presentationID)-destroy"]
+        }
+        let bossArt = catalog.bosses.values.flatMap { boss in
+            [boss.presentationID]
+                + (2...boss.phases.count).map { "\(boss.presentationID)-phase-\($0)" }
+                + ["\(boss.presentationID)-damaged", "\(boss.presentationID)-destroy"]
+        }
         let art = [
             "opening", "ending", "player-tier-1", "player-tier-2", "player-tier-3", "player-tier-4", "player-thrust-1", "player-thrust-2", "player-hit", "player-shield",
             "player-destroy-1", "player-destroy-2", "player-destroy-3", "player-destroy-4", "claw-head", "claw-link", "effect-explosion", "effect-debris",
-            "umbraRegent", "umbraRegent-phase-2", "umbraRegent-phase-3", "umbraRegent-phase-3-damaged", "umbraRegent-damaged", "umbraRegent-destroy",
-            "vectorHeart", "vectorHeart-phase-2", "vectorHeart-phase-3", "vectorHeart-phase-4", "vectorHeart-damaged", "vectorHeart-destroy",
             "pickup-weapon", "pickup-missile", "pickup-bomb", "pickup-shield", "projectile-primary-1", "projectile-primary-2", "projectile-primary-3", "projectile-missile",
             "projectile-hostile-orb", "projectile-hostile-needle", "projectile-hostile-spread", "projectile-hostile-homing",
-        ] + enemyArt + Sector.allCases.flatMap { sector -> [String] in
+        ] + enemyArt + bossArt + Sector.allCases.flatMap { sector -> [String] in
             let prefix: String
             switch sector {
             case .frontierAlarm: prefix = "sector-frontier-alarm"

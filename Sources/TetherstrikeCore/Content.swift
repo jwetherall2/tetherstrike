@@ -176,6 +176,13 @@ public enum ContentValidator {
         if Set(catalog.enemies.values.map(\.presentationID)).count != catalog.enemies.count {
             issues.append("Enemy presentation identifiers must be unique")
         }
+        let bossPresentationIDs = catalog.bosses.values.map(\.presentationID)
+        if bossPresentationIDs.contains(where: \.isEmpty) || Set(bossPresentationIDs).count != catalog.bosses.count {
+            issues.append("Boss presentation identifiers must be present and unique")
+        }
+        if !Set(catalog.enemies.values.map(\.presentationID)).isDisjoint(with: bossPresentationIDs) {
+            issues.append("Enemy and boss presentation identifiers must not overlap")
+        }
 
         for wave in catalog.waves {
             if wave.sector != .forWave(wave.number) { issues.append("Wave \(wave.number) has the wrong sector") }

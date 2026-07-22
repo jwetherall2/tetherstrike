@@ -30,6 +30,7 @@ public struct PlayerState: Codable, Equatable, Sendable {
 public struct EnemyState: Codable, Equatable, Sendable, Identifiable {
     public var id: EntityID
     public var definitionID: String
+    public var presentationID: String
     public var position: Vector2
     public var health: Double
     public var maxHealth: Double
@@ -103,8 +104,8 @@ public enum GameEvent: Equatable, Sendable {
     case clawCaptured(PickupKind)
     case shieldHit(amount: Double)
     case shieldRechargeStarted
-    case enemyFired(id: EntityID, definitionID: String)
-    case enemyDestroyed(id: EntityID, definitionID: String)
+    case enemyFired(id: EntityID, presentationID: String)
+    case enemyDestroyed(id: EntityID, presentationID: String)
     case bossPhaseChanged(id: String, phase: Int)
     case pickupSpawned(PickupKind)
     case pickupCollected(PickupKind)
@@ -353,7 +354,7 @@ public struct GameSimulation: Sendable {
             if waveTick >= dueTick, let definition = catalog.enemies[group.enemyID] {
                 let position = spawnPosition(group: group, index: spawned)
                 enemies.append(EnemyState(
-                    id: takeID(), definitionID: definition.id, position: position,
+                    id: takeID(), definitionID: definition.id, presentationID: definition.presentationID, position: position,
                     health: definition.health, maxHealth: definition.health,
                     spawnTick: waveTick, path: group.entryPath, pattern: group.weaponPattern,
                     formationIndex: spawned, bossID: nil, bossPhase: 0
@@ -364,7 +365,7 @@ public struct GameSimulation: Sendable {
         if !bossSpawned, let bossID = currentDefinition.bossID, let boss = catalog.bosses[bossID], waveTick >= 90 {
             bossSpawned = true
             enemies.append(EnemyState(
-                id: takeID(), definitionID: bossID, position: .init(x: 720, y: 720),
+                id: takeID(), definitionID: bossID, presentationID: boss.presentationID, position: .init(x: 720, y: 720),
                 health: boss.health, maxHealth: boss.health, spawnTick: waveTick,
                 path: boss.phases[0].movement, pattern: boss.phases[0].weaponPattern,
                 formationIndex: 0, bossID: bossID, bossPhase: 0
@@ -481,7 +482,7 @@ public struct GameSimulation: Sendable {
         for velocity in velocities {
             projectiles.append(makeProjectile(owner: .enemy, kind: kind, position: origin, velocity: velocity, radius: 7, damage: 12 * difficulty.damageMultiplier))
         }
-        pendingEvents.append(.enemyFired(id: enemy.id, definitionID: enemy.definitionID))
+        pendingEvents.append(.enemyFired(id: enemy.id, presentationID: enemy.presentationID))
     }
 
     private mutating func updateProjectiles() {
@@ -560,7 +561,7 @@ public struct GameSimulation: Sendable {
             let base = enemy.bossID.flatMap { catalog.bosses[$0]?.score } ?? definition?.score ?? 500
             let comboMultiplier = 1 + min(Double(combo), 20) * 0.05
             score += Int((Double(base) * comboMultiplier * difficulty.scoreMultiplier).rounded())
-            pendingEvents.append(.enemyDestroyed(id: enemy.id, definitionID: enemy.definitionID))
+            pendingEvents.append(.enemyDestroyed(id: enemy.id, presentationID: enemy.presentationID))
             if enemy.bossID == nil, definition?.dropEligibility == true, rng.unitDouble() < dropChance(for: currentWave) {
                 let kind = chooseDrop()
                 pickups.append(PickupState(id: takeID(), kind: kind, position: enemy.position))
@@ -689,7 +690,8 @@ public struct GameSimulation: Sendable {
     }
 
     @_spi(Testing) public mutating func _testInsertEnemy(definitionID: String, at position: Vector2, health: Double = 1) {
-        enemies.append(EnemyState(id: takeID(), definitionID: definitionID, position: position, health: health, maxHealth: health, spawnTick: waveTick, path: "straight", pattern: "direct", formationIndex: 0, bossID: nil, bossPhase: 0))
+        let presentationID = catalog.enemies[definitionID]?.presentationID ?? definitionID
+        enemies.append(EnemyState(id: takeID(), definitionID: definitionID, presentationID: presentationID, position: position, health: health, maxHealth: health, spawnTick: waveTick, path: "straight", pattern: "direct", formationIndex: 0, bossID: nil, bossPhase: 0))
     }
 
     @_spi(Testing) public mutating func _testInsertProjectile(owner: ProjectileOwner, kind: ProjectileKind, at position: Vector2, velocity: Vector2 = .zero, damage: Double = 1) {

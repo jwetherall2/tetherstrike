@@ -11,7 +11,7 @@
       "health" : 2,
       "id" : "needleScout",
       "movementSpeed" : 170,
-      "presentationID" : "enemy-needle",
+      "presentationID" : "needleScout",
       "projectileSpeed" : 285,
       "score" : 100
     },
@@ -26,7 +26,7 @@
       "health" : 3,
       "id" : "arcWeaver",
       "movementSpeed" : 155,
-      "presentationID" : "enemy-weaver",
+      "presentationID" : "arcWeaver",
       "projectileSpeed" : 300,
       "score" : 150
     },
@@ -41,7 +41,7 @@
       "health" : 3,
       "id" : "relayMite",
       "movementSpeed" : 190,
-      "presentationID" : "enemy-mite",
+      "presentationID" : "relayMite",
       "projectileSpeed" : 315,
       "score" : 180
     },
@@ -56,7 +56,7 @@
       "health" : 4,
       "id" : "umbraSkate",
       "movementSpeed" : 175,
-      "presentationID" : "enemy-skate",
+      "presentationID" : "umbraSkate",
       "projectileSpeed" : 330,
       "score" : 220
     },
@@ -71,7 +71,7 @@
       "health" : 5,
       "id" : "vaultLeech",
       "movementSpeed" : 165,
-      "presentationID" : "enemy-leech",
+      "presentationID" : "vaultLeech",
       "projectileSpeed" : 340,
       "score" : 260
     },
@@ -86,7 +86,7 @@
       "health" : 6,
       "id" : "furnaceRay",
       "movementSpeed" : 180,
-      "presentationID" : "enemy-ray",
+      "presentationID" : "furnaceRay",
       "projectileSpeed" : 360,
       "score" : 310
     },
@@ -101,7 +101,7 @@
       "health" : 7,
       "id" : "cinderEscort",
       "movementSpeed" : 205,
-      "presentationID" : "enemy-escort",
+      "presentationID" : "cinderEscort",
       "projectileSpeed" : 375,
       "score" : 370
     },
@@ -116,7 +116,7 @@
       "health" : 8,
       "id" : "vectorShrike",
       "movementSpeed" : 220,
-      "presentationID" : "enemy-shrike",
+      "presentationID" : "vectorShrike",
       "projectileSpeed" : 395,
       "score" : 440
     },
@@ -131,7 +131,7 @@
       "health" : 26,
       "id" : "bastionPod",
       "movementSpeed" : 105,
-      "presentationID" : "mini-bastion",
+      "presentationID" : "bastionPod",
       "projectileSpeed" : 320,
       "score" : 1400
     },
@@ -146,7 +146,7 @@
       "health" : 32,
       "id" : "helixWarden",
       "movementSpeed" : 115,
-      "presentationID" : "mini-helix",
+      "presentationID" : "helixWarden",
       "projectileSpeed" : 350,
       "score" : 1800
     },
@@ -161,7 +161,7 @@
       "health" : 40,
       "id" : "crownEngine",
       "movementSpeed" : 125,
-      "presentationID" : "mini-crown",
+      "presentationID" : "crownEngine",
       "projectileSpeed" : 385,
       "score" : 2300
     }
