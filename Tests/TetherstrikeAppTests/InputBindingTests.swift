@@ -1,8 +1,11 @@
 import AppKit
+import SpriteKit
+import SwiftUI
 import XCTest
 @testable import TetherstrikeApp
 import TetherstrikeAppSupport
 import TetherstrikeCore
+import TetherstrikePresentation
 
 final class InputBindingTests: XCTestCase {
     func testGameplayInputPolicyOnlyAllowsInteractiveGameplayOverlays() {
@@ -122,6 +125,23 @@ final class InputBindingTests: XCTestCase {
     }
 
     @MainActor
+    func testGameplayCanvasFitsSixteenTenInsideTallWindow() throws {
+        let scene = TetherstrikeScene()
+        let input = InputCoordinator()
+        let host = NSHostingView(rootView:
+            GameCanvas(scene: scene, input: input, inputEnabled: true)
+                .aspectRatio(16 / 10, contentMode: .fit)
+        )
+        host.frame = NSRect(x: 0, y: 0, width: 1_400, height: 1_200)
+        host.layoutSubtreeIfNeeded()
+
+        let spriteView = try XCTUnwrap(host.descendant(of: FocusableSKView.self))
+        XCTAssertEqual(spriteView.frame.width / spriteView.frame.height, 1.6, accuracy: 0.001)
+        XCTAssertLessThanOrEqual(spriteView.frame.width, host.bounds.width)
+        XCTAssertLessThanOrEqual(spriteView.frame.height, host.bounds.height)
+    }
+
+    @MainActor
     func testPauseRemappingDoesNotKeepEscapeActive() {
         let input = InputCoordinator()
         var bindings = InputBindings.defaults
@@ -184,6 +204,13 @@ final class InputBindingTests: XCTestCase {
             .moveLeft: .leftShoulder, .moveRight: .rightShoulder,
             .fire: .a, .claw: .x, .missile: .y, .bomb: .b, .pause: .menu,
         ]
+    }
+}
+
+private extension NSView {
+    func descendant<View: NSView>(of type: View.Type) -> View? {
+        if let match = self as? View { return match }
+        return subviews.lazy.compactMap { $0.descendant(of: type) }.first
     }
 }
 

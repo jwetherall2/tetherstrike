@@ -275,7 +275,8 @@ private final class SnapshotRenderer {
         labels["weapon"]?.text = "WEAPON  \(data.weaponTier.rawValue)"
         labels["score"]?.text = String(format: "SCORE  %09lld", Int64(data.score))
         labels["wave"]?.text = "WAVE  \(data.wave)"
-        labels["ordnance"]?.text = "MISSILES  \(data.missiles)    BOMBS  \(data.bombs)"
+        labels["missiles"]?.text = "MISSILES  \(data.missiles)"
+        labels["bombs"]?.text = "BOMBS  \(data.bombs)"
         labels["combo"]?.text = data.combo > 1 ? "COMBO ×\(data.combo)" : ""
         labels["boss"]?.text = data.bossHealthFraction.map { "BOSS  \(Int($0 * 100))%" } ?? ""
         let shieldWidth = 132 * min(max(data.shield / 100, 0), 1)
@@ -408,7 +409,8 @@ private final class SnapshotRenderer {
         addLabel("weapon", at: .init(x: 118, y: 190), alignment: .center)
         addLabel("score", at: .init(x: 1_324, y: 790), alignment: .center)
         addLabel("wave", at: .init(x: 1_324, y: 730), alignment: .center)
-        addLabel("ordnance", at: .init(x: 1_324, y: 180), alignment: .center, size: 16)
+        addLabel("missiles", at: .init(x: 1_324, y: 190), alignment: .center, size: 16)
+        addLabel("bombs", at: .init(x: 1_324, y: 150), alignment: .center, size: 16)
         addLabel("combo", at: .init(x: 720, y: 825), alignment: .center, size: 22)
         addLabel("boss", at: .init(x: 720, y: 790), alignment: .center, size: 18)
         let shieldMeterBackground = SKShapeNode(rect: .init(x: 52, y: 750, width: 132, height: 12), cornerRadius: 6)
@@ -430,6 +432,7 @@ private final class SnapshotRenderer {
 
     private func addLabel(_ key: String, at position: CGPoint, alignment: SKLabelHorizontalAlignmentMode, size: CGFloat = 20) {
         let label = SKLabelNode(fontNamed: "Menlo-Bold")
+        label.name = "hud-label-\(key)"
         label.fontSize = size; label.fontColor = .cyan; label.horizontalAlignmentMode = alignment; label.position = position; label.zPosition = 60
         hud.addChild(label); labels[key] = label
     }
