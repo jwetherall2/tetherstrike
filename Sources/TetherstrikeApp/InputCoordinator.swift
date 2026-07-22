@@ -49,9 +49,23 @@ struct ControllerInputState: Equatable, Sendable {
     var dPadX: Double = 0
     var pressed: Set<GamepadButton> = []
     var pendingPresses: Set<GamepadButton> = []
+    private var suppressedUntilRelease: Set<GamepadButton> = []
+
+    init(
+        leftStickX: Double = 0,
+        dPadX: Double = 0,
+        pressed: Set<GamepadButton> = [],
+        pendingPresses: Set<GamepadButton> = []
+    ) {
+        self.leftStickX = leftStickX
+        self.dPadX = dPadX
+        self.pressed = pressed
+        self.pendingPresses = pendingPresses
+    }
 
     func value(for source: GamepadButton) -> Double {
-        switch source {
+        guard !suppressedUntilRelease.contains(source) else { return 0 }
+        return switch source {
         case .leftStickLeft: max(max(0, -leftStickX), pendingPresses.contains(source) ? 1 : 0)
         case .leftStickRight: max(max(0, leftStickX), pendingPresses.contains(source) ? 1 : 0)
         case .dPadLeft: max(max(0, -dPadX), pendingPresses.contains(source) ? 1 : 0)
@@ -77,7 +91,14 @@ struct ControllerInputState: Equatable, Sendable {
             pressed.insert(source)
         } else {
             pressed.remove(source)
+            suppressedUntilRelease.remove(source)
         }
+    }
+
+    mutating func consumeUntilRelease(_ source: GamepadButton) {
+        guard pressed.contains(source) else { return }
+        suppressedUntilRelease.insert(source)
+        pendingPresses.remove(source)
     }
 
     mutating func consumePendingPresses() { pendingPresses.removeAll(keepingCapacity: true) }
@@ -242,6 +263,8 @@ final class InputCoordinator: NSObject, ObservableObject {
             confirm: pad.buttonA.isPressed,
             cancel: pad.buttonB.isPressed
         ) {
+            if command == .confirm { controllerState.consumeUntilRelease(.a) }
+            else if command == .cancel { controllerState.consumeUntilRelease(.b) }
             menuCommands.send(command)
         }
         if abs(controllerState.leftStickX) > 0.12 || abs(controllerState.dPadX) > 0.12 || !controllerState.pressed.isEmpty {

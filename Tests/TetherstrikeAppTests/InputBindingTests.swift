@@ -49,6 +49,23 @@ final class InputBindingTests: XCTestCase {
         XCTAssertTrue(state.capture(horizontal: 0, vertical: 0, confirm: true, cancel: true).isEmpty)
     }
 
+    func testControllerMenuButtonsStaySuppressedFromGameplayUntilReleased() {
+        var state = ControllerInputState()
+        state.capture(.b, isPressed: true)
+        XCTAssertEqual(state.value(for: .b), 1)
+
+        state.consumeUntilRelease(.b)
+        XCTAssertEqual(state.value(for: .b), 0)
+        XCTAssertFalse(state.pendingPresses.contains(.b))
+
+        state.capture(.b, isPressed: true)
+        XCTAssertEqual(state.value(for: .b), 0)
+        state.capture(.b, isPressed: false)
+        state.capture(.b, isPressed: true)
+        XCTAssertEqual(state.value(for: .b), 1)
+        XCTAssertTrue(state.pendingPresses.contains(.b))
+    }
+
     @MainActor
     func testControllerMenuCommandsTraverseTheCriticalNewCampaignRoute() throws {
         let directory = FileManager.default.temporaryDirectory
