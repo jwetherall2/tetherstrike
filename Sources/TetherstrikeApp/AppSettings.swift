@@ -127,6 +127,8 @@ final class AppSettings: ObservableObject {
         static let effects = "effectsVolume"
         static let fullscreen = "fullscreen"
         static let bindings = "inputBindings"
+        static let windowWidth = "windowWidth"
+        static let windowHeight = "windowHeight"
     }
 
     init(defaults: UserDefaults? = nil) {
@@ -148,6 +150,19 @@ final class AppSettings: ObservableObject {
     }
 
     func resetBindings() { bindings = .defaults }
+
+    func rememberWindowSize(_ size: CGSize) {
+        guard size.width.isFinite, size.height.isFinite, size.width >= 960, size.height >= 600 else { return }
+        defaults.set(size.width, forKey: Key.windowWidth)
+        defaults.set(size.height, forKey: Key.windowHeight)
+    }
+
+    func rememberedWindowSize(fitting visibleSize: CGSize) -> CGSize? {
+        let width = defaults.double(forKey: Key.windowWidth)
+        let height = defaults.double(forKey: Key.windowHeight)
+        guard width.isFinite, height.isFinite, width >= 960, height >= 600 else { return nil }
+        return CGSize(width: min(width, visibleSize.width), height: min(height, visibleSize.height))
+    }
 
     private static func clamp(_ value: Double) -> Double { min(max(value, 0), 1) }
     private static func processDefaults() -> UserDefaults {

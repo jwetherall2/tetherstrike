@@ -52,12 +52,9 @@ private struct WindowConfigurator: NSViewRepresentable {
             guard self.window !== window else { return }
             NotificationCenter.default.removeObserver(self)
             self.window = window
-            let defaults = UserDefaults.standard
-            let width = defaults.double(forKey: "windowWidth")
-            let height = defaults.double(forKey: "windowHeight")
-            if width >= 960, height >= 600 {
-                let visible = window.screen?.visibleFrame.size ?? NSScreen.main?.visibleFrame.size ?? .init(width: 1_440, height: 900)
-                window.setContentSize(.init(width: min(width, visible.width), height: min(height, visible.height)))
+            let visible = window.screen?.visibleFrame.size ?? NSScreen.main?.visibleFrame.size ?? .init(width: 1_440, height: 900)
+            if let remembered = settings.rememberedWindowSize(fitting: visible) {
+                window.setContentSize(remembered)
             }
             NotificationCenter.default.addObserver(self, selector: #selector(windowDidEndLiveResize(_:)), name: NSWindow.didEndLiveResizeNotification, object: window)
             NotificationCenter.default.addObserver(self, selector: #selector(windowDidEnterFullScreen(_:)), name: NSWindow.didEnterFullScreenNotification, object: window)
@@ -66,8 +63,7 @@ private struct WindowConfigurator: NSViewRepresentable {
 
         @objc private func windowDidEndLiveResize(_ notification: Notification) {
             guard let resized = notification.object as? NSWindow else { return }
-            UserDefaults.standard.set(resized.contentLayoutRect.width, forKey: "windowWidth")
-            UserDefaults.standard.set(resized.contentLayoutRect.height, forKey: "windowHeight")
+            settings.rememberWindowSize(resized.contentLayoutRect.size)
         }
 
         @objc private func windowDidEnterFullScreen(_ notification: Notification) { settings.fullscreen = true }

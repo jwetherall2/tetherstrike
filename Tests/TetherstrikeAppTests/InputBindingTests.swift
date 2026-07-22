@@ -111,6 +111,35 @@ final class AudioPlaybackIntentTests: XCTestCase {
     }
 }
 
+final class WindowSettingsTests: XCTestCase {
+    @MainActor
+    func testWindowSizePersistsThroughTheConfiguredSettingsStore() throws {
+        let suiteName = "game.tetherstrike.tests.window.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+
+        let firstLaunch = AppSettings(defaults: defaults)
+        firstLaunch.rememberWindowSize(CGSize(width: 1_280, height: 760))
+        let nextLaunch = AppSettings(defaults: defaults)
+
+        XCTAssertEqual(nextLaunch.rememberedWindowSize(fitting: CGSize(width: 2_560, height: 1_440)), CGSize(width: 1_280, height: 760))
+    }
+
+    @MainActor
+    func testWindowSizeRejectsInvalidValuesAndFitsTheVisibleDisplay() throws {
+        let suiteName = "game.tetherstrike.tests.window-bounds.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let settings = AppSettings(defaults: defaults)
+
+        settings.rememberWindowSize(CGSize(width: 800, height: 500))
+        XCTAssertNil(settings.rememberedWindowSize(fitting: CGSize(width: 2_560, height: 1_440)))
+
+        settings.rememberWindowSize(CGSize(width: 2_400, height: 1_300))
+        XCTAssertEqual(settings.rememberedWindowSize(fitting: CGSize(width: 1_600, height: 900)), CGSize(width: 1_600, height: 900))
+    }
+}
+
 private struct LegacyBindings: Encodable {
     let keyboard: [GameAction: KeyboardKey]
     let keyboardAlternates: [GameAction: KeyboardKey]
