@@ -49,6 +49,33 @@ func runIntegrationChecks() throws {
     try store.save(first)
     let roundTrip = loadedSave(from: try store.load())
     try require(roundTrip == first, "ISO-8601 save round trip changed data")
+    try require(!manager.fileExists(atPath: directory.appendingPathComponent("save.backup.pending.json").path), "completed first save retained a staged backup")
+
+    let rotationFailureDirectory = directory.appendingPathComponent("backup-rotation-failure", isDirectory: true)
+    let rotationFailureStore = SaveStore(directory: rotationFailureDirectory)
+    try rotationFailureStore.save(first)
+    let obstructedBackupStage = rotationFailureDirectory.appendingPathComponent("save.backup.pending.json")
+    try Data("immutable-obstruction".utf8).write(to: obstructedBackupStage)
+    try manager.setAttributes([.immutable: true], ofItemAtPath: obstructedBackupStage.path)
+    defer { try? manager.setAttributes([.immutable: false], ofItemAtPath: obstructedBackupStage.path) }
+    var rotationAttempt = first
+    rotationAttempt.campaigns[.pilot] = CampaignSlot(checkpoint: .init(nextWave: 6, campaignSeed: 0xA11CE, bankedScore: 4_000))
+    do {
+        try rotationFailureStore.save(rotationAttempt)
+        throw IntegrationFailure(description: "obstructed backup rotation unexpectedly committed")
+    } catch let error as IntegrationFailure {
+        throw error
+    } catch { }
+    try manager.setAttributes([.immutable: false], ofItemAtPath: obstructedBackupStage.path)
+    let primaryAfterRotationFailure = loadedSave(from: try rotationFailureStore.load())
+    try require(primaryAfterRotationFailure == first, "backup rotation failure changed the valid primary")
+    let preservedBackupData = try Data(contentsOf: rotationFailureStore.backupURL)
+    let preservedBackupDirectory = directory.appendingPathComponent("preserved-backup-after-rotation-failure", isDirectory: true)
+    try manager.createDirectory(at: preservedBackupDirectory, withIntermediateDirectories: true)
+    let preservedBackupStore = SaveStore(directory: preservedBackupDirectory)
+    try preservedBackupData.write(to: preservedBackupStore.primaryURL)
+    let preservedBackup = loadedSave(from: try preservedBackupStore.load())
+    try require(preservedBackup == first, "backup rotation failure discarded the last valid backup")
 
     let backupOnlyDirectory = directory.appendingPathComponent("backup-only", isDirectory: true)
     try manager.createDirectory(at: backupOnlyDirectory, withIntermediateDirectories: true)
@@ -241,7 +268,7 @@ func runIntegrationChecks() throws {
     )
     try require(newlyCompleted.completed, "completed simulation was not stored as completed")
 
-    print("PASS: new game, pause, death, retry, checkpoint, quit, resume, interrupted/corrupt-backup/malformed/read-only save recovery and replacement, completion, and score recording")
+    print("PASS: new game, pause, death, retry, checkpoint, quit, resume, atomic backup rotation, interrupted/corrupt-backup/malformed/read-only save recovery and replacement, completion, and score recording")
 }
 
 extension Optional {

@@ -27,6 +27,7 @@ public struct SaveStore: Sendable {
     public var backupURL: URL { directory.appendingPathComponent("save.backup.json") }
     public var corruptURL: URL { directory.appendingPathComponent("save.corrupt.json") }
     private var temporaryURL: URL { directory.appendingPathComponent("save.pending.json") }
+    private var backupTemporaryURL: URL { directory.appendingPathComponent("save.backup.pending.json") }
     private var recoveryURL: URL { directory.appendingPathComponent("save.recovery.json") }
 
     public init(directory: URL? = nil) {
@@ -93,8 +94,7 @@ public struct SaveStore: Sendable {
         if manager.fileExists(atPath: primaryURL.path) {
             let existingData = try Data(contentsOf: primaryURL)
             if (try? decode(existingData)) != nil {
-                try? manager.removeItem(at: backupURL)
-                try manager.copyItem(at: primaryURL, to: backupURL)
+                try refreshBackup(from: primaryURL, manager: manager)
                 _ = try manager.replaceItemAt(primaryURL, withItemAt: temporaryURL)
             } else {
                 // Preserve an unreadable primary before atomically replacing it, and never
@@ -102,12 +102,11 @@ public struct SaveStore: Sendable {
                 try? manager.removeItem(at: corruptURL)
                 try manager.copyItem(at: primaryURL, to: corruptURL)
                 _ = try manager.replaceItemAt(primaryURL, withItemAt: temporaryURL)
-                try? manager.removeItem(at: backupURL)
-                try manager.copyItem(at: primaryURL, to: backupURL)
+                try refreshBackup(from: primaryURL, manager: manager)
             }
         } else {
             try manager.moveItem(at: temporaryURL, to: primaryURL)
-            try manager.copyItem(at: primaryURL, to: backupURL)
+            try refreshBackup(from: primaryURL, manager: manager)
         }
     }
 
@@ -127,6 +126,30 @@ public struct SaveStore: Sendable {
         return try? decode(Data(contentsOf: backupURL))
     }
 
+    private func refreshBackup(from sourceURL: URL, manager: FileManager) throws {
+        try? manager.removeItem(at: backupTemporaryURL)
+        try manager.copyItem(at: sourceURL, to: backupTemporaryURL)
+        do {
+            _ = try decode(Data(contentsOf: backupTemporaryURL))
+            let handle = try FileHandle(forWritingTo: backupTemporaryURL)
+            do {
+                try handle.synchronize()
+                try handle.close()
+            } catch {
+                try? handle.close()
+                throw error
+            }
+            if manager.fileExists(atPath: backupURL.path) {
+                _ = try manager.replaceItemAt(backupURL, withItemAt: backupTemporaryURL)
+            } else {
+                try manager.moveItem(at: backupTemporaryURL, to: backupURL)
+            }
+        } catch {
+            try? manager.removeItem(at: backupTemporaryURL)
+            throw error
+        }
+    }
+
     private func promotePending(manager: FileManager, preservePrimary: Bool) {
         do {
             if preservePrimary {
@@ -136,8 +159,7 @@ public struct SaveStore: Sendable {
             } else {
                 try manager.moveItem(at: temporaryURL, to: primaryURL)
             }
-            try? manager.removeItem(at: backupURL)
-            try manager.copyItem(at: primaryURL, to: backupURL)
+            try refreshBackup(from: primaryURL, manager: manager)
         } catch {
             // A read-only location can still continue from the validated pending data.
         }
