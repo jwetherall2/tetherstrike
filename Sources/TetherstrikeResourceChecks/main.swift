@@ -14,6 +14,7 @@ func require(_ condition: @autoclosure () -> Bool, _ message: String) throws {
 struct ArtManifest: Decodable {
     struct Asset: Decodable {
         var id: String
+        var taxonomy: String
         var mode: String
         var source: String
         var promptFile: String?
@@ -22,6 +23,7 @@ struct ArtManifest: Decodable {
         var runtimeFiles: [String]?
         var runtimeFrames: [String]?
         var approval: String
+        var review: [String: String]
     }
     var schemaVersion: Int
     var assets: [Asset]
@@ -65,8 +67,17 @@ func runResourceChecks() throws {
 
     var claimedRuntime = Set<String>()
     for asset in manifest.assets {
+        try require(!asset.taxonomy.isEmpty, "\(asset.id) generation classification is incomplete")
         try require(asset.mode == "built-in ImageGen", "\(asset.id) has an unexpected generation mode")
         try require(asset.approval == "approved", "\(asset.id) is not approved")
+        let reviewKeys = Set(asset.review.keys)
+        try require(reviewKeys.contains("alpha"), "\(asset.id) lacks alpha review")
+        try require(reviewKeys.contains("minimumSize"), "\(asset.id) lacks minimum-size review")
+        try require(reviewKeys.contains("originality"), "\(asset.id) lacks originality review")
+        try require(reviewKeys.contains("palette"), "\(asset.id) lacks palette review")
+        try require(reviewKeys.contains("silhouette") || reviewKeys.contains("silhouetteOrComposition"), "\(asset.id) lacks silhouette/composition review")
+        try require(reviewKeys.contains("text") || reviewKeys.contains("textAndWatermark"), "\(asset.id) lacks text/watermark review")
+        try require(asset.review.values.allSatisfy { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }, "\(asset.id) has an empty review result")
         try require(FileManager.default.fileExists(atPath: sourceDirectory.appendingPathComponent(asset.source).path), "\(asset.id) source is missing")
         if let promptFile = asset.promptFile {
             let promptURL = sourceDirectory.appendingPathComponent(promptFile)
