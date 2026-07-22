@@ -141,6 +141,18 @@ final class GameModel: ObservableObject, GameSceneDriver {
         scene.resetClock()
     }
 
+    func togglePause() {
+        guard screen == .gameplay, simulation?.status == .playing else { return }
+        if simulation?.paused == true {
+            resumeAfterPause()
+        } else {
+            simulation?.setPaused(true)
+            overlay = .paused
+            audio.pause()
+            input.clearTransientState()
+        }
+    }
+
     func retryBlock() {
         simulation?.restoreCheckpoint()
         currentSnapshot = simulation?.snapshot()

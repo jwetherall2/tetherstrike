@@ -15,10 +15,8 @@ struct TetherstrikeApp: App {
         .commands {
             CommandGroup(replacing: .newItem) { }
             CommandMenu("Campaign") {
-                Button("Pause / Resume") {
-                    if model.overlay == .paused { model.resumeAfterPause() }
-                    else { model.input.keyDown(53); DispatchQueue.main.async { model.input.keyUp(53) } }
-                }.keyboardShortcut(.escape, modifiers: [])
+                Button("Pause / Resume") { model.togglePause() }
+                    .keyboardShortcut(.escape, modifiers: [])
                 Button("Return to Title") { model.quitToTitle() }
             }
         }
