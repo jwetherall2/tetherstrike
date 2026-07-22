@@ -168,7 +168,7 @@ public enum ContentValidator {
 
         for enemy in catalog.enemies.values {
             if !enemy.collisionShape.hasValidBounds { issues.append("Enemy \(enemy.id) has an invalid collision shape") }
-            if enemy.health <= 0 || enemy.movementSpeed <= 0 || enemy.projectileSpeed <= 0 || enemy.fireIntervalTicks < 1 || enemy.score <= 0 {
+            if enemy.health <= 0 || enemy.movementSpeed <= 0 || enemy.projectileSpeed <= 0 || enemy.fireIntervalTicks < 1 || enemy.score <= 0 || enemy.score > Int.max / 4 {
                 issues.append("Enemy \(enemy.id) has invalid gameplay bounds")
             }
             if enemy.family.isEmpty || enemy.presentationID.isEmpty { issues.append("Enemy \(enemy.id) has incomplete identity metadata") }
@@ -194,14 +194,29 @@ public enum ContentValidator {
                 if !catalog.formations.contains(group.formation) { issues.append("Wave \(wave.number) references unknown formation \(group.formation)") }
                 if !catalog.paths.contains(group.entryPath) { issues.append("Wave \(wave.number) references unknown path \(group.entryPath)") }
                 if !catalog.patterns.contains(group.weaponPattern) { issues.append("Wave \(wave.number) references unknown pattern \(group.weaponPattern)") }
-                if group.startTick < 0 || group.intervalTicks < 1 || !(1...40).contains(group.count) { issues.append("Wave \(wave.number) has invalid spawn bounds") }
-                let endTick = group.startTick + (group.count - 1) * group.intervalTicks
-                if endTick > 60 * 180 { issues.append("Wave \(wave.number) has an unbounded schedule") }
+                let validSpawnBounds = group.startTick >= 0 && group.intervalTicks >= 1 && (1...40).contains(group.count)
+                if !validSpawnBounds {
+                    issues.append("Wave \(wave.number) has invalid spawn bounds")
+                } else {
+                    let (span, multiplicationOverflow) = (group.count - 1).multipliedReportingOverflow(by: group.intervalTicks)
+                    let (endTick, additionOverflow) = group.startTick.addingReportingOverflow(span)
+                    if multiplicationOverflow || additionOverflow || endTick > 60 * 180 {
+                        issues.append("Wave \(wave.number) has an unbounded schedule")
+                    }
+                }
             }
             if let bossID = wave.bossID, catalog.bosses[bossID] == nil { issues.append("Wave \(wave.number) references unknown boss \(bossID)") }
             if wave.dropTable.isEmpty { issues.append("Wave \(wave.number) has no drop table") }
             if Set(wave.dropTable.map(\.kind)).count != wave.dropTable.count { issues.append("Wave \(wave.number) has duplicate drop kinds") }
             if wave.dropTable.contains(where: { $0.weight <= 0 }) { issues.append("Wave \(wave.number) has a non-positive drop weight") }
+            var totalDropWeight = 0
+            var dropWeightOverflow = false
+            for item in wave.dropTable where item.weight > 0 {
+                let result = totalDropWeight.addingReportingOverflow(item.weight)
+                totalDropWeight = result.partialValue
+                dropWeightOverflow = dropWeightOverflow || result.overflow
+            }
+            if dropWeightOverflow { issues.append("Wave \(wave.number) drop weights overflow") }
             let expectedCheckpoint = wave.number == 49 || wave.number == 99 || (wave.number < 46 && wave.number % 5 == 0) || (wave.number >= 50 && (wave.number - 49) % 5 == 0)
             if wave.checkpointAfter != expectedCheckpoint { issues.append("Wave \(wave.number) has invalid checkpoint placement") }
         }
@@ -214,7 +229,7 @@ public enum ContentValidator {
         let referencedPatterns = Set(catalog.waves.flatMap { $0.spawnGroups.map(\.weaponPattern) } + catalog.bosses.values.flatMap { $0.phases.map(\.weaponPattern) })
         if referencedPatterns != catalog.patterns { issues.append("Campaign weapon-pattern coverage is incomplete") }
         for boss in catalog.bosses.values {
-            if boss.health <= 0 || boss.collisionRadius <= 0 || boss.score <= 0 { issues.append("Boss \(boss.id) has invalid bounds") }
+            if boss.health <= 0 || boss.collisionRadius <= 0 || boss.score <= 0 || boss.score > Int.max / 4 { issues.append("Boss \(boss.id) has invalid bounds") }
             if boss.phases.count < 2 { issues.append("Boss \(boss.id) must have multiple phases") }
             if boss.phases.first?.healthFraction != 1 { issues.append("Boss \(boss.id) must begin at health fraction 1") }
             for (index, phase) in boss.phases.enumerated() {

@@ -273,7 +273,7 @@ private final class SnapshotRenderer {
     private func renderHUD(_ data: HUDSnapshot) {
         labels["shield"]?.text = "SHIELD  \(Int(data.shield.rounded()))"
         labels["weapon"]?.text = "WEAPON  \(data.weaponTier.rawValue)"
-        labels["score"]?.text = String(format: "SCORE  %09d", data.score)
+        labels["score"]?.text = String(format: "SCORE  %09lld", Int64(data.score))
         labels["wave"]?.text = "WAVE  \(data.wave)"
         labels["ordnance"]?.text = "MISSILES  \(data.missiles)    BOMBS  \(data.bombs)"
         labels["combo"]?.text = data.combo > 1 ? "COMBO ×\(data.combo)" : ""

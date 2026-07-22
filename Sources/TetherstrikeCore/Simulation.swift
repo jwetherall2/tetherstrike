@@ -561,7 +561,7 @@ public struct GameSimulation: Sendable {
             let definition = catalog.enemies[enemy.definitionID]
             let base = enemy.bossID.flatMap { catalog.bosses[$0]?.score } ?? definition?.score ?? 500
             let comboMultiplier = 1 + min(Double(combo), 20) * 0.05
-            score += Int((Double(base) * comboMultiplier * difficulty.scoreMultiplier).rounded())
+            awardScore(Int((Double(base) * comboMultiplier * difficulty.scoreMultiplier).rounded()))
             pendingEvents.append(.enemyDestroyed(id: enemy.id, presentationID: enemy.presentationID))
             if enemy.bossID == nil, definition?.dropEligibility == true, rng.unitDouble() < dropChance(for: currentWave) {
                 let kind = chooseDrop()
@@ -595,7 +595,7 @@ public struct GameSimulation: Sendable {
         case .bomb: player.inventory.bombs = min(Inventory.maximumBombs, player.inventory.bombs + 1)
         case .shield: player.shield = min(100, player.shield + 35)
         }
-        score += Int((250 * difficulty.scoreMultiplier).rounded())
+        awardScore(Int((250 * difficulty.scoreMultiplier).rounded()))
         pendingEvents.append(.pickupCollected(kind))
     }
 
@@ -605,7 +605,7 @@ public struct GameSimulation: Sendable {
         guard allGroupsSpawned, bossDone, enemies.isEmpty else { return }
 
         if !waveTookDamage {
-            score += Int((1_000 * difficulty.scoreMultiplier).rounded())
+            awardScore(Int((1_000 * difficulty.scoreMultiplier).rounded()))
         }
         let completedWave = currentWave
         pendingEvents.append(.waveCompleted(completedWave))
@@ -665,6 +665,12 @@ public struct GameSimulation: Sendable {
     }
 
     private func dropChance(for wave: Int) -> Double { min(0.12 + Double(wave) * 0.0008, 0.2) }
+
+    private mutating func awardScore(_ amount: Int) {
+        guard amount > 0 else { return }
+        let result = score.addingReportingOverflow(amount)
+        score = result.overflow ? Int.max : result.partialValue
+    }
 
     private mutating func makeProjectile(owner: ProjectileOwner, kind: ProjectileKind, position: Vector2, velocity: Vector2, radius: Double, damage: Double) -> ProjectileState {
         ProjectileState(id: takeID(), owner: owner, kind: kind, position: position, velocity: velocity, radius: radius, damage: damage, targetID: nil)

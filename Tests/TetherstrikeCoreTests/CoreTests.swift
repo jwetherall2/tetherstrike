@@ -314,6 +314,46 @@ final class CoreTests: XCTestCase {
         }
     }
 
+    func testContentValidationRejectsOverflowingSchedulesWeightsAndScores() throws {
+        var scheduleContent = try catalog()
+        var wave = scheduleContent.waves[0]
+        var group = try XCTUnwrap(wave.spawnGroups.first)
+        group.startTick = Int.max
+        group.intervalTicks = Int.max
+        group.count = 40
+        wave.spawnGroups[0] = group
+        scheduleContent.waves[0] = wave
+        XCTAssertThrowsError(try ContentValidator.validate(scheduleContent)) { error in
+            XCTAssertTrue(String(describing: error).contains("unbounded schedule"))
+        }
+
+        var weightContent = try catalog()
+        var weightedWave = weightContent.waves[0]
+        weightedWave.dropTable[0].weight = Int.max
+        weightedWave.dropTable[1].weight = Int.max
+        weightContent.waves[0] = weightedWave
+        XCTAssertThrowsError(try ContentValidator.validate(weightContent)) { error in
+            XCTAssertTrue(String(describing: error).contains("drop weights overflow"))
+        }
+
+        var scoreContent = try catalog()
+        var enemy = try XCTUnwrap(scoreContent.enemies["needleScout"])
+        enemy.score = Int.max
+        scoreContent.enemies[enemy.id] = enemy
+        XCTAssertThrowsError(try ContentValidator.validate(scoreContent))
+    }
+
+    func testScoreAwardsSaturateAtMaximumInteger() throws {
+        let checkpoint = Checkpoint(campaignSeed: 0x5A7, bankedScore: Int.max)
+        var game = try GameSimulation(catalog: catalog(), checkpoint: checkpoint)
+        game._testInsertEnemy(definitionID: "needleScout", at: .init(x: 720, y: 400), health: 1)
+        game._testInsertProjectile(owner: .player, kind: .primary, at: .init(x: 720, y: 400))
+
+        game.advance(input: .init())
+
+        XCTAssertEqual(game.score, Int.max)
+    }
+
     func testPauseStopsSimulationTick() throws {
         var game = try GameSimulation(catalog: catalog(), seed: 16)
         game.advance(input: .init(pause: true))
