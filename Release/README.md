@@ -14,6 +14,11 @@ make xcode-test
 
 Complete and record every applicable row in `Release/qualification.md`. Do not
 publish while that record contains a pending or blocked distribution step.
+Use `Release/MANUAL_QUALIFICATION.md` for the human, controller, lifecycle,
+save-condition, clean-install, and M1-class checks. Run `make
+qualification-report` on each test host to capture candidate, hardware,
+controller, signing-readiness, architecture, and checksum evidence without
+recording credential values.
 
 ## Build, sign, and notarize
 

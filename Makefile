@@ -1,4 +1,4 @@
-.PHONY: build check quick-check integration-check resource-check snapshot-check xcode-test ui-test run regenerate-content texture-atlases release-app release-dmg notarize-release
+.PHONY: build check quick-check integration-check resource-check snapshot-check xcode-test ui-test run regenerate-content texture-atlases release-app release-dmg qualification-report notarize-release
 
 build:
 	swift build
@@ -43,6 +43,9 @@ release-app:
 
 release-dmg: release-app
 	Scripts/build-dmg.sh
+
+qualification-report:
+	Scripts/collect-qualification-report.sh
 
 notarize-release: release-dmg
 	Scripts/notarize-release.sh
