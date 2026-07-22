@@ -16,7 +16,6 @@ struct TetherstrikeApp: App {
             CommandGroup(replacing: .newItem) { }
             CommandMenu("Campaign") {
                 Button("Pause / Resume") { model.togglePause() }
-                    .keyboardShortcut(.escape, modifiers: [])
                 Button("Return to Title") { model.quitToTitle() }
             }
         }

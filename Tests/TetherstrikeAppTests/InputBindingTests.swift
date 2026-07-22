@@ -76,6 +76,21 @@ final class InputBindingTests: XCTestCase {
         XCTAssertNotNil(input.frame(bindings: .defaults).pointerTargetX)
     }
 
+    @MainActor
+    func testPauseRemappingDoesNotKeepEscapeActive() {
+        let input = InputCoordinator()
+        var bindings = InputBindings.defaults
+        bindings.keyboard[.pause] = .z
+        bindings.keyboardAlternates[.pause] = nil
+
+        input.keyDown(KeyboardKey.escape.keyCodes.first!)
+        XCTAssertFalse(input.frame(bindings: bindings).pause)
+        input.clearTransientState()
+
+        input.keyDown(KeyboardKey.z.keyCodes.first!)
+        XCTAssertTrue(input.frame(bindings: bindings).pause)
+    }
+
     func testControllerBindingRoundTripPreservesAlternates() throws {
         var bindings = InputBindings.defaults
         bindings.gamepad[.claw] = .leftShoulder
