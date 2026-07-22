@@ -2,8 +2,8 @@
 
 Version: 1.0.0 (build 1)
 
-Unsigned release-candidate code commit: `e39379b4e8da44fdf29fccb58a32b2197d6e472f`
-Unsigned DMG SHA-256: `6ed2d94cebe5f570026b847b768c2524d53d2b6e733cb49e043bbda34aa89b7c`
+Unsigned release-candidate code commit: `6a3f310b5be61191b1b70c0bc54badceca8062eb`
+Unsigned DMG SHA-256: `ac3dc3a90ede12d840194edb11f46be2e1d2ef9f3cd923b34028675efa9f4247`
 
 The checksum above identifies the locally verified unsigned candidate only. Developer ID signing and notarization alter the artifact; record the final public checksum after those steps.
 
@@ -11,16 +11,16 @@ The checksum above identifies the locally verified unsigned candidate only. Deve
 
 | Check | Status | Evidence |
 | --- | --- | --- |
-| Clean-checkout Swift 6 debug/release build | Pass | Fresh `git archive` of candidate `e39379b`: `make check` and the Xcode 26.6 native Release build pass without third-party dependencies or signing secrets; the workspace native UI suite also passes |
+| Clean-checkout Swift 6 debug/release build | Pass | Fresh `git archive` of candidate `6a3f310`: `make check` and the Xcode 26.6 native Release build pass without third-party dependencies or signing secrets; the native UI suite also passes from a privacy-isolated `/tmp` Derived Data path |
 | Core/content/campaign | Pass | `make check`: waves 1–99 on Rookie, Pilot, Ace; all boss phases |
 | Persistence integration | Pass | New, pause, death, retry, checkpoint, quit/resume, malformed/read-only recovery, completion-slot preservation, scores |
-| Resource qualification | Pass | 26 approved ImageGen groups, 128 source/runtime PNGs, seven compiled 1×/2× Retina atlases, 26 audio cues, 127.8 MB |
+| Resource qualification | Pass | 26 approved ImageGen groups with prompts, source assets, taxonomy, and six-category review records; 128 runtime PNGs, seven compiled 1×/2× Retina atlases, 26 audio cues, 127.8 MB |
 | Snapshot qualification | Pass | Six SpriteKit HUD/tether/boss/accessibility/stress rasters plus native title, all six briefings, pause, checkpoint, ending, settings, and 3840×1620 fullscreen attachments generated and visually inspected |
 | 250-projectile simulation stress | Pass on Apple M4 development host | Optimized 600-tick run; M1-class hardware result remains required |
 | Runtime footprint | Pass on Apple M4 development host | Native checkpoint fixture and unsigned Release launch measured approximately 70 MB RSS, below the 500 MB target |
 | Universal binary | Pass | 135 MB app; `lipo` reports `x86_64 arm64` |
 | Unsigned DMG construction/integrity | Pass | 127 MB UDZO image; `hdiutil verify` passed |
-| Full XCTest/UI suite | Pass | 30 SwiftPM tests (3 interaction journeys skipped in the headless runner by design), then 4/4 native macOS UI tests with zero skips or failures; native fixtures verify checkpoint freeze and disconnect-prompt persistence |
+| Full XCTest/UI suite | Pass | 33 SwiftPM tests (3 interaction journeys skipped in the headless runner by design), then 4/4 native macOS UI tests with zero skips or failures; native fixtures verify arrow-key input, checkpoint freeze, and disconnect-prompt persistence |
 
 ## Manual matrix
 
