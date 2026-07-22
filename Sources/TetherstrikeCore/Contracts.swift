@@ -121,6 +121,10 @@ public struct Inventory: Codable, Equatable, Sendable {
 }
 
 public struct Checkpoint: Codable, Equatable, Sendable {
+    public static let designedStartWaves: Set<Int> = [
+        1, 6, 11, 16, 21, 26, 31, 36, 41, 46,
+        50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 99,
+    ]
     public var nextWave: Int
     public var campaignSeed: UInt64
     public var bankedScore: Int
@@ -137,6 +141,10 @@ public struct Checkpoint: Codable, Equatable, Sendable {
 
     public var isWithinGameplayBounds: Bool {
         (1...99).contains(nextWave) && bankedScore >= 0 && inventory.isWithinGameplayBounds
+    }
+
+    public var isDesignedCampaignCheckpoint: Bool {
+        Self.designedStartWaves.contains(nextWave)
     }
 }
 
@@ -256,12 +264,14 @@ public enum SaveMigrator {
         }
         for (difficulty, slot) in save.campaigns {
             guard slot.checkpoint.isWithinGameplayBounds,
+                  slot.checkpoint.isDesignedCampaignCheckpoint,
                   !slot.completed || slot.checkpoint.nextWave == 99 else {
                 throw ProgressValidationError.invalidCampaign(difficulty)
             }
         }
         for (difficulty, entries) in save.scores {
             guard entries.count <= 10,
+                  Set(entries.map(\.id)).count == entries.count,
                   entries.allSatisfy({ entry in
                       entry.score >= 0 && (1...99).contains(entry.wave) && (!entry.completed || entry.wave == 99)
                   }) else {

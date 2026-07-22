@@ -407,11 +407,26 @@ final class CoreTests: XCTestCase {
         ])
         XCTAssertThrowsError(try SaveMigrator.decodeAndMigrate(JSONEncoder().encode(prematurelyCompleted)))
 
+        let nonCheckpointProgress = SaveData(campaigns: [
+            .pilot: CampaignSlot(checkpoint: .init(nextWave: 2, campaignSeed: 1)),
+        ])
+        XCTAssertThrowsError(try SaveMigrator.decodeAndMigrate(JSONEncoder().encode(nonCheckpointProgress)))
+        XCTAssertNoThrow(try GameSimulation(catalog: content, checkpoint: .init(nextWave: 2, campaignSeed: 1)), "test harnesses may still start any playable wave")
+
         let invalidScores = SaveData(scores: [
             .pilot: [HighScore(score: -1, wave: 5, completed: false)],
             .ace: [HighScore(score: 10, wave: 98, completed: true)],
         ])
         XCTAssertThrowsError(try SaveMigrator.decodeAndMigrate(JSONEncoder().encode(invalidScores)))
+
+        let duplicateID = UUID()
+        let duplicateScoreIDs = SaveData(scores: [
+            .pilot: [
+                HighScore(id: duplicateID, score: 100, wave: 2, completed: false),
+                HighScore(id: duplicateID, score: 50, wave: 1, completed: false),
+            ],
+        ])
+        XCTAssertThrowsError(try SaveMigrator.decodeAndMigrate(JSONEncoder().encode(duplicateScoreIDs)))
     }
 
     func testFutureSaveIsRejected() {
