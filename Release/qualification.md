@@ -2,8 +2,8 @@
 
 Version: 1.0.0 (build 1)
 
-Local release-candidate code commit: `b9f520d079253341e8e5fae0d9074fb1c1e94d02`
-Local DMG SHA-256: `3d5dd4e5283edbcc07134d18cb2e8496c558ed4e3d0cba7f4cb00eba5992dac8`
+Local release-candidate code commit: `af07b0cd2febee627b9ea2132ab8916f7fe6d707`
+Local DMG SHA-256: `57940ac50bd9127ff26f9fb47d4f08d599ab21e7ad72d8ee79d5cd889b95b380`
 
 The checksum above identifies the locally verified ad-hoc-signed candidate only. Developer ID signing and notarization alter the artifact; record the final public checksum after those steps.
 
@@ -11,13 +11,13 @@ The checksum above identifies the locally verified ad-hoc-signed candidate only.
 
 | Check | Status | Evidence |
 | --- | --- | --- |
-| Clean-checkout Swift 6 debug/release build | Pass | Fresh `git archive` of candidate `b9f520d`: `make check`, universal `make release-dmg`, and the automatic mounted-artifact verifier pass; the Xcode 26.6 native Release build and analysis also pass without signing secrets; the checked-in native UI target compiles for testing in its privacy-isolated `/tmp` Derived Data path |
+| Clean-checkout Swift 6 debug/release build | Pass | Fresh `git archive` of candidate `af07b0c`: `make check`, universal `make release-dmg`, and the automatic mounted-artifact verifier pass; the Xcode 26.6 native Release build and analysis also pass without signing secrets; the checked-in native UI target compiles for testing in its privacy-isolated `/tmp` Derived Data path |
 | Xcode Release analysis | Pass | `xcodebuild analyze` completes successfully for the native Release scheme with no analyzer findings. |
 | Core/content/campaign | Pass | `make check`: one continuous default-loadout pointer campaign clears waves 1–99 with all 20 checkpoint transitions and zero retries on Rookie, Pilot, and Ace; independent-wave qualification also clears every wave and every boss phase. Unit coverage proves the no-hit wave bonus, damage suppression of that bonus, mid-block score discard, and checkpoint banking of score, weapon tier, and ordnance. Hostile shots have a tested eight-second deterministic lifetime, preventing missed homing fire from accumulating indefinitely; overflowing spawn schedules, drop weights, content scores, and runtime score awards are safely rejected or saturated. |
-| Persistence integration | Pass | New, pause, death, retry, checkpoint, quit/resume, validated interrupted-write promotion, malformed/read-only recovery, semantic and structural corruption rejection, designed-checkpoint enforcement, duplicate score-ID rejection, unknown-difficulty rejection, backup-only startup reconstruction, malformed-primary replacement without backup poisoning, completion-slot preservation, scores |
+| Persistence integration | Pass | New, pause, death, retry, checkpoint, quit/resume, validated interrupted-write promotion, valid-pending recovery past simultaneous primary/backup corruption, damaged-primary preservation, backup reconstruction, malformed/read-only recovery, semantic and structural corruption rejection, designed-checkpoint enforcement, duplicate score-ID rejection, unknown-difficulty rejection, backup-only startup reconstruction, malformed-primary replacement without backup poisoning, completion-slot preservation, scores |
 | Resource qualification | Pass | 26 approved ImageGen groups with prompts, source assets, taxonomy, and six-category review records; 128 runtime PNGs, seven compiled 1×/2× Retina atlases, 26 audio cues, 127.8 MB; enemy, mini-boss, and boss rendering metadata flows from validated content definitions |
 | Snapshot qualification | Pass | Six SpriteKit HUD/tether/boss/accessibility/stress rasters plus native title, all six briefings, focus-loss pause, checkpoint, ending, settings, save notices, and 3840×1620 fullscreen attachments generated and visually inspected |
-| 250-projectile simulation/presentation stress | Pass on Apple M4 development host | Clean-archive optimized run: 0.020 ms maximum simulation tick; 0.513 ms average, 1.151 ms p99, and 2.439 ms maximum SpriteKit synchronization update across 600 measured frames; M1-class hardware result remains required |
+| 250-projectile simulation/presentation stress | Pass on Apple M4 development host | Clean-archive optimized run: 0.006 ms maximum simulation tick; 0.365 ms average, 0.440 ms p99, and 0.958 ms maximum SpriteKit synchronization update across 600 measured frames; M1-class hardware result remains required |
 | Runtime footprint | Pass on Apple M4 development host | Native checkpoint fixture and ad-hoc-signed Release launch measured approximately 70 MB RSS, below the 500 MB target |
 | Universal binary | Pass | 135 MB sealed app; `lipo` reports `x86_64 arm64`. Both arm64 and packaged x86_64 executables remain running after startup, with no loader or resource error output. |
 | Runtime dependency and search-path audit | Pass | SwiftPM reports no external dependencies; `otool` reports only Apple system libraries/frameworks, `/usr/lib/swift`, and the bundle-local loader path. Packaging removes and rejects Xcode developer-directory `LC_RPATH` entries. |
