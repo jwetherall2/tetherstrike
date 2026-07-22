@@ -84,6 +84,7 @@ final class GameModel: ObservableObject, GameSceneDriver {
 
     func startNewCampaign(_ difficulty: Difficulty) {
         guard let catalog else { return }
+        input.clearTransientState()
         selectedDifficulty = difficulty
         let seed = UInt64(Date().timeIntervalSince1970 * 1_000) ^ UInt64.random(in: 1...UInt64.max)
         let checkpoint = Checkpoint(campaignSeed: seed)
@@ -102,6 +103,7 @@ final class GameModel: ObservableObject, GameSceneDriver {
     func continueCampaign(_ difficulty: Difficulty? = nil) {
         let selected = difficulty ?? preferredContinueDifficulty()
         guard let catalog, let slot = saveData.campaigns[selected], !slot.completed else { screen = .newCampaign; return }
+        input.clearTransientState()
         selectedDifficulty = selected
         do {
             simulation = try GameSimulation(catalog: catalog, difficulty: selected, seed: slot.checkpoint.campaignSeed, checkpoint: slot.checkpoint)
@@ -116,6 +118,8 @@ final class GameModel: ObservableObject, GameSceneDriver {
     }
 
     func beginBriefedWave() {
+        simulation?.setPaused(false)
+        input.clearTransientState()
         screen = .gameplay
         if currentSnapshot?.hud.wave == 1, tutorialStep < 3 { overlay = .tutorial(tutorialStep) }
         else { overlay = nil }
@@ -130,6 +134,11 @@ final class GameModel: ObservableObject, GameSceneDriver {
         if [17, 33, 50, 67, 84].contains(wave) {
             scene.preload(sector: sector)
             screen = .briefing(sector)
+        } else {
+            simulation?.setPaused(false)
+            input.clearTransientState()
+            scene.resetClock()
+            audio.resume()
         }
     }
 
@@ -155,6 +164,7 @@ final class GameModel: ObservableObject, GameSceneDriver {
 
     func retryBlock() {
         simulation?.restoreCheckpoint()
+        input.clearTransientState()
         currentSnapshot = simulation?.snapshot()
         overlay = nil
         screen = .gameplay
@@ -163,12 +173,17 @@ final class GameModel: ObservableObject, GameSceneDriver {
 
     func quitToTitle() {
         if let simulation {
-            saveData.campaigns[selectedDifficulty] = CampaignSlot(checkpoint: simulation.checkpoint)
+            saveData.campaigns[selectedDifficulty] = CampaignSavePolicy.slotWhenLeavingCampaign(
+                checkpoint: simulation.checkpoint,
+                status: simulation.status,
+                existing: saveData.campaigns[selectedDifficulty]
+            )
             if simulation.status == .destroyed {
                 saveData.record(.init(score: simulation.bankedScore, wave: simulation.currentWave, completed: false), difficulty: selectedDifficulty)
             }
             persistSave()
         }
+        input.clearTransientState()
         simulation = nil; currentSnapshot = nil; overlay = nil; screen = .title
         audio.playMusic("title-loop")
     }
@@ -178,7 +193,8 @@ final class GameModel: ObservableObject, GameSceneDriver {
         audio.apply(settings: settings)
         let frame = input.frame(bindings: settings.bindings)
         updateTutorial(with: frame)
-        game.advance(realTime: deltaTime, accumulator: &accumulator, input: frame)
+        let consumedInputFrames = game.advance(realTime: deltaTime, accumulator: &accumulator, input: frame)
+        if consumedInputFrames > 0 { input.consumePendingPresses() }
         let events = game.drainEvents()
         simulation = game
         let snapshot = game.snapshot()
@@ -231,9 +247,16 @@ final class GameModel: ObservableObject, GameSceneDriver {
             case .bossPhaseChanged: audio.playEffect("alert")
             case .pickupCollected(let kind): audio.playEffect("pickup-\(kind.rawValue)")
             case .pauseChanged(let paused):
-                overlay = paused ? .paused : nil
+                if paused {
+                    if overlay != .controllerDisconnected, !isCheckpointOverlay { overlay = .paused }
+                } else {
+                    overlay = nil
+                }
                 if paused { audio.pause() } else { audio.resume() }
             case .checkpoint(let checkpoint):
+                simulation?.setPaused(true)
+                input.clearTransientState()
+                audio.pause()
                 saveData.campaigns[selectedDifficulty] = CampaignSlot(checkpoint: checkpoint)
                 persistSave()
                 scene.preload(sector: Sector.forWave(checkpoint.nextWave))
@@ -264,6 +287,11 @@ final class GameModel: ObservableObject, GameSceneDriver {
         saveData.lastUsedInputProfile = input.controllerWasActive ? "extendedGamepad" : (input.pointerNormalizedX == nil ? "keyboard" : "mouseKeyboard")
         do { try store.save(saveData) }
         catch { saveNotice = "Progress could not be saved: \(error.localizedDescription)" }
+    }
+
+    private var isCheckpointOverlay: Bool {
+        if case .checkpoint = overlay { return true }
+        return false
     }
 
     private func handleControllerDisconnect() {
@@ -304,12 +332,18 @@ final class GameModel: ObservableObject, GameSceneDriver {
     }
 
     private func validateRuntimeResources() throws {
-        let art = [
-            "opening", "ending", "player-tier-1", "player-tier-2", "player-tier-3", "player-tier-4", "player-hit", "player-shield", "claw-head",
+        let enemyArt = [
             "needleScout", "arcWeaver", "relayMite", "umbraSkate", "vaultLeech", "furnaceRay", "cinderEscort", "vectorShrike",
-            "bastionPod", "helixWarden", "crownEngine", "umbraRegent", "umbraRegent-phase-2", "umbraRegent-phase-3", "vectorHeart", "vectorHeart-phase-2", "vectorHeart-phase-3", "vectorHeart-phase-4",
-            "pickup-weapon", "pickup-missile", "pickup-bomb", "pickup-shield", "projectile-primary-1", "projectile-missile", "projectile-hostile-orb", "projectile-hostile-homing",
-        ] + Sector.allCases.flatMap { sector -> [String] in
+            "bastionPod", "helixWarden", "crownEngine",
+        ].flatMap { [$0, "\($0)-fire", "\($0)-damaged", "\($0)-destroy"] }
+        let art = [
+            "opening", "ending", "player-tier-1", "player-tier-2", "player-tier-3", "player-tier-4", "player-thrust-1", "player-thrust-2", "player-hit", "player-shield",
+            "player-destroy-1", "player-destroy-2", "player-destroy-3", "player-destroy-4", "claw-head", "claw-link", "effect-explosion", "effect-debris",
+            "umbraRegent", "umbraRegent-phase-2", "umbraRegent-phase-3", "umbraRegent-phase-3-damaged", "umbraRegent-damaged", "umbraRegent-destroy",
+            "vectorHeart", "vectorHeart-phase-2", "vectorHeart-phase-3", "vectorHeart-phase-4", "vectorHeart-damaged", "vectorHeart-destroy",
+            "pickup-weapon", "pickup-missile", "pickup-bomb", "pickup-shield", "projectile-primary-1", "projectile-primary-2", "projectile-primary-3", "projectile-missile",
+            "projectile-hostile-orb", "projectile-hostile-needle", "projectile-hostile-spread", "projectile-hostile-homing",
+        ] + enemyArt + Sector.allCases.flatMap { sector -> [String] in
             let prefix: String
             switch sector {
             case .frontierAlarm: prefix = "sector-frontier-alarm"
@@ -348,7 +382,7 @@ final class GameModel: ObservableObject, GameSceneDriver {
             simulation = try? GameSimulation(catalog: catalog, difficulty: .pilot, checkpoint: checkpoint)
             currentSnapshot = simulation?.snapshot()
             screen = .gameplay
-            overlay = .checkpoint(checkpoint)
+            process([.checkpoint(checkpoint)])
         case "pause":
             guard let catalog else { return }
             let checkpoint = Checkpoint(nextWave: 84, campaignSeed: 0x51A8, bankedScore: 456_700, inventory: .init(missiles: 5, bombs: 3), weaponTier: .triple)
@@ -357,6 +391,14 @@ final class GameModel: ObservableObject, GameSceneDriver {
             currentSnapshot = simulation?.snapshot()
             screen = .gameplay
             overlay = .paused
+        case "controller-disconnected":
+            guard let catalog else { return }
+            let checkpoint = Checkpoint(nextWave: 17, campaignSeed: 0x51A9, bankedScore: 78_900, inventory: .init(missiles: 4, bombs: 2), weaponTier: .twin)
+            simulation = try? GameSimulation(catalog: catalog, difficulty: .pilot, checkpoint: checkpoint)
+            simulation?.setPaused(true)
+            currentSnapshot = simulation?.snapshot()
+            screen = .gameplay
+            overlay = .controllerDisconnected
         case "briefing-frontier-alarm": screen = .briefing(.frontierAlarm)
         case "briefing-shattered-relay": screen = .briefing(.shatteredRelay)
         case "briefing-umbra-gate": screen = .briefing(.umbraGate)

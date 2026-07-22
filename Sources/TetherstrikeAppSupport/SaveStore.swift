@@ -7,6 +7,19 @@ public enum SaveLoadResult: Sendable {
     case recoveredFromBackup(SaveData)
 }
 
+public enum CampaignSavePolicy {
+    public static func slotWhenLeavingCampaign(
+        checkpoint: Checkpoint,
+        status: SimulationStatus,
+        existing: CampaignSlot?
+    ) -> CampaignSlot {
+        CampaignSlot(
+            checkpoint: checkpoint,
+            completed: status == .completed || existing?.completed == true
+        )
+    }
+}
+
 public struct SaveStore: Sendable {
     public let directory: URL
     public var primaryURL: URL { directory.appendingPathComponent("save.json") }

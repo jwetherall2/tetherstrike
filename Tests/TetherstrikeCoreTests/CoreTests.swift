@@ -54,6 +54,16 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(atSixty.snapshot(), atOneTwenty.snapshot())
     }
 
+    func testRealTimeAdvanceReportsWhenInputWasConsumed() throws {
+        let content = try catalog()
+        var game = try GameSimulation(catalog: content, seed: 0x1A7C)
+        var accumulator = 0.0
+        XCTAssertEqual(game.advance(realTime: 1.0 / 120, accumulator: &accumulator, input: .init(isFiring: true)), 0)
+        XCTAssertTrue(game.projectiles.isEmpty)
+        XCTAssertEqual(game.advance(realTime: 1.0 / 120, accumulator: &accumulator, input: .init(isFiring: true)), 1)
+        XCTAssertFalse(game.projectiles.isEmpty)
+    }
+
     func testMovementClampsToArena() throws {
         var game = try GameSimulation(catalog: catalog(), seed: 8)
         for _ in 0..<1_000 { game.advance(input: .init(moveAxis: -1)) }

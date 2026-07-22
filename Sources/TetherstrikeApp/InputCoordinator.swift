@@ -66,7 +66,7 @@ final class InputCoordinator: NSObject, ObservableObject {
         } else {
             selectedAxis = 0; pointerTargetX = nil
         }
-        let frame = InputFrame(
+        return InputFrame(
             moveAxis: selectedAxis,
             pointerTargetX: pointerTargetX,
             isFiring: keyboard(.fire) || button(.fire) || activeMouseButtons.contains(0),
@@ -75,10 +75,12 @@ final class InputCoordinator: NSObject, ObservableObject {
             detonateBomb: keyboard(.bomb) || button(.bomb),
             pause: keyboard(.pause) || button(.pause)
         )
+    }
+
+    func consumePendingPresses() {
         pendingKeyPresses.removeAll(keepingCapacity: true)
         pendingMousePresses.removeAll(keepingCapacity: true)
         pendingControllerPresses.removeAll(keepingCapacity: true)
-        return frame
     }
 
     @objc private func controllerConnectedNotification(_ note: Notification) {

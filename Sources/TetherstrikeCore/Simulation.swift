@@ -193,7 +193,8 @@ public struct GameSimulation: Sendable {
         lastClawInput = input.deployClaw
     }
 
-    public mutating func advance(realTime: TimeInterval, accumulator: inout TimeInterval, input: InputFrame, maxSteps: Int = 8) {
+    @discardableResult
+    public mutating func advance(realTime: TimeInterval, accumulator: inout TimeInterval, input: InputFrame, maxSteps: Int = 8) -> Int {
         accumulator += min(max(realTime, 0), 0.25)
         var steps = 0
         while accumulator >= Self.fixedTimeStep && steps < maxSteps {
@@ -202,6 +203,7 @@ public struct GameSimulation: Sendable {
             steps += 1
         }
         if steps == maxSteps { accumulator = min(accumulator, Self.fixedTimeStep) }
+        return steps
     }
 
     public mutating func drainEvents() -> [GameEvent] {

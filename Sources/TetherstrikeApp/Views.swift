@@ -208,6 +208,13 @@ private struct GameplayView: View {
         ZStack {
             GameCanvas(scene: model.scene, input: model.input).aspectRatio(16 / 10, contentMode: .fit).background(.black)
             if let overlay = model.overlay { GameOverlayView(model: model, overlay: overlay) }
+#if DEBUG
+            Text("Simulation tick \(model.currentSnapshot?.tick ?? -1)")
+                .font(.system(size: 1))
+                .foregroundStyle(.clear)
+                .frame(width: 1, height: 1)
+                .accessibilityIdentifier("simulation-tick")
+#endif
         }.background(.black)
     }
 }

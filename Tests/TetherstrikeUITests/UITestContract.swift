@@ -86,14 +86,23 @@ final class UITestContract: XCTestCase {
             attach(app, name: "fixture-\(fixture)")
             app.terminate()
         }
-        for fixture in ["checkpoint", "pause", "ending", "scores-unlocked"] {
+        for fixture in ["checkpoint", "pause", "controller-disconnected", "ending", "scores-unlocked"] {
             let app = try application(saveName: fixture)
             app.launchEnvironment["TETHERSTRIKE_UI_FIXTURE"] = fixture
             app.launch()
             app.activate()
             XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 20))
-            if fixture == "scores-unlocked" {
+            if fixture == "checkpoint" {
+                let simulationTick = app.staticTexts["simulation-tick"]
+                XCTAssertTrue(simulationTick.waitForExistence(timeout: 10))
+                let initialTick = simulationTick.label
+                Thread.sleep(forTimeInterval: 1)
+                XCTAssertEqual(simulationTick.label, initialTick, "checkpoint overlay allowed simulation advancement")
+            } else if fixture == "scores-unlocked" {
                 XCTAssertTrue(app.staticTexts["Ending Card Unlocked"].waitForExistence(timeout: 10))
+            } else if fixture == "controller-disconnected" {
+                XCTAssertTrue(app.staticTexts["CONTROLLER DISCONNECTED"].waitForExistence(timeout: 10))
+                XCTAssertFalse(app.staticTexts["PAUSED"].exists)
             }
             attach(app, name: "fixture-\(fixture)")
             app.terminate()

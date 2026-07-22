@@ -120,6 +120,20 @@ func runIntegrationChecks() throws {
     try require(completed.campaigns[.rookie]?.completed == true, "completed campaign slot was not persisted")
     try require(completed.scores[.rookie]?.first?.score == endingScore, "completion score was not persisted")
 
+    let completedSlot = CampaignSlot(checkpoint: endingGame.checkpoint, completed: true)
+    let preservedCompletion = CampaignSavePolicy.slotWhenLeavingCampaign(
+        checkpoint: endingGame.checkpoint,
+        status: .playing,
+        existing: completedSlot
+    )
+    try require(preservedCompletion.completed, "leaving the ending flow reopened a completed campaign")
+    let newlyCompleted = CampaignSavePolicy.slotWhenLeavingCampaign(
+        checkpoint: endingGame.checkpoint,
+        status: .completed,
+        existing: nil
+    )
+    try require(newlyCompleted.completed, "completed simulation was not stored as completed")
+
     print("PASS: new game, pause, death, retry, checkpoint, quit, resume, malformed/read-only save recovery, completion, and score recording")
 }
 
