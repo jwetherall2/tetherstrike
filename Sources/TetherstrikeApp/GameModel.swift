@@ -34,6 +34,7 @@ final class GameModel: ObservableObject, GameSceneDriver {
     private var tutorialStep = 0
 
     var presentationSettings: PresentationSettings { settings.presentation }
+    var renderInterpolationAlpha: Double { min(max(accumulator / GameSimulation.fixedTimeStep, 0), 1) }
 
     init(store: SaveStore? = nil) {
         #if DEBUG

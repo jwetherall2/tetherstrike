@@ -5,8 +5,13 @@ import TetherstrikeCore
 public protocol GameSceneDriver: AnyObject {
     var currentSnapshot: GameSnapshot? { get }
     var presentationSettings: PresentationSettings { get }
+    var renderInterpolationAlpha: Double { get }
     func advance(deltaTime: TimeInterval)
     func drainPresentationEvents() -> [GameEvent]
+}
+
+public extension GameSceneDriver {
+    var renderInterpolationAlpha: Double { 1 }
 }
 
 @MainActor
@@ -37,10 +42,10 @@ public final class TetherstrikeScene: SKScene {
         driver?.advance(deltaTime: delta)
         guard let driver, let snapshot = driver.currentSnapshot else { return }
         renderer.settings = driver.presentationSettings
-        renderer.render(snapshot: snapshot, events: driver.drainPresentationEvents(), in: self)
+        renderer.render(snapshot: snapshot, interpolationAlpha: driver.renderInterpolationAlpha, events: driver.drainPresentationEvents(), in: self)
     }
 
-    public func resetClock() { lastUpdateTime = nil }
+    public func resetClock() { lastUpdateTime = nil; renderer.resetInterpolation() }
     public func preload(sector: Sector) { renderer.preload(sector: sector) }
 }
 
@@ -74,6 +79,7 @@ private final class SnapshotRenderer {
     private var atlasCache: [String: SKTextureAtlas] = [:]
     private var labels: [String: SKLabelNode] = [:]
     private var hitUntilTick = -1
+    private var previousSnapshot: GameSnapshot?
     private var installed = false
 
     func install(in scene: SKScene) {
@@ -104,7 +110,11 @@ private final class SnapshotRenderer {
         world.addChild(clawHead)
     }
 
-    func render(snapshot: GameSnapshot, events: [GameEvent], in scene: SKScene) {
+    func render(snapshot: GameSnapshot, interpolationAlpha: Double, events: [GameEvent], in scene: SKScene) {
+        let prior = previousSnapshot
+        let previousEnemies = Dictionary(uniqueKeysWithValues: (prior?.enemies ?? []).map { ($0.id, $0.position) })
+        let previousProjectiles = Dictionary(uniqueKeysWithValues: (prior?.projectiles ?? []).map { ($0.id, $0.position) })
+        let previousPickups = Dictionary(uniqueKeysWithValues: (prior?.pickups ?? []).map { ($0.id, $0.position) })
         player.position = point(snapshot.player.position)
         playerThrust.position = .init(x: player.position.x, y: player.position.y - 27)
         playerThrust.texture = croppedTexture(named: (snapshot.tick / 6).isMultiple(of: 2) ? "player-thrust-1" : "player-thrust-2", bottomFraction: 0.30)
@@ -115,12 +125,15 @@ private final class SnapshotRenderer {
         updateBackground(wave: snapshot.hud.wave, tick: snapshot.tick)
         consume(events, tick: snapshot.tick, scene: scene)
         player.texture = texture(named: snapshot.tick <= hitUntilTick ? "player-hit" : "player-tier-\(snapshot.player.weaponTier.rawValue)")
-        renderEnemies(snapshot.enemies, tick: snapshot.tick)
-        renderProjectiles(snapshot.projectiles)
-        renderPickups(snapshot.pickups)
-        renderClaw(snapshot.claw, playerX: snapshot.player.position.x)
+        renderEnemies(snapshot.enemies, previousPositions: previousEnemies, interpolationAlpha: interpolationAlpha, tick: snapshot.tick)
+        renderProjectiles(snapshot.projectiles, previousPositions: previousProjectiles, interpolationAlpha: interpolationAlpha)
+        renderPickups(snapshot.pickups, previousPositions: previousPickups, interpolationAlpha: interpolationAlpha)
+        renderClaw(snapshot.claw, previous: prior?.claw, playerX: snapshot.player.position.x, interpolationAlpha: interpolationAlpha)
         renderHUD(snapshot.hud)
+        previousSnapshot = snapshot
     }
+
+    func resetInterpolation() { previousSnapshot = nil }
 
     private func configurePlayer() {
         playerThrust.size = .init(width: 58, height: 24)
@@ -136,7 +149,7 @@ private final class SnapshotRenderer {
         shield.zPosition = 21
     }
 
-    private func renderEnemies(_ enemies: [EnemyState], tick: Int) {
+    private func renderEnemies(_ enemies: [EnemyState], previousPositions: [EntityID: Vector2], interpolationAlpha: Double, tick: Int) {
         let live = Set(enemies.map(\.id))
         for id in enemyNodes.keys where !live.contains(id) {
             guard let node = enemyNodes.removeValue(forKey: id) else { continue }
@@ -154,7 +167,7 @@ private final class SnapshotRenderer {
                 enemyNodes[enemy.id] = node
                 return node
             }()
-            node.position = point(enemy.position)
+            node.position = point(interpolated(previous: previousPositions[enemy.id], current: enemy.position, alpha: interpolationAlpha))
             let fraction = max(0, enemy.health / enemy.maxHealth)
             if let bossID = enemy.bossID {
                 let phaseName = enemy.bossPhase == 0 ? bossID : "\(bossID)-phase-\(enemy.bossPhase + 1)"
@@ -171,7 +184,7 @@ private final class SnapshotRenderer {
         }
     }
 
-    private func renderProjectiles(_ projectiles: [ProjectileState]) {
+    private func renderProjectiles(_ projectiles: [ProjectileState], previousPositions: [EntityID: Vector2], interpolationAlpha: Double) {
         let live = Set(projectiles.map(\.id))
         for id in projectileNodes.keys where !live.contains(id) {
             guard let node = projectileNodes.removeValue(forKey: id) else { continue }
@@ -197,7 +210,7 @@ private final class SnapshotRenderer {
                 projectileNodes[projectile.id] = node
                 return node
             }()
-            node.position = point(projectile.position)
+            node.position = point(interpolated(previous: previousPositions[projectile.id], current: projectile.position, alpha: interpolationAlpha))
             node.color = projectile.owner == .player ? .cyan : .systemYellow
             node.colorBlendFactor = settings.highContrastProjectiles ? 0.72 : 0
             node.setScale(settings.highContrastProjectiles ? 1.18 : 1)
@@ -205,7 +218,7 @@ private final class SnapshotRenderer {
         }
     }
 
-    private func renderPickups(_ pickups: [PickupState]) {
+    private func renderPickups(_ pickups: [PickupState], previousPositions: [EntityID: Vector2], interpolationAlpha: Double) {
         let live = Set(pickups.map(\.id))
         for id in pickupNodes.keys where !live.contains(id) {
             guard let node = pickupNodes.removeValue(forKey: id) else { continue }
@@ -221,23 +234,26 @@ private final class SnapshotRenderer {
                 pickupNodes[pickup.id] = node
                 return node
             }()
-            node.position = point(pickup.position)
+            node.position = point(interpolated(previous: previousPositions[pickup.id], current: pickup.position, alpha: interpolationAlpha))
             node.zRotation += 0.02
         }
     }
 
-    private func renderClaw(_ claw: ClawState, playerX: Double) {
+    private func renderClaw(_ claw: ClawState, previous: ClawState?, playerX: Double, interpolationAlpha: Double) {
         guard claw.isActive else {
             clawLine.path = nil; clawHead.isHidden = true
             clawLinks.forEach { $0.isHidden = true }
             return
         }
+        let headY = previous.map {
+            PresentationInterpolation.scalar(previous: $0.headY, current: claw.headY, alpha: interpolationAlpha)
+        } ?? claw.headY
         let path = CGMutablePath()
         let startY = Arena.playerY + 28
         path.move(to: .init(x: playerX, y: startY))
-        path.addLine(to: .init(x: playerX, y: claw.headY))
+        path.addLine(to: .init(x: playerX, y: headY))
         clawLine.path = path
-        let length = max(0, claw.headY - startY)
+        let length = max(0, headY - startY)
         let linkCount = max(0, Int(length / 24))
         while clawLinks.count < linkCount {
             let link = SKSpriteNode(texture: texture(named: "claw-link"))
@@ -252,7 +268,7 @@ private final class SnapshotRenderer {
             if index < linkCount { link.position = .init(x: playerX, y: startY + Double(index + 1) * 24) }
         }
         clawHead.isHidden = false
-        clawHead.position = .init(x: playerX, y: claw.headY)
+        clawHead.position = .init(x: playerX, y: headY)
     }
 
     private func renderHUD(_ data: HUDSnapshot) {
@@ -461,6 +477,10 @@ private final class SnapshotRenderer {
     }
 
     private func point(_ vector: Vector2) -> CGPoint { .init(x: vector.x, y: vector.y) }
+
+    private func interpolated(previous: Vector2?, current: Vector2, alpha: Double) -> Vector2 {
+        previous.map { PresentationInterpolation.vector(previous: $0, current: current, alpha: alpha) } ?? current
+    }
 
     func preload(sector: Sector) {
         let prefix: String

@@ -1,4 +1,5 @@
 import Foundation
+import TetherstrikeCore
 
 public struct PresentationSettings: Equatable, Sendable {
     public var highContrastProjectiles: Bool
@@ -14,4 +15,18 @@ public struct PresentationSettings: Equatable, Sendable {
 
 public enum TetherstrikePresentationModule {
     public static let logicalCanvasSize = (width: 1_440.0, height: 900.0)
+}
+
+enum PresentationInterpolation {
+    static func scalar(previous: Double, current: Double, alpha: Double) -> Double {
+        let alpha = min(max(alpha, 0), 1)
+        return previous + (current - previous) * alpha
+    }
+
+    static func vector(previous: Vector2, current: Vector2, alpha: Double) -> Vector2 {
+        .init(
+            x: scalar(previous: previous.x, current: current.x, alpha: alpha),
+            y: scalar(previous: previous.y, current: current.y, alpha: alpha)
+        )
+    }
 }
