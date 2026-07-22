@@ -82,6 +82,15 @@ func runSnapshotChecks() throws {
     let accessibleDriver = StaticDriver(snapshot: accessible.snapshot(), settings: .init(highContrastProjectiles: true, reducedFlashing: true, screenShake: 0), events: hitEvents)
     _ = try writeSnapshot(name: "accessibility-960x600", size: .init(width: 960, height: 600), driver: accessibleDriver, output: output)
 
+    var tether = try GameSimulation(catalog: catalog, difficulty: .pilot, seed: 0xC1A0)
+    tether._testInsertPickup(.weapon, at: .init(x: tether.player.position.x + 130, y: Arena.playerY + 280))
+    tether.advance(input: .init(deployClaw: true))
+    for _ in 0..<24 { tether.advance(input: .init()) }
+    let tetherEvents = tether.drainEvents()
+    guard tether.claw.isActive else { throw SnapshotFailure(description: "tether snapshot has no active tether") }
+    let tetherDriver = StaticDriver(snapshot: tether.snapshot(), events: tetherEvents)
+    _ = try writeSnapshot(name: "tether-960x600", size: .init(width: 960, height: 600), driver: tetherDriver, output: output)
+
     var boss = try GameSimulation(catalog: catalog, difficulty: .ace, checkpoint: .init(nextWave: 49, campaignSeed: 0xB055, inventory: .init(missiles: 9, bombs: 5), weaponTier: .quad))
     for _ in 0..<100 { boss.advance(input: .init()) }
     _ = boss.drainEvents()
@@ -100,7 +109,7 @@ func runSnapshotChecks() throws {
     // the core verifier separately enforces the 33 ms simulation budget.
     if stressTime > 500 { throw SnapshotFailure(description: String(format: "250-projectile raster readback appears stalled: %.2f ms", stressTime)) }
 
-    print(String(format: "PASS: five SpriteKit snapshots at 960×600/1440×900; normal %.2f ms, 250-projectile %.2f ms", normalTime, stressTime))
+    print(String(format: "PASS: six SpriteKit snapshots at 960×600/1440×900; normal %.2f ms, 250-projectile %.2f ms", normalTime, stressTime))
     print("Snapshots: \(output.path)")
 }
 

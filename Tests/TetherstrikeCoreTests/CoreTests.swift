@@ -163,6 +163,30 @@ final class CoreTests: XCTestCase {
         XCTAssertNotEqual(after.velocity, before.velocity)
     }
 
+    func testEnemyWeaponPatternsEmitDistinctProjectileKindsAndFireEvents() throws {
+        let content = try catalog()
+        let cases: [(wave: Int, kind: ProjectileKind)] = [
+            (1, .hostileNeedle),
+            (2, .hostileSpread),
+            (3, .homingHostile),
+            (4, .hostile),
+        ]
+
+        for item in cases {
+            var game = try GameSimulation(catalog: content, checkpoint: .init(nextWave: item.wave, campaignSeed: UInt64(200 + item.wave)))
+            var observedFireEvent = false
+            for _ in 0..<400 {
+                game.advance(input: .init(moveAxis: -1))
+                observedFireEvent = observedFireEvent || game.drainEvents().contains { event in
+                    if case .enemyFired = event { true } else { false }
+                }
+                if game.projectiles.contains(where: { $0.kind == item.kind }) { break }
+            }
+            XCTAssertTrue(game.projectiles.contains(where: { $0.kind == item.kind }), "wave \(item.wave) did not emit \(item.kind)")
+            XCTAssertTrue(observedFireEvent, "wave \(item.wave) did not emit an enemy-fire presentation event")
+        }
+    }
+
     func testClawCapturesOnlyFirstPickupAndAppliesOnRetraction() throws {
         var game = try GameSimulation(catalog: catalog(), seed: 14)
         let x = game.player.position.x

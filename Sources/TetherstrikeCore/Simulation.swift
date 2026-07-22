@@ -103,6 +103,7 @@ public enum GameEvent: Equatable, Sendable {
     case clawCaptured(PickupKind)
     case shieldHit(amount: Double)
     case shieldRechargeStarted
+    case enemyFired(id: EntityID, definitionID: String)
     case enemyDestroyed(id: EntityID, definitionID: String)
     case bossPhaseChanged(id: String, phase: Int)
     case pickupSpawned(PickupKind)
@@ -467,10 +468,17 @@ public struct GameSimulation: Sendable {
         case "homing": velocities = [towardPlayer * 0.88]
         default: velocities = [towardPlayer]
         }
+        let kind: ProjectileKind
+        switch enemy.pattern {
+        case "direct": kind = .hostileNeedle
+        case "spread", "radial": kind = .hostileSpread
+        case "homing": kind = .homingHostile
+        default: kind = .hostile
+        }
         for velocity in velocities {
-            let kind: ProjectileKind = enemy.pattern == "homing" ? .homingHostile : .hostile
             projectiles.append(makeProjectile(owner: .enemy, kind: kind, position: origin, velocity: velocity, radius: 7, damage: 12 * difficulty.damageMultiplier))
         }
+        pendingEvents.append(.enemyFired(id: enemy.id, definitionID: enemy.definitionID))
     }
 
     private mutating func updateProjectiles() {

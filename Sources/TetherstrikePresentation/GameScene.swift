@@ -52,9 +52,14 @@ private final class SnapshotRenderer {
     private let effects = SKNode()
     private let hud = SKNode()
     private let player = SKSpriteNode()
+    private let playerThrust = SKSpriteNode()
     private let shield = SKSpriteNode()
     private let clawLine = SKShapeNode()
     private let clawHead = SKSpriteNode()
+    private var clawLinks: [SKSpriteNode] = []
+    private let shieldMeterFill = SKShapeNode()
+    private let bossMeterBackground = SKShapeNode()
+    private let bossMeterFill = SKShapeNode()
     private let backgroundCrop = SKCropNode()
     private var backgroundLayers: [SKSpriteNode] = []
     private var renderedSector: Sector?
@@ -64,6 +69,7 @@ private final class SnapshotRenderer {
     private var enemyPool: [SKSpriteNode] = []
     private var projectilePool: [SKSpriteNode] = []
     private var pickupPool: [SKSpriteNode] = []
+    private var enemyFireUntilTick: [EntityID: Int] = [:]
     private var textureCache: [String: SKTexture] = [:]
     private var atlasCache: [String: SKTextureAtlas] = [:]
     private var labels: [String: SKLabelNode] = [:]
@@ -83,6 +89,7 @@ private final class SnapshotRenderer {
         makeBackdrop(in: world)
         makeConsoles(in: hud)
         configurePlayer()
+        world.addChild(playerThrust)
         world.addChild(player)
         world.addChild(shield)
         clawLine.strokeColor = .cyan
@@ -99,13 +106,16 @@ private final class SnapshotRenderer {
 
     func render(snapshot: GameSnapshot, events: [GameEvent], in scene: SKScene) {
         player.position = point(snapshot.player.position)
+        playerThrust.position = .init(x: player.position.x, y: player.position.y - 27)
+        playerThrust.texture = croppedTexture(named: (snapshot.tick / 6).isMultiple(of: 2) ? "player-thrust-1" : "player-thrust-2", bottomFraction: 0.30)
+        playerThrust.alpha = snapshot.player.alive ? 0.94 : 0
         player.alpha = snapshot.player.alive ? 1 : 0
         shield.position = player.position
         shield.alpha = snapshot.player.alive && snapshot.player.shield > 0 ? CGFloat(0.10 + (100 - snapshot.player.shield) / 100 * 0.38) : 0
         updateBackground(wave: snapshot.hud.wave, tick: snapshot.tick)
         consume(events, tick: snapshot.tick, scene: scene)
         player.texture = texture(named: snapshot.tick <= hitUntilTick ? "player-hit" : "player-tier-\(snapshot.player.weaponTier.rawValue)")
-        renderEnemies(snapshot.enemies)
+        renderEnemies(snapshot.enemies, tick: snapshot.tick)
         renderProjectiles(snapshot.projectiles)
         renderPickups(snapshot.pickups)
         renderClaw(snapshot.claw, playerX: snapshot.player.position.x)
@@ -113,6 +123,9 @@ private final class SnapshotRenderer {
     }
 
     private func configurePlayer() {
+        playerThrust.size = .init(width: 58, height: 24)
+        playerThrust.zPosition = 19
+        playerThrust.blendMode = .add
         player.size = .init(width: 58, height: 72)
         player.color = .white
         player.colorBlendFactor = 0
@@ -123,10 +136,11 @@ private final class SnapshotRenderer {
         shield.zPosition = 21
     }
 
-    private func renderEnemies(_ enemies: [EnemyState]) {
+    private func renderEnemies(_ enemies: [EnemyState], tick: Int) {
         let live = Set(enemies.map(\.id))
         for id in enemyNodes.keys where !live.contains(id) {
             guard let node = enemyNodes.removeValue(forKey: id) else { continue }
+            enemyFireUntilTick.removeValue(forKey: id)
             recycle(node, into: &enemyPool)
         }
         for enemy in enemies {
@@ -145,7 +159,13 @@ private final class SnapshotRenderer {
             if let bossID = enemy.bossID {
                 let phaseName = enemy.bossPhase == 0 ? bossID : "\(bossID)-phase-\(enemy.bossPhase + 1)"
                 node.texture = texture(named: fraction < 0.18 ? "\(bossID)-damaged" : phaseName) ?? node.texture
-            } else if fraction < 0.35, let damaged = texture(named: "\(enemy.definitionID)-damaged") { node.texture = damaged }
+            } else if fraction < 0.35, let damaged = texture(named: "\(enemy.definitionID)-damaged") {
+                node.texture = damaged
+            } else if tick <= enemyFireUntilTick[enemy.id, default: -1], let firing = texture(named: "\(enemy.definitionID)-fire") {
+                node.texture = firing
+            } else {
+                node.texture = texture(named: enemy.definitionID) ?? node.texture
+            }
             node.color = fraction < 0.35 ? .systemRed : .white
             node.colorBlendFactor = fraction < 0.35 ? 0.45 : 0
         }
@@ -164,22 +184,24 @@ private final class SnapshotRenderer {
                 case (.player, .missile): name = "projectile-missile"
                 case (.player, _): name = "projectile-primary-\((projectile.id % 3) + 1)"
                 case (.enemy, .homingHostile): name = "projectile-hostile-homing"
+                case (.enemy, .hostileNeedle): name = "projectile-hostile-needle"
+                case (.enemy, .hostileSpread): name = "projectile-hostile-spread"
                 case (.enemy, _): name = "projectile-hostile-orb"
                 }
                 let node = acquire(from: &projectilePool)
                 node.texture = texture(named: name)
                 let diameter = max(16, projectile.radius * 3.2)
                 node.size = .init(width: diameter, height: diameter)
-                node.color = projectile.owner == .player ? .cyan : .systemPink
-                node.colorBlendFactor = settings.highContrastProjectiles ? 0.25 : 0
                 node.zPosition = 24
                 world.addChild(node)
                 projectileNodes[projectile.id] = node
                 return node
             }()
             node.position = point(projectile.position)
-            node.color = projectile.owner == .player ? .cyan : .systemPink
-            node.colorBlendFactor = settings.highContrastProjectiles ? 0.25 : 0
+            node.color = projectile.owner == .player ? .cyan : .systemYellow
+            node.colorBlendFactor = settings.highContrastProjectiles ? 0.72 : 0
+            node.setScale(settings.highContrastProjectiles ? 1.18 : 1)
+            node.blendMode = settings.highContrastProjectiles ? .screen : .alpha
         }
     }
 
@@ -205,11 +227,30 @@ private final class SnapshotRenderer {
     }
 
     private func renderClaw(_ claw: ClawState, playerX: Double) {
-        guard claw.isActive else { clawLine.path = nil; clawHead.isHidden = true; return }
+        guard claw.isActive else {
+            clawLine.path = nil; clawHead.isHidden = true
+            clawLinks.forEach { $0.isHidden = true }
+            return
+        }
         let path = CGMutablePath()
-        path.move(to: .init(x: playerX, y: Arena.playerY + 28))
+        let startY = Arena.playerY + 28
+        path.move(to: .init(x: playerX, y: startY))
         path.addLine(to: .init(x: playerX, y: claw.headY))
         clawLine.path = path
+        let length = max(0, claw.headY - startY)
+        let linkCount = max(0, Int(length / 24))
+        while clawLinks.count < linkCount {
+            let link = SKSpriteNode(texture: texture(named: "claw-link"))
+            link.size = .init(width: 30, height: 30)
+            link.zRotation = .pi / 2
+            link.zPosition = 18.5
+            world.addChild(link)
+            clawLinks.append(link)
+        }
+        for (index, link) in clawLinks.enumerated() {
+            link.isHidden = index >= linkCount
+            if index < linkCount { link.position = .init(x: playerX, y: startY + Double(index + 1) * 24) }
+        }
         clawHead.isHidden = false
         clawHead.position = .init(x: playerX, y: claw.headY)
     }
@@ -222,6 +263,16 @@ private final class SnapshotRenderer {
         labels["ordnance"]?.text = "MISSILES  \(data.missiles)    BOMBS  \(data.bombs)"
         labels["combo"]?.text = data.combo > 1 ? "COMBO ×\(data.combo)" : ""
         labels["boss"]?.text = data.bossHealthFraction.map { "BOSS  \(Int($0 * 100))%" } ?? ""
+        let shieldWidth = 132 * min(max(data.shield / 100, 0), 1)
+        shieldMeterFill.path = CGPath(roundedRect: .init(x: 52, y: 750, width: shieldWidth, height: 12), cornerWidth: 6, cornerHeight: 6, transform: nil)
+        if let fraction = data.bossHealthFraction {
+            bossMeterBackground.isHidden = false
+            bossMeterFill.isHidden = false
+            bossMeterFill.path = CGPath(roundedRect: .init(x: 590, y: 760, width: 260 * min(max(fraction, 0), 1), height: 10), cornerWidth: 5, cornerHeight: 5, transform: nil)
+        } else {
+            bossMeterBackground.isHidden = true
+            bossMeterFill.isHidden = true
+        }
     }
 
     private func consume(_ events: [GameEvent], tick: Int, scene: SKScene) {
@@ -245,6 +296,14 @@ private final class SnapshotRenderer {
                 effects.addChild(ring)
                 ring.run(.sequence([.group([.scale(to: 30, duration: 0.35), .fadeOut(withDuration: 0.35)]), .removeFromParent()]))
                 shake(scene: scene, amount: 16)
+            case .enemyFired(let id, _):
+                enemyFireUntilTick[id] = tick + 7
+            case .clawCaptured:
+                let capture = SKSpriteNode(texture: texture(named: "effect-explosion"))
+                capture.position = clawHead.position; capture.size = .init(width: 46, height: 46)
+                capture.color = .cyan; capture.colorBlendFactor = 0.75; capture.blendMode = .add; capture.zPosition = 74
+                effects.addChild(capture)
+                capture.run(.sequence([.group([.scale(to: 1.55, duration: 0.18), .fadeOut(withDuration: 0.22)]), .removeFromParent()]))
             case .enemyDestroyed(let id, let definitionID):
                 if let position = enemyNodes[id]?.position {
                     makeDestructionSprite(named: "\(definitionID)-destroy", at: position, size: enemyNodes[id]?.size ?? .init(width: 72, height: 72))
@@ -337,6 +396,21 @@ private final class SnapshotRenderer {
         addLabel("ordnance", at: .init(x: 1_324, y: 180), alignment: .center, size: 16)
         addLabel("combo", at: .init(x: 720, y: 825), alignment: .center, size: 22)
         addLabel("boss", at: .init(x: 720, y: 790), alignment: .center, size: 18)
+        let shieldMeterBackground = SKShapeNode(rect: .init(x: 52, y: 750, width: 132, height: 12), cornerRadius: 6)
+        shieldMeterBackground.fillColor = .black.withAlphaComponent(0.7); shieldMeterBackground.strokeColor = .cyan.withAlphaComponent(0.45); shieldMeterBackground.zPosition = 59
+        hud.addChild(shieldMeterBackground)
+        shieldMeterFill.fillColor = .cyan; shieldMeterFill.strokeColor = .clear; shieldMeterFill.zPosition = 60
+        hud.addChild(shieldMeterFill)
+        bossMeterBackground.path = CGPath(roundedRect: .init(x: 590, y: 760, width: 260, height: 10), cornerWidth: 5, cornerHeight: 5, transform: nil)
+        bossMeterBackground.fillColor = .black.withAlphaComponent(0.72); bossMeterBackground.strokeColor = .systemPink.withAlphaComponent(0.5); bossMeterBackground.zPosition = 59
+        hud.addChild(bossMeterBackground)
+        bossMeterFill.fillColor = .systemPink; bossMeterFill.strokeColor = .clear; bossMeterFill.zPosition = 60
+        hud.addChild(bossMeterFill)
+        for (name, x) in [("pickup-missile", 1_278.0), ("pickup-bomb", 1_370.0)] {
+            let icon = SKSpriteNode(texture: texture(named: name))
+            icon.position = .init(x: x, y: 230); icon.size = .init(width: 34, height: 34); icon.zPosition = 60
+            hud.addChild(icon)
+        }
     }
 
     private func addLabel(_ key: String, at position: CGPoint, alignment: SKLabelHorizontalAlignmentMode, size: CGFloat = 20) {
@@ -346,6 +420,20 @@ private final class SnapshotRenderer {
     }
 
     private func makeExplosion(at position: CGPoint, large: Bool = false) {
+        if let explosionTexture = texture(named: "effect-explosion") {
+            let blast = SKSpriteNode(texture: explosionTexture)
+            blast.position = position; blast.size = large ? .init(width: 220, height: 220) : .init(width: 82, height: 82)
+            blast.zPosition = 70; blast.blendMode = .add
+            effects.addChild(blast)
+            blast.run(.sequence([.group([.scale(to: 1.35, duration: large ? 0.55 : 0.24), .fadeOut(withDuration: large ? 0.62 : 0.3)]), .removeFromParent()]))
+        }
+        if let debrisTexture = texture(named: "effect-debris") {
+            let debris = SKSpriteNode(texture: debrisTexture)
+            debris.position = position; debris.size = large ? .init(width: 180, height: 180) : .init(width: 68, height: 68)
+            debris.zPosition = 69
+            effects.addChild(debris)
+            debris.run(.sequence([.group([.rotate(byAngle: .pi * 0.8, duration: large ? 0.75 : 0.38), .scale(to: 1.45, duration: large ? 0.75 : 0.38), .fadeOut(withDuration: large ? 0.75 : 0.38)]), .removeFromParent()]))
+        }
         let count = large ? 42 : 14
         for index in 0..<count {
             let spark = SKShapeNode(circleOfRadius: large ? 5 : 3)
@@ -402,6 +490,8 @@ private final class SnapshotRenderer {
         node.color = .white
         node.colorBlendFactor = 0
         node.zRotation = 0
+        node.setScale(1)
+        node.blendMode = .alpha
         return node
     }
 
@@ -431,6 +521,16 @@ private final class SnapshotRenderer {
         let loaded = SKTexture(imageNamed: url.path)
         textureCache[name] = loaded
         return loaded
+    }
+
+    private func croppedTexture(named name: String, bottomFraction: CGFloat) -> SKTexture? {
+        let key = "\(name)#bottom-\(bottomFraction)"
+        if let cached = textureCache[key] { return cached }
+        guard let source = texture(named: name) else { return nil }
+        let cropped = SKTexture(rect: .init(x: 0, y: 0, width: 1, height: bottomFraction), in: source)
+        cropped.filteringMode = .linear
+        textureCache[key] = cropped
+        return cropped
     }
 
     private func atlasName(for textureName: String) -> String {

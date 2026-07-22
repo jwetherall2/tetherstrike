@@ -9,6 +9,7 @@ final class InputCoordinator: NSObject, ObservableObject {
     private(set) var pointerNormalizedX: Double?
     private var pendingKeyPresses: Set<UInt16> = []
     private var pendingMousePresses: Set<Int> = []
+    private var pendingControllerPresses: Set<GamepadButton> = []
     @Published private(set) var controllerConnected = false
     private(set) var controllerWasActive = false
     var onActiveControllerDisconnect: (() -> Void)?
@@ -34,7 +35,7 @@ final class InputCoordinator: NSObject, ObservableObject {
     func mouseMoved(normalizedX: Double) { pointerNormalizedX = min(max(normalizedX, 0), 1) }
     func clearTransientState() {
         pressedKeyCodes.removeAll(); pressedMouseButtons.removeAll()
-        pendingKeyPresses.removeAll(); pendingMousePresses.removeAll()
+        pendingKeyPresses.removeAll(); pendingMousePresses.removeAll(); pendingControllerPresses.removeAll()
         pointerNormalizedX = nil
     }
 
@@ -47,7 +48,7 @@ final class InputCoordinator: NSObject, ObservableObject {
         }
         func button(_ action: GameAction) -> Bool {
             guard let button = bindings.gamepad[action] else { return false }
-            return controllerElements[button] == true
+            return controllerElements[button] == true || pendingControllerPresses.contains(button)
         }
         let keyboardAxis = (keyboard(.moveRight) ? 1.0 : 0) - (keyboard(.moveLeft) ? 1.0 : 0)
         let controllerDigitalAxis = (button(.moveRight) ? 1.0 : 0) - (button(.moveLeft) ? 1.0 : 0)
@@ -76,6 +77,7 @@ final class InputCoordinator: NSObject, ObservableObject {
         )
         pendingKeyPresses.removeAll(keepingCapacity: true)
         pendingMousePresses.removeAll(keepingCapacity: true)
+        pendingControllerPresses.removeAll(keepingCapacity: true)
         return frame
     }
 
@@ -86,7 +88,8 @@ final class InputCoordinator: NSObject, ObservableObject {
 
     @objc private func controllerDisconnectedNotification(_ note: Notification) {
         guard let disconnected = note.object as? GCController, disconnected === controller else { return }
-        controller = nil; controllerConnected = false; controllerAxis = 0; controllerElements.removeAll()
+        controller = nil; controllerConnected = false; controllerAxis = 0
+        controllerElements.removeAll(); pendingControllerPresses.removeAll()
         if controllerWasActive { onActiveControllerDisconnect?() }
         if let replacement = GCController.controllers().first { connect(replacement) }
     }
@@ -103,13 +106,18 @@ final class InputCoordinator: NSObject, ObservableObject {
 
     private func capture(_ pad: GCExtendedGamepad) {
         controllerAxis = abs(pad.leftThumbstick.xAxis.value) > abs(pad.dpad.xAxis.value) ? Double(pad.leftThumbstick.xAxis.value) : Double(pad.dpad.xAxis.value)
-        controllerElements[.a] = pad.buttonA.isPressed
-        controllerElements[.b] = pad.buttonB.isPressed
-        controllerElements[.x] = pad.buttonX.isPressed
-        controllerElements[.y] = pad.buttonY.isPressed
-        controllerElements[.leftShoulder] = pad.leftShoulder.isPressed
-        controllerElements[.rightShoulder] = pad.rightShoulder.isPressed
-        controllerElements[.menu] = controller?.physicalInputProfile.buttons[GCInputButtonMenu]?.isPressed == true
+        capture(.a, isPressed: pad.buttonA.isPressed)
+        capture(.b, isPressed: pad.buttonB.isPressed)
+        capture(.x, isPressed: pad.buttonX.isPressed)
+        capture(.y, isPressed: pad.buttonY.isPressed)
+        capture(.leftShoulder, isPressed: pad.leftShoulder.isPressed)
+        capture(.rightShoulder, isPressed: pad.rightShoulder.isPressed)
+        capture(.menu, isPressed: controller?.physicalInputProfile.buttons[GCInputButtonMenu]?.isPressed == true)
         if controllerElements.values.contains(true) { controllerWasActive = true }
+    }
+
+    private func capture(_ button: GamepadButton, isPressed: Bool) {
+        if isPressed && controllerElements[button] != true { pendingControllerPresses.insert(button) }
+        controllerElements[button] = isPressed
     }
 }

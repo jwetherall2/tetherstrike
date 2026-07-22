@@ -146,6 +146,12 @@ public enum ContentValidator {
         if numbers != Array(1...99) { issues.append("Wave identifiers must cover 1...99 exactly") }
         if Set(numbers).count != numbers.count { issues.append("Wave identifiers must be unique") }
 
+        let standardFamilies = Set(catalog.enemies.values.filter { !$0.isMiniBoss }.map(\.family))
+        let miniBossFamilies = Set(catalog.enemies.values.filter(\.isMiniBoss).map(\.family))
+        if standardFamilies.count != 8 { issues.append("Content must define exactly eight standard enemy families") }
+        if miniBossFamilies.count != 3 { issues.append("Content must define exactly three mini-boss families") }
+        if catalog.bosses.count != 2 { issues.append("Content must define exactly two major bosses") }
+
         for wave in catalog.waves {
             if wave.sector != .forWave(wave.number) { issues.append("Wave \(wave.number) has the wrong sector") }
             if !catalog.backgrounds.contains(wave.background) { issues.append("Wave \(wave.number) references unknown background \(wave.background)") }
@@ -167,6 +173,14 @@ public enum ContentValidator {
             let expectedCheckpoint = wave.number == 49 || wave.number == 99 || (wave.number < 46 && wave.number % 5 == 0) || (wave.number >= 50 && (wave.number - 49) % 5 == 0)
             if wave.checkpointAfter != expectedCheckpoint { issues.append("Wave \(wave.number) has invalid checkpoint placement") }
         }
+        let referencedEnemyIDs = Set(catalog.waves.flatMap { $0.spawnGroups.map(\.enemyID) })
+        if referencedEnemyIDs != Set(catalog.enemies.keys) { issues.append("Every enemy definition must be used by the campaign") }
+        let referencedFormations = Set(catalog.waves.flatMap { $0.spawnGroups.map(\.formation) })
+        if referencedFormations != catalog.formations { issues.append("Campaign formation coverage is incomplete") }
+        let referencedPaths = Set(catalog.waves.flatMap { $0.spawnGroups.map(\.entryPath) } + catalog.bosses.values.flatMap { $0.phases.map(\.movement) })
+        if referencedPaths != catalog.paths { issues.append("Campaign path coverage is incomplete") }
+        let referencedPatterns = Set(catalog.waves.flatMap { $0.spawnGroups.map(\.weaponPattern) } + catalog.bosses.values.flatMap { $0.phases.map(\.weaponPattern) })
+        if referencedPatterns != catalog.patterns { issues.append("Campaign weapon-pattern coverage is incomplete") }
         for boss in catalog.bosses.values {
             if boss.health <= 0 || boss.collisionRadius <= 0 || boss.score <= 0 { issues.append("Boss \(boss.id) has invalid bounds") }
             if boss.phases.count < 2 { issues.append("Boss \(boss.id) must have multiple phases") }
