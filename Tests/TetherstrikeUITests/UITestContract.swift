@@ -37,6 +37,8 @@ final class UITestContract: XCTestCase {
         app.buttons["Begin"].click()
         XCTAssertTrue(app.staticTexts["MOVE"].waitForExistence(timeout: 10))
         attach(app, name: "hud-tutorial")
+        app.typeKey(.rightArrow, modifierFlags: [])
+        XCTAssertTrue(app.staticTexts["FIRE"].waitForExistence(timeout: 10))
         let arenaInput = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.78))
         arenaInput.press(forDuration: 0.5)
         let tetherPrompt = app.staticTexts["DEPLOY TETHER"]

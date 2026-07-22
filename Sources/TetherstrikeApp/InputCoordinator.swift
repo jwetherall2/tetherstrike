@@ -44,7 +44,8 @@ final class InputCoordinator: NSObject, ObservableObject {
         let activeMouseButtons = pressedMouseButtons.union(pendingMousePresses)
         func keyboard(_ action: GameAction) -> Bool {
             guard let key = bindings.keyboard[action] else { return false }
-            return !key.keyCodes.isDisjoint(with: activeKeyCodes)
+            let alternateCodes = bindings.keyboardAlternates[action]?.keyCodes ?? []
+            return !key.keyCodes.union(alternateCodes).isDisjoint(with: activeKeyCodes)
         }
         func button(_ action: GameAction) -> Bool {
             guard let button = bindings.gamepad[action] else { return false }

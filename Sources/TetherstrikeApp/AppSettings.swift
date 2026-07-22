@@ -30,10 +30,37 @@ enum GamepadButton: String, Codable, CaseIterable, Identifiable, Sendable {
 
 struct InputBindings: Codable, Equatable, Sendable {
     var keyboard: [GameAction: KeyboardKey]
+    var keyboardAlternates: [GameAction: KeyboardKey]
     var gamepad: [GameAction: GamepadButton]
+
+    init(
+        keyboard: [GameAction: KeyboardKey],
+        keyboardAlternates: [GameAction: KeyboardKey] = [:],
+        gamepad: [GameAction: GamepadButton]
+    ) {
+        self.keyboard = keyboard
+        self.keyboardAlternates = keyboardAlternates
+        self.gamepad = gamepad
+    }
+
+    private enum CodingKeys: String, CodingKey { case keyboard, keyboardAlternates, gamepad }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        keyboard = try container.decode([GameAction: KeyboardKey].self, forKey: .keyboard)
+        gamepad = try container.decode([GameAction: GamepadButton].self, forKey: .gamepad)
+        if let decoded = try container.decodeIfPresent([GameAction: KeyboardKey].self, forKey: .keyboardAlternates) {
+            keyboardAlternates = decoded
+        } else {
+            keyboardAlternates = [:]
+            if keyboard[.moveLeft] == .a { keyboardAlternates[.moveLeft] = .leftArrow }
+            if keyboard[.moveRight] == .d { keyboardAlternates[.moveRight] = .rightArrow }
+        }
+    }
 
     static let defaults = InputBindings(
         keyboard: [.moveLeft: .a, .moveRight: .d, .fire: .space, .claw: .leftShift, .missile: .x, .bomb: .c, .pause: .escape],
+        keyboardAlternates: [.moveLeft: .leftArrow, .moveRight: .rightArrow],
         gamepad: [.moveLeft: .leftShoulder, .moveRight: .rightShoulder, .fire: .a, .claw: .x, .missile: .y, .bomb: .b, .pause: .menu]
     )
 }

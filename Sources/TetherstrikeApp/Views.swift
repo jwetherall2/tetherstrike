@@ -311,7 +311,15 @@ private struct SettingsView: View {
                 GroupBox("Keyboard bindings") {
                     ForEach(GameAction.allCases, id: \.self) { action in
                         LabeledContent(actionLabel(action)) {
-                            Picker(actionLabel(action), selection: keyboardBinding(action)) { ForEach(KeyboardKey.allCases) { Text($0.displayName).tag($0) } }.labelsHidden().frame(width: 160)
+                            HStack {
+                                Picker("Primary", selection: keyboardBinding(action)) { ForEach(KeyboardKey.allCases) { Text($0.displayName).tag($0) } }
+                                    .frame(width: 140)
+                                Picker("Alternate", selection: keyboardAlternateBinding(action)) {
+                                    Text("None").tag(nil as KeyboardKey?)
+                                    ForEach(KeyboardKey.allCases) { Text($0.displayName).tag(Optional($0)) }
+                                }
+                                .frame(width: 140)
+                            }
                         }
                     }
                     Button("Restore Defaults") { settings.resetBindings() }
@@ -330,6 +338,9 @@ private struct SettingsView: View {
     }
     private func keyboardBinding(_ action: GameAction) -> Binding<KeyboardKey> {
         Binding(get: { settings.bindings.keyboard[action] ?? InputBindings.defaults.keyboard[action] ?? .space }, set: { settings.bindings.keyboard[action] = $0 })
+    }
+    private func keyboardAlternateBinding(_ action: GameAction) -> Binding<KeyboardKey?> {
+        Binding(get: { settings.bindings.keyboardAlternates[action] }, set: { settings.bindings.keyboardAlternates[action] = $0 })
     }
     private func gamepadBinding(_ action: GameAction) -> Binding<GamepadButton> {
         Binding(get: { settings.bindings.gamepad[action] ?? InputBindings.defaults.gamepad[action] ?? .a }, set: { settings.bindings.gamepad[action] = $0 })
