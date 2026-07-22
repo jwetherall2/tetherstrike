@@ -2,8 +2,8 @@
 
 Version: 1.0.0 (build 1)
 
-Unsigned release-candidate code commit: `a56ec5c027697b5a427689b655750ee15779d240`
-Unsigned DMG SHA-256: `ee85609d375b4020dcdc916ca6199b8f25ee98286e7dfa0c065af5a2167d9376`
+Unsigned release-candidate code commit: `2cc24421e8c7a6121d9005d73a2e28d9d87ac9f3`
+Unsigned DMG SHA-256: `d9ef3aea1cc7f7ce71e98c10176f2420cd1ab70856a3d14cee6937f52d619064`
 
 The checksum above identifies the locally verified unsigned candidate only. Developer ID signing and notarization alter the artifact; record the final public checksum after those steps.
 
@@ -11,19 +11,19 @@ The checksum above identifies the locally verified unsigned candidate only. Deve
 
 | Check | Status | Evidence |
 | --- | --- | --- |
-| Clean-checkout Swift 6 debug/release build | Pass | Fresh `git archive` of candidate `a56ec5c`: `make check` and universal `make release-app` pass; the Xcode 26.6 native Release build also passes without signing secrets; the checked-in native UI target uses a privacy-isolated `/tmp` Derived Data path |
+| Clean-checkout Swift 6 debug/release build | Pass | Fresh `git archive` of candidate `2cc2442`: `make check` and universal `make release-app` pass; the Xcode 26.6 native Release build also passes without signing secrets; the checked-in native UI target uses a privacy-isolated `/tmp` Derived Data path |
 | Xcode Release analysis | Pass | `xcodebuild analyze` completes successfully for the native Release scheme with no analyzer findings. |
 | Core/content/campaign | Pass | `make check`: waves 1–99 on Rookie, Pilot, Ace; all boss phases |
-| Persistence integration | Pass | New, pause, death, retry, checkpoint, quit/resume, malformed/read-only recovery, malformed-primary replacement without backup poisoning, completion-slot preservation, scores |
-| Resource qualification | Pass | 26 approved ImageGen groups with prompts, source assets, taxonomy, and six-category review records; 128 runtime PNGs, seven compiled 1×/2× Retina atlases, 26 audio cues, 127.8 MB |
+| Persistence integration | Pass | New, pause, death, retry, checkpoint, quit/resume, malformed/read-only recovery, semantic and structural corruption rejection, unknown-difficulty rejection, backup-only startup reconstruction, malformed-primary replacement without backup poisoning, completion-slot preservation, scores |
+| Resource qualification | Pass | 26 approved ImageGen groups with prompts, source assets, taxonomy, and six-category review records; 128 runtime PNGs, seven compiled 1×/2× Retina atlases, 26 audio cues, 127.8 MB; enemy, mini-boss, and boss rendering metadata flows from validated content definitions |
 | Snapshot qualification | Pass | Six SpriteKit HUD/tether/boss/accessibility/stress rasters plus native title, all six briefings, focus-loss pause, checkpoint, ending, settings, save notices, and 3840×1620 fullscreen attachments generated and visually inspected |
 | 250-projectile simulation/presentation stress | Pass on Apple M4 development host | Clean optimized run: 0.005 ms maximum simulation tick; 0.607 ms average, 1.763 ms p99, and 2.795 ms maximum SpriteKit synchronization update across 600 measured frames; M1-class hardware result remains required |
 | Runtime footprint | Pass on Apple M4 development host | Native checkpoint fixture and unsigned Release launch measured approximately 70 MB RSS, below the 500 MB target |
 | Universal binary | Pass | 135 MB app; `lipo` reports `x86_64 arm64`. The packaged x86_64 executable launches under Rosetta with no loader or resource error output. |
 | Runtime dependency and search-path audit | Pass | SwiftPM reports no external dependencies; `otool` reports only Apple system libraries/frameworks, `/usr/lib/swift`, and the bundle-local loader path. Packaging removes and rejects Xcode developer-directory `LC_RPATH` entries. |
-| Unsigned DMG construction/integrity | Pass | 127 MB UDZO image; `hdiutil verify` passed |
-| Full XCTest/UI suite | Headless pass; native rerun pending unlocked GUI session | 43 SwiftPM tests pass (4 interaction journeys skipped in the headless runner by design), including relaunch window-size persistence and visible-screen fitting. The prior `856b6ff` candidate passed 5/5 native macOS UI tests with zero skips or failures; the current candidate rerun cannot activate any application while the macOS login session is locked, and the unchanged prior commit reproduces the same XCTest activation failure in that session. |
-| Memory and concurrency sanitizers | Pass | All 43 Swift tests pass independently with AddressSanitizer and ThreadSanitizer. AddressSanitizer also clears all 99 waves on Rookie, Pilot, and Ace plus the complete persistence integration journey; no sanitizer findings were reported. |
+| Unsigned DMG construction/integrity | Pass | 127 MB UDZO image; `hdiutil verify` passed, the image mounts read-only with the app, Applications link, install guide, and production background, and both packaged executable slices launch without loader/resource errors |
+| Full XCTest/UI suite | Headless pass; native rerun pending unlocked GUI session | 50 SwiftPM tests pass (4 interaction journeys skipped in the headless runner by design), including direct pointer tracking, stale-pointer device handoff, sparse binding repair, exclusive remapped pause controls, relaunch window-size persistence, content-driven presentation metadata, and strict save validation. The prior `856b6ff` candidate passed 5/5 native macOS UI tests with zero skips or failures; the current candidate rerun cannot activate any application while the macOS login session is locked, and the unchanged prior commit reproduces the same XCTest activation failure in that session. |
+| Memory and concurrency sanitizers | Pass | All 50 Swift tests pass independently with AddressSanitizer and ThreadSanitizer. AddressSanitizer also clears all 99 waves on Rookie, Pilot, and Ace plus the complete persistence integration journey; no sanitizer findings were reported. |
 
 ## Manual matrix
 
@@ -35,7 +35,7 @@ The checksum above identifies the locally verified unsigned candidate only. Deve
 | Accessibility visual variants | Pass on development host | High-contrast/reduced-flash 960×600 gameplay raster inspected; native UI journey toggles both Settings controls and retains screenshot evidence |
 | Retina atlases, ending card, and full Settings surface | Pass on development host | Native screenshots confirm atlas-backed gameplay, unlocked Pilot ending card, movement bindings on keyboard/gamepad, and explicit fullscreen selection |
 | Full campaign without test hooks | Pending | Human qualification required |
-| Keyboard and mouse campaign controls | Partial pass | Native UI journey verifies immediate mouse tracking/fire, right-click tether, keyboard missile/bomb consumption, simulation-tick input latching, pause/resume, menu keyboard navigation, and screenshot evidence; full-campaign play remains the human check |
+| Keyboard and mouse campaign controls | Partial pass | Native UI journey verifies immediate mouse tracking/fire, right-click tether, keyboard missile/bomb consumption, simulation-tick input latching, pause/resume, menu keyboard navigation, and screenshot evidence. Unit coverage additionally verifies direct pointer placement, stale-pointer clearing when keyboard/controller movement takes ownership, and fully remapped pause behavior; full-campaign play remains the human check. |
 | Extended-profile controller + disconnect/reconnect | Blocked | Pure input tests pass for analog stick magnitude, D-pad movement, arbitrary action remaps, alternate bindings, quick-tap latching, persistence, and exact legacy-default migration; native UI checks the displayed stick/D-pad defaults. No controller is detected on the development host, so physical disconnect/reconnect validation still requires hardware. |
 | Focus loss, sleep/wake, audio-device change | Focus loss automated pass; remaining partial | Native UI journey activates Finder and verifies the game pauses before resuming; interruption handling clears transient input, cancels delayed audio starts, and the engine rebuild preserves paused/playing intent across configuration and wake recovery. Sleep/wake and live device switching still require manual OS exercise. |
 | M1-class 250-projectile stress | Blocked | M1-class or slower supported Mac required |
