@@ -99,6 +99,32 @@ final class CoreTests: XCTestCase {
         XCTAssertGreaterThan(game.player.shield, 75)
     }
 
+    func testShieldRechargeRestartsFromLatestAcceptedHitAtTwelvePointsPerSecond() throws {
+        var game = try GameSimulation(catalog: catalog(), seed: 0x5A1E1D)
+        game._testInflictDamage(10)
+        for _ in 0..<GameSimulation.damageGateTicks {
+            game._testClearHostileProjectiles()
+            game.advance(input: .init())
+        }
+        game._testInflictDamage(10)
+        XCTAssertEqual(game.player.shield, 80, accuracy: 0.001)
+
+        for _ in 0..<(2 * GameSimulation.ticksPerSecond - 1) {
+            game._testClearHostileProjectiles()
+            game.advance(input: .init())
+        }
+        XCTAssertEqual(game.player.shield, 80, accuracy: 0.001)
+
+        game._testClearHostileProjectiles()
+        game.advance(input: .init())
+        XCTAssertEqual(game.player.shield, 80.2, accuracy: 0.001)
+        for _ in 0..<GameSimulation.ticksPerSecond {
+            game._testClearHostileProjectiles()
+            game.advance(input: .init())
+        }
+        XCTAssertEqual(game.player.shield, 92.2, accuracy: 0.001)
+    }
+
     func testBaseTierHitDoesNotDegradeBelowSingle() throws {
         var game = try GameSimulation(catalog: catalog(), seed: 10)
         game._testInflictDamage(10)
@@ -144,6 +170,43 @@ final class CoreTests: XCTestCase {
         game.advance(input: .init(launchMissile: true, detonateBomb: true))
         XCTAssertEqual(game.player.inventory.missiles, 1)
         XCTAssertEqual(game.player.inventory.bombs, 1)
+    }
+
+    func testMissileRequiresAndSeeksNearestValidTarget() throws {
+        let start = Checkpoint(campaignSeed: 0xA1551E, inventory: .init(missiles: 2, bombs: 0))
+        var game = try GameSimulation(catalog: catalog(), checkpoint: start)
+
+        game.advance(input: .init(launchMissile: true))
+        XCTAssertEqual(game.player.inventory.missiles, 2)
+        XCTAssertFalse(game.projectiles.contains { $0.kind == .missile })
+
+        game.advance(input: .init())
+        game._testInsertEnemy(definitionID: "needleScout", at: .init(x: 920, y: 500), health: 100)
+        game._testInsertEnemy(definitionID: "needleScout", at: .init(x: 480, y: 650), health: 100)
+        let expectedTarget = try XCTUnwrap(game.enemies.min {
+            $0.position.distanceSquared(to: game.player.position) < $1.position.distanceSquared(to: game.player.position)
+        })
+
+        game.advance(input: .init(launchMissile: true))
+
+        let missile = try XCTUnwrap(game.projectiles.first { $0.kind == .missile })
+        XCTAssertEqual(game.player.inventory.missiles, 1)
+        XCTAssertEqual(missile.targetID, expectedTarget.id)
+        XCTAssertEqual(missile.damage, 12, accuracy: 0.001)
+        XCTAssertGreaterThan(missile.velocity.x, 0)
+    }
+
+    func testBombClearsOnlyHostileProjectiles() throws {
+        let start = Checkpoint(campaignSeed: 0xB0AB, inventory: .init(missiles: 0, bombs: 1))
+        var game = try GameSimulation(catalog: catalog(), checkpoint: start)
+        game._testInsertProjectile(owner: .enemy, kind: .hostileSpread, at: .init(x: 400, y: 500))
+        game._testInsertProjectile(owner: .player, kind: .primary, at: .init(x: 500, y: 300))
+
+        game.advance(input: .init(detonateBomb: true))
+
+        XCTAssertEqual(game.player.inventory.bombs, 0)
+        XCTAssertFalse(game.projectiles.contains { $0.owner == .enemy })
+        XCTAssertTrue(game.projectiles.contains { $0.owner == .player })
     }
 
     func testBombDestroysOrdinaryEnemyButOnlyDamagesMiniBoss() throws {
@@ -217,6 +280,30 @@ final class CoreTests: XCTestCase {
         }
     }
 
+    func testLiveEnemyFireAppliesDifficultySpeedAndDamageMultipliers() throws {
+        func firstHostileProjectile(on difficulty: Difficulty) throws -> ProjectileState {
+            var game = try GameSimulation(catalog: try catalog(), difficulty: difficulty, seed: 0xD1FF1C017)
+            for _ in 0..<500 {
+                game.advance(input: .init(pointerTargetX: Arena.minX + 28))
+                if let projectile = game.projectiles.first(where: { $0.owner == .enemy }) { return projectile }
+            }
+            return try XCTUnwrap(nil as ProjectileState?, "wave 1 did not produce hostile fire")
+        }
+
+        let rookie = try firstHostileProjectile(on: .rookie)
+        let pilot = try firstHostileProjectile(on: .pilot)
+        let ace = try firstHostileProjectile(on: .ace)
+        let rookieSpeed = sqrt(rookie.velocity.magnitudeSquared)
+        let pilotSpeed = sqrt(pilot.velocity.magnitudeSquared)
+        let aceSpeed = sqrt(ace.velocity.magnitudeSquared)
+
+        XCTAssertEqual(rookieSpeed / pilotSpeed, Difficulty.rookie.projectileSpeedMultiplier, accuracy: 0.001)
+        XCTAssertEqual(aceSpeed / pilotSpeed, Difficulty.ace.projectileSpeedMultiplier, accuracy: 0.001)
+        XCTAssertEqual(rookie.damage, 12 * Difficulty.rookie.damageMultiplier, accuracy: 0.001)
+        XCTAssertEqual(pilot.damage, 12 * Difficulty.pilot.damageMultiplier, accuracy: 0.001)
+        XCTAssertEqual(ace.damage, 12 * Difficulty.ace.damageMultiplier, accuracy: 0.001)
+    }
+
     func testPresentationIdentifiersFlowFromContentIntoSnapshotsAndEvents() throws {
         var content = try catalog()
         var definition = try XCTUnwrap(content.enemies["needleScout"])
@@ -280,6 +367,45 @@ final class CoreTests: XCTestCase {
         XCTAssertLessThanOrEqual(maximumHeadY, Arena.maxY)
         XCTAssertEqual(game.claw.phase, .idle)
         XCTAssertEqual(game.claw.headY, game.player.position.y, accuracy: 0.001)
+    }
+
+    func testPlayerMovesActiveClawToCaptureAtCurrentHorizontalPosition() throws {
+        var game = try GameSimulation(catalog: catalog(), seed: 0xC1A0)
+        game.advance(input: .init(deployClaw: true))
+        for _ in 0..<8 { game.advance(input: .init()) }
+        let targetX = 940.0
+        game._testInsertPickup(.shield, at: .init(x: targetX, y: game.claw.headY + 12))
+
+        game.advance(input: .init(pointerTargetX: targetX))
+
+        XCTAssertEqual(game.player.position.x, targetX, accuracy: 0.001)
+        XCTAssertEqual(game.claw.phase, .retracting)
+        XCTAssertEqual(game.claw.capturedKind, .shield)
+    }
+
+    func testActiveClawDoesNotDamageEnemiesOrBlockHostileProjectiles() throws {
+        var game = try GameSimulation(catalog: catalog(), seed: 0xC1A1)
+        game.advance(input: .init(deployClaw: true))
+        for _ in 0..<10 { game.advance(input: .init()) }
+        let nextHead = Vector2(x: game.player.position.x, y: game.claw.headY + 700 * GameSimulation.fixedTimeStep)
+        game._testInsertEnemy(definitionID: "needleScout", at: nextHead, health: 20)
+        game._testInsertProjectile(owner: .enemy, kind: .hostile, at: nextHead, velocity: .zero)
+        let enemyID = try XCTUnwrap(game.enemies.last?.id)
+        let projectileID = try XCTUnwrap(game.projectiles.last?.id)
+
+        game.advance(input: .init())
+
+        XCTAssertEqual(try XCTUnwrap(game.enemies.first { $0.id == enemyID }).health, 20, accuracy: 0.001)
+        XCTAssertTrue(game.projectiles.contains { $0.id == projectileID })
+    }
+
+    func testUncapturedPickupLeavesAtTopOfArena() throws {
+        var game = try GameSimulation(catalog: catalog(), seed: 0xD20F)
+        game._testInsertPickup(.weapon, at: .init(x: 500, y: Arena.maxY + 29))
+
+        game.advance(input: .init())
+
+        XCTAssertTrue(game.pickups.isEmpty)
     }
 
     func testEnemyScoreUsesComboAndDifficultyMultipliers() throws {
