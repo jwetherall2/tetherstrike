@@ -12,6 +12,7 @@ The checksum above identifies the locally verified unsigned candidate only. Deve
 | Check | Status | Evidence |
 | --- | --- | --- |
 | Clean-checkout Swift 6 debug/release build | Pass | Fresh `git archive` of candidate `a56ec5c`: `make check` and universal `make release-app` pass; the Xcode 26.6 native Release build also passes without signing secrets; the checked-in native UI target uses a privacy-isolated `/tmp` Derived Data path |
+| Xcode Release analysis | Pass | `xcodebuild analyze` completes successfully for the native Release scheme with no analyzer findings. |
 | Core/content/campaign | Pass | `make check`: waves 1–99 on Rookie, Pilot, Ace; all boss phases |
 | Persistence integration | Pass | New, pause, death, retry, checkpoint, quit/resume, malformed/read-only recovery, malformed-primary replacement without backup poisoning, completion-slot preservation, scores |
 | Resource qualification | Pass | 26 approved ImageGen groups with prompts, source assets, taxonomy, and six-category review records; 128 runtime PNGs, seven compiled 1×/2× Retina atlases, 26 audio cues, 127.8 MB |
