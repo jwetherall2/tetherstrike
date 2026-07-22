@@ -30,9 +30,9 @@ The checksum above identifies the locally verified unsigned candidate only. Deve
 | Fullscreen Retina snapshots | Pass on development host | Native fullscreen transition produced a 3840×1620 Xcode attachment; layout and accessibility settings were visually inspected |
 | Accessibility visual variants | Pass on development host | High-contrast/reduced-flash 960×600 gameplay raster inspected; native UI journey toggles both Settings controls and retains screenshot evidence |
 | Full campaign without test hooks | Pending | Human qualification required |
-| Keyboard and mouse campaign controls | Pending | Human qualification required |
-| Extended-profile controller + disconnect/reconnect | Blocked | Physical controller required |
-| Focus loss, sleep/wake, audio-device change | Pending | Manual hardware/OS exercise required |
+| Keyboard and mouse campaign controls | Partial pass | Isolated live app run: keyboard movement advanced the wave-one tutorial and pause/resume worked; sustained primary/claw/mouse campaign play remains a human check |
+| Extended-profile controller + disconnect/reconnect | Blocked | No controller detected on the development host; physical Extended-profile controller required |
+| Focus loss, sleep/wake, audio-device change | Partial pass | Native focus-loss pause and resume observed; sleep/wake and live audio-device switching still require manual hardware/OS exercise |
 | M1-class 250-projectile stress | Blocked | M1-class or slower supported Mac required |
 | Fresh/migrated/read-only/corrupt saves | Automated pass; manual pending | Headless integration passes |
 | Update install and clean-user quarantined DMG | Pending | Signed/notarized artifact required |
@@ -41,8 +41,8 @@ The checksum above identifies the locally verified unsigned candidate only. Deve
 
 | Step | Status | Evidence |
 | --- | --- | --- |
-| Developer ID app signature/hardened runtime | Blocked | Signing identity not supplied |
-| Signed DMG | Blocked | Signing identity not supplied |
+| Developer ID app signature/hardened runtime | Blocked | `security find-identity -p codesigning` reports zero valid identities on this host |
+| Signed DMG | Blocked | No Developer ID signing identity is installed |
 | Notary submission and staple | Blocked | Apple credentials/profile not supplied |
 | Gatekeeper assessment | Blocked | Requires notarized artifact |
 | Trademark clearance | Blocked | External legal prerequisite |
