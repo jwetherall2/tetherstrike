@@ -614,8 +614,14 @@ private struct VolumeRow: View {
 }
 
 private struct NoticeOverlay: View {
-    let title: String; let message: String; let input: InputCoordinator; let dismiss: () -> Void
-    var body: some View { VStack(spacing: 16) { Text(title).font(.title.bold()); Text(message).multilineTextAlignment(.center); Button("OK", action: dismiss).keyboardShortcut(.defaultAction) }.padding(30).frame(maxWidth: 520).background(.black, in: RoundedRectangle(cornerRadius: 20)).overlay(RoundedRectangle(cornerRadius: 20).stroke(.orange, lineWidth: 2)).onReceive(input.menuCommands) { command in if command == .confirm || command == .cancel { dismiss() } } }
+    let title: String; let message: String; let input: InputCoordinator; let dismiss: @MainActor @Sendable () -> Void
+    var body: some View { VStack(spacing: 16) { Text(title).font(.title.bold()); Text(message).multilineTextAlignment(.center); Button("OK", action: dismiss).keyboardShortcut(.defaultAction) }.padding(30).frame(maxWidth: 520).background(.black, in: RoundedRectangle(cornerRadius: 20)).overlay(RoundedRectangle(cornerRadius: 20).stroke(.orange, lineWidth: 2)).onReceive(input.menuCommands) { command in
+        guard command == .confirm || command == .cancel else { return }
+        // Keep the modal state set until every subscriber has observed this command.
+        // Otherwise SwiftUI may dismiss first and let the underlying screen consume
+        // the same A/B edge, depending on subscription delivery order.
+        DispatchQueue.main.async(execute: dismiss)
+    } }
 }
 
 private func actionLabel(_ action: GameAction) -> String {

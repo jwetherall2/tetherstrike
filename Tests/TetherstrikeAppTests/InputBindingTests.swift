@@ -27,13 +27,16 @@ final class InputBindingTests: XCTestCase {
     func testControllerMenuDirectionsAreEdgeLatchedAcrossStickAndDPadAxes() {
         var state = ControllerMenuState()
 
+        XCTAssertTrue(state.capture(horizontal: 0.5, vertical: -0.5, confirm: false, cancel: false).isEmpty)
         XCTAssertEqual(state.capture(horizontal: 0, vertical: -1, confirm: false, cancel: false), [.next])
         XCTAssertTrue(state.capture(horizontal: 0, vertical: -1, confirm: false, cancel: false).isEmpty)
+        XCTAssertEqual(state.capture(horizontal: 0, vertical: 1, confirm: false, cancel: false), [.previous])
+        XCTAssertTrue(state.capture(horizontal: 0, vertical: 1, confirm: false, cancel: false).isEmpty)
         XCTAssertTrue(state.capture(horizontal: 0, vertical: 0, confirm: false, cancel: false).isEmpty)
         XCTAssertEqual(state.capture(horizontal: -1, vertical: 0, confirm: false, cancel: false), [.previous])
         XCTAssertTrue(state.capture(horizontal: -1, vertical: 0, confirm: false, cancel: false).isEmpty)
         XCTAssertTrue(state.capture(horizontal: 0, vertical: 0, confirm: false, cancel: false).isEmpty)
-        XCTAssertEqual(state.capture(horizontal: 0, vertical: 1, confirm: false, cancel: false), [.previous])
+        XCTAssertEqual(state.capture(horizontal: 0.9, vertical: -1, confirm: false, cancel: false), [.next])
     }
 
     func testControllerMenuConfirmAndCancelEmitOnlyOnPressEdges() {
@@ -55,45 +58,93 @@ final class InputBindingTests: XCTestCase {
         let host = NSHostingView(rootView: RootView(model: model))
         host.frame = NSRect(x: 0, y: 0, width: 1_440, height: 900)
         func settle() {
-            host.rootView = RootView(model: model)
             host.layoutSubtreeIfNeeded()
             RunLoop.main.run(until: Date().addingTimeInterval(0.05))
             host.layoutSubtreeIfNeeded()
         }
+        func send(_ command: ControllerMenuCommand) {
+            model.input.menuCommands.send(command)
+            settle()
+        }
         settle()
 
-        model.input.menuCommands.send(.confirm)
+        model.saveNotice = "Test save notice"
         settle()
+        send(.confirm)
+        XCTAssertNil(model.saveNotice)
+        XCTAssertEqual(model.screen, .disclaimer)
+
+        model.startupError = "Test content notice"
+        settle()
+        send(.cancel)
+        XCTAssertNil(model.startupError)
+        XCTAssertEqual(model.screen, .disclaimer)
+
+        send(.confirm)
         XCTAssertEqual(model.screen, .title)
 
-        model.input.menuCommands.send(.next)
-        model.input.menuCommands.send(.confirm)
-        settle()
+        send(.next)
+        send(.confirm)
         XCTAssertEqual(model.screen, .scores)
-        model.input.menuCommands.send(.cancel)
-        settle()
+        send(.next)
+        send(.previous)
+        send(.cancel)
         XCTAssertEqual(model.screen, .title)
 
-        model.input.menuCommands.send(.confirm)
-        settle()
+        send(.confirm)
         XCTAssertEqual(model.screen, .newCampaign)
 
-        model.input.menuCommands.send(.confirm)
-        settle()
+        send(.next)
+        send(.confirm)
         XCTAssertEqual(model.screen, .briefing(.frontierAlarm))
-        XCTAssertNotNil(model.saveData.campaigns[.pilot])
+        XCTAssertNotNil(model.saveData.campaigns[.ace])
 
-        model.input.menuCommands.send(.confirm)
-        settle()
+        send(.confirm)
         XCTAssertEqual(model.screen, .gameplay)
 
         model.togglePause()
         settle()
         XCTAssertEqual(model.overlay, .paused)
-        model.input.menuCommands.send(.confirm)
-        settle()
+        send(.next)
+        send(.confirm)
+        XCTAssertEqual(model.screen, .settings)
+        XCTAssertEqual(model.overlay, .paused)
+        send(.cancel)
+        XCTAssertEqual(model.screen, .gameplay)
+        XCTAssertEqual(model.overlay, .paused)
+        send(.confirm)
         XCTAssertNil(model.overlay)
         XCTAssertEqual(model.screen, .gameplay)
+
+        model.togglePause()
+        model.overlay = .checkpoint(.init(nextWave: 6, campaignSeed: 0xC011, bankedScore: 12_300))
+        settle()
+        send(.confirm)
+        XCTAssertNil(model.overlay)
+        XCTAssertEqual(model.screen, .gameplay)
+
+        model.overlay = .gameOver
+        settle()
+        send(.confirm)
+        XCTAssertNil(model.overlay)
+        XCTAssertEqual(model.screen, .gameplay)
+
+        model.overlay = .controllerDisconnected
+        settle()
+        send(.cancel)
+        XCTAssertNil(model.overlay)
+        XCTAssertEqual(model.screen, .gameplay)
+
+        model.screen = .ending(.ace, 987_654)
+        settle()
+        send(.confirm)
+        XCTAssertEqual(model.screen, .title)
+
+        for _ in 0..<4 { send(.next) }
+        send(.confirm)
+        XCTAssertEqual(model.screen, .credits)
+        send(.cancel)
+        XCTAssertEqual(model.screen, .title)
     }
 
     func testLegacyDefaultControllerBindingsMigrateWithoutChangingActions() throws {
