@@ -8,7 +8,7 @@
 - SwiftUI application shell, AppKit-backed `SKView`, SpriteKit rendering, Game Controller input, and AVFoundation audio.
 - No third-party runtime or package dependencies.
 
-Full Xcode is a prerequisite. The current development machine has Swift command-line tools but does not have an active full Xcode installation.
+Full Xcode is a prerequisite for the application and UI-test targets. Xcode 26.6 is installed and selected on the current development machine; the shared `Tetherstrike-UI` scheme builds the native app and runs the macOS interaction journeys.
 
 ## Architecture
 
@@ -44,7 +44,7 @@ The macOS application target containing:
 
 `TetherstrikeAppSupport` is an implementation-only module used to compile the app-owned atomic save service into both the application and the headless integration checker. It does not define a fourth runtime layer or move persistence policy out of `TetherstrikeApp`; it isolates Foundation file I/O so malformed, backup, and read-only conditions can be verified without launching a window.
 
-The `TetherstrikeCoreChecks`, `TetherstrikeIntegrationChecks`, `TetherstrikeResourceChecks`, and `TetherstrikeSnapshotChecks` executables are qualification tools and are not copied into the distributed app. They provide a Command Line Tools-compatible validation path while the full-Xcode XCTest and UI-test prerequisite remains unavailable on the development host.
+The `TetherstrikeCoreChecks`, `TetherstrikeIntegrationChecks`, `TetherstrikeResourceChecks`, and `TetherstrikeSnapshotChecks` executables are qualification tools and are not copied into the distributed app. They provide a Command Line Tools-compatible validation path. The XCTest targets also run through SwiftPM, while the native `TetherstrikeUITests` target in `Tetherstrike.xcodeproj` launches the application for accessibility-driven journeys and screenshot evidence.
 
 ## Runtime data flow
 

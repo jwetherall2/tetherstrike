@@ -35,8 +35,19 @@ final class GameModel: ObservableObject, GameSceneDriver {
 
     var presentationSettings: PresentationSettings { settings.presentation }
 
-    init(store: SaveStore = SaveStore()) {
-        self.store = store
+    init(store: SaveStore? = nil) {
+        #if DEBUG
+        if let override = ProcessInfo.processInfo.environment["TETHERSTRIKE_SAVE_DIRECTORY"] {
+            self.store = SaveStore(directory: URL(fileURLWithPath: override, isDirectory: true))
+            settings.fullscreen = false
+            settings.highContrastProjectiles = false
+            settings.reducedFlashing = false
+        } else {
+            self.store = store ?? SaveStore()
+        }
+        #else
+        self.store = store ?? SaveStore()
+        #endif
         scene.driver = self
         do {
             let catalog = try ContentLoader.bundled()
@@ -47,7 +58,7 @@ final class GameModel: ObservableObject, GameSceneDriver {
             startupError = "Campaign content could not be loaded: \(error)"
         }
         do {
-            switch try store.load() {
+            switch try self.store.load() {
             case .fresh(let save), .loaded(let save): saveData = save
             case .recoveredFromBackup(let save):
                 saveData = save

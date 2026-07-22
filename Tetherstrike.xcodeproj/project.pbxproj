@@ -1,0 +1,113 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 60;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000000000000000000001 = {isa = PBXBuildFile; fileRef = A00000000000000000000001; };
+		A10000000000000000000002 = {isa = PBXBuildFile; fileRef = A00000000000000000000002; };
+		A10000000000000000000003 = {isa = PBXBuildFile; fileRef = A00000000000000000000003; };
+		A10000000000000000000004 = {isa = PBXBuildFile; fileRef = A00000000000000000000004; };
+		A10000000000000000000005 = {isa = PBXBuildFile; fileRef = A00000000000000000000005; };
+		A10000000000000000000006 = {isa = PBXBuildFile; fileRef = A00000000000000000000006; };
+		A10000000000000000000007 = {isa = PBXBuildFile; fileRef = A00000000000000000000007; };
+		R10000000000000000000001 = {isa = PBXBuildFile; fileRef = R00000000000000000000001; };
+		R10000000000000000000002 = {isa = PBXBuildFile; fileRef = R00000000000000000000002; };
+		R10000000000000000000003 = {isa = PBXBuildFile; fileRef = R00000000000000000000003; };
+		R10000000000000000000004 = {isa = PBXBuildFile; fileRef = R00000000000000000000004; };
+		U10000000000000000000001 = {isa = PBXBuildFile; fileRef = U00000000000000000000001; };
+		F10000000000000000000001 = {isa = PBXBuildFile; productRef = P00000000000000000000001; };
+		F10000000000000000000002 = {isa = PBXBuildFile; productRef = P00000000000000000000002; };
+		F10000000000000000000003 = {isa = PBXBuildFile; productRef = P00000000000000000000003; };
+		F10000000000000000000004 = {isa = PBXBuildFile; productRef = P00000000000000000000001; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		D00000000000000000000001 = {isa = PBXContainerItemProxy; containerPortal = E00000000000000000000001; proxyType = 1; remoteGlobalIDString = T00000000000000000000001; remoteInfo = TetherstrikeMacApp; };
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		A00000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
+		A00000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudioService.swift; sourceTree = "<group>"; };
+		A00000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameCanvas.swift; sourceTree = "<group>"; };
+		A00000000000000000000004 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameModel.swift; sourceTree = "<group>"; };
+		A00000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputCoordinator.swift; sourceTree = "<group>"; };
+		A00000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TetherstrikeApp.swift; sourceTree = "<group>"; };
+		A00000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views.swift; sourceTree = "<group>"; };
+		C00000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		C00000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Tetherstrike.entitlements; sourceTree = "<group>"; };
+		R00000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = folder; path = Art; sourceTree = "<group>"; };
+		R00000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = folder; path = Audio; sourceTree = "<group>"; };
+		R00000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = AppIcon.xcassets; sourceTree = "<group>"; };
+		R00000000000000000000004 = {isa = PBXFileReference; lastKnownFileType = image.icns; path = Art/AppIcon.icns; sourceTree = "<group>"; };
+		U00000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestContract.swift; sourceTree = "<group>"; };
+		PR0000000000000000000001 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tetherstrike.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		PR0000000000000000000002 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TetherstrikeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		B00000000000000000000002 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (F10000000000000000000001, F10000000000000000000002, F10000000000000000000003, ); runOnlyForDeploymentPostprocessing = 0; };
+		B00000000000000000000006 = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (F10000000000000000000004, ); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		G00000000000000000000001 = {isa = PBXGroup; children = (G00000000000000000000002, G00000000000000000000003, G00000000000000000000004, G00000000000000000000005, G00000000000000000000006, ); sourceTree = "<group>"; };
+		G00000000000000000000002 = {isa = PBXGroup; children = (A00000000000000000000001, A00000000000000000000002, A00000000000000000000003, A00000000000000000000004, A00000000000000000000005, A00000000000000000000006, A00000000000000000000007, ); name = TetherstrikeApp; path = Sources/TetherstrikeApp; sourceTree = SOURCE_ROOT; };
+		G00000000000000000000003 = {isa = PBXGroup; children = (U00000000000000000000001, ); name = TetherstrikeUITests; path = Tests/TetherstrikeUITests; sourceTree = SOURCE_ROOT; };
+		G00000000000000000000004 = {isa = PBXGroup; children = (C00000000000000000000001, C00000000000000000000002, ); name = Config; path = Config; sourceTree = SOURCE_ROOT; };
+		G00000000000000000000005 = {isa = PBXGroup; children = (R00000000000000000000001, R00000000000000000000002, R00000000000000000000003, R00000000000000000000004, ); name = Resources; path = Resources; sourceTree = SOURCE_ROOT; };
+		G00000000000000000000006 = {isa = PBXGroup; children = (PR0000000000000000000001, PR0000000000000000000002, ); name = Products; sourceTree = "<group>"; };
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		T00000000000000000000001 = {isa = PBXNativeTarget; buildConfigurationList = L00000000000000000000002; buildPhases = (B00000000000000000000001, B00000000000000000000002, B00000000000000000000003, ); buildRules = (); dependencies = (); name = TetherstrikeMacApp; packageProductDependencies = (P00000000000000000000001, P00000000000000000000002, P00000000000000000000003, ); productName = Tetherstrike; productReference = PR0000000000000000000001; productType = "com.apple.product-type.application"; };
+		T00000000000000000000002 = {isa = PBXNativeTarget; buildConfigurationList = L00000000000000000000003; buildPhases = (B00000000000000000000005, B00000000000000000000006, B00000000000000000000007, ); buildRules = (); dependencies = (D10000000000000000000001, ); name = TetherstrikeUITests; packageProductDependencies = (P00000000000000000000001, ); productName = TetherstrikeUITests; productReference = PR0000000000000000000002; productType = "com.apple.product-type.bundle.ui-testing"; };
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		E00000000000000000000001 = {isa = PBXProject; attributes = {BuildIndependentTargetsInParallel = 1; LastSwiftUpdateCheck = 2660; LastUpgradeCheck = 2660; TargetAttributes = {T00000000000000000000001 = {CreatedOnToolsVersion = 26.6; }; T00000000000000000000002 = {CreatedOnToolsVersion = 26.6; TestTargetID = T00000000000000000000001; }; }; }; buildConfigurationList = L00000000000000000000001; compatibilityVersion = "Xcode 15.0"; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base, ); mainGroup = G00000000000000000000001; packageReferences = (PK0000000000000000000001, ); productRefGroup = G00000000000000000000006; projectDirPath = ""; projectRoot = ""; targets = (T00000000000000000000001, T00000000000000000000002, ); };
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		B00000000000000000000003 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (R10000000000000000000001, R10000000000000000000002, R10000000000000000000003, R10000000000000000000004, ); runOnlyForDeploymentPostprocessing = 0; };
+		B00000000000000000000007 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		B00000000000000000000001 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000001, A10000000000000000000002, A10000000000000000000003, A10000000000000000000004, A10000000000000000000005, A10000000000000000000006, A10000000000000000000007, ); runOnlyForDeploymentPostprocessing = 0; };
+		B00000000000000000000005 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (U10000000000000000000001, ); runOnlyForDeploymentPostprocessing = 0; };
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		D10000000000000000000001 = {isa = PBXTargetDependency; target = T00000000000000000000001; targetProxy = D00000000000000000000001; };
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		Q00000000000000000000001 = {isa = XCBuildConfiguration; buildSettings = {CLANG_ENABLE_MODULES = YES; MACOSX_DEPLOYMENT_TARGET = 14.0; SDKROOT = macosx; SWIFT_VERSION = 6.0; }; name = Debug; };
+		Q00000000000000000000002 = {isa = XCBuildConfiguration; buildSettings = {CLANG_ENABLE_MODULES = YES; MACOSX_DEPLOYMENT_TARGET = 14.0; SDKROOT = macosx; SWIFT_VERSION = 6.0; }; name = Release; };
+		Q00000000000000000000003 = {isa = XCBuildConfiguration; buildSettings = {ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_ENTITLEMENTS = Config/Tetherstrike.entitlements; CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = Manual; COMBINE_HIDPI_IMAGES = YES; CURRENT_PROJECT_VERSION = 1; ENABLE_HARDENED_RUNTIME = YES; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = Config/Info.plist; MACOSX_DEPLOYMENT_TARGET = 14.0; MARKETING_VERSION = 1.0.0; ONLY_ACTIVE_ARCH = YES; PRODUCT_BUNDLE_IDENTIFIER = game.tetherstrike.macos; PRODUCT_MODULE_NAME = TetherstrikeApp; PRODUCT_NAME = Tetherstrike; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)"; SWIFT_STRICT_CONCURRENCY = complete; SWIFT_VERSION = 6.0; }; name = Debug; };
+		Q00000000000000000000004 = {isa = XCBuildConfiguration; buildSettings = {ARCHS = "arm64 x86_64"; ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon; CODE_SIGN_ENTITLEMENTS = Config/Tetherstrike.entitlements; CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = Manual; COMBINE_HIDPI_IMAGES = YES; CURRENT_PROJECT_VERSION = 1; DEAD_CODE_STRIPPING = YES; ENABLE_HARDENED_RUNTIME = YES; GENERATE_INFOPLIST_FILE = NO; INFOPLIST_FILE = Config/Info.plist; MACOSX_DEPLOYMENT_TARGET = 14.0; MARKETING_VERSION = 1.0.0; ONLY_ACTIVE_ARCH = NO; PRODUCT_BUNDLE_IDENTIFIER = game.tetherstrike.macos; PRODUCT_MODULE_NAME = TetherstrikeApp; PRODUCT_NAME = Tetherstrike; SWIFT_COMPILATION_MODE = wholemodule; SWIFT_OPTIMIZATION_LEVEL = "-O"; SWIFT_STRICT_CONCURRENCY = complete; SWIFT_VERSION = 6.0; }; name = Release; };
+		Q00000000000000000000005 = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = Manual; GENERATE_INFOPLIST_FILE = YES; MACOSX_DEPLOYMENT_TARGET = 14.0; ONLY_ACTIVE_ARCH = YES; PRODUCT_BUNDLE_IDENTIFIER = game.tetherstrike.macos.uitests; PRODUCT_NAME = TetherstrikeUITests; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "TETHERSTRIKE_XCODE_UI_TESTS $(inherited)"; SWIFT_STRICT_CONCURRENCY = complete; SWIFT_VERSION = 6.0; TEST_TARGET_NAME = TetherstrikeMacApp; }; name = Debug; };
+		Q00000000000000000000006 = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_IDENTITY = "-"; CODE_SIGN_STYLE = Manual; GENERATE_INFOPLIST_FILE = YES; MACOSX_DEPLOYMENT_TARGET = 14.0; PRODUCT_BUNDLE_IDENTIFIER = game.tetherstrike.macos.uitests; PRODUCT_NAME = TetherstrikeUITests; SWIFT_ACTIVE_COMPILATION_CONDITIONS = "TETHERSTRIKE_XCODE_UI_TESTS $(inherited)"; SWIFT_STRICT_CONCURRENCY = complete; SWIFT_VERSION = 6.0; TEST_TARGET_NAME = TetherstrikeMacApp; }; name = Release; };
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		L00000000000000000000001 = {isa = XCConfigurationList; buildConfigurations = (Q00000000000000000000001, Q00000000000000000000002, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		L00000000000000000000002 = {isa = XCConfigurationList; buildConfigurations = (Q00000000000000000000003, Q00000000000000000000004, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+		L00000000000000000000003 = {isa = XCConfigurationList; buildConfigurations = (Q00000000000000000000005, Q00000000000000000000006, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Release; };
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		PK0000000000000000000001 = {isa = XCLocalSwiftPackageReference; relativePath = .; };
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		P00000000000000000000001 = {isa = XCSwiftPackageProductDependency; package = PK0000000000000000000001; productName = TetherstrikeCore; };
+		P00000000000000000000002 = {isa = XCSwiftPackageProductDependency; package = PK0000000000000000000001; productName = TetherstrikePresentation; };
+		P00000000000000000000003 = {isa = XCSwiftPackageProductDependency; package = PK0000000000000000000001; productName = TetherstrikeAppSupport; };
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = E00000000000000000000001;
+}

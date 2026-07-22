@@ -7,49 +7,89 @@ final class UITestContract: XCTestCase {
         XCTAssertEqual(Arena.canvasHeight, 900)
     }
 
+    @MainActor
     func testFirstLaunchTitleBriefingGameplayPauseAndSettingsSnapshots() throws {
-        guard ProcessInfo.processInfo.environment["TETHERSTRIKE_RUN_UI_TESTS"] == "1" else {
-            throw XCTSkip("Set TETHERSTRIKE_RUN_UI_TESTS=1 in the full-Xcode UI-test scheme")
-        }
+        try requireNativeUITestTarget()
         continueAfterFailure = false
-        let app = XCUIApplication()
+        let app = try application(saveName: "first-launch")
         app.launch()
-        XCTAssertTrue(app.staticTexts["Before Launch"].waitForExistence(timeout: 8))
+        app.activate()
+        let continueButton = app.buttons["Continue"]
+        XCTAssertTrue(continueButton.waitForExistence(timeout: 20))
         attach(app, name: "disclaimer-1440x900")
-        app.buttons["Continue"].click()
-        XCTAssertTrue(app.staticTexts["TETHERSTRIKE"].waitForExistence(timeout: 3))
+        continueButton.click()
+        XCTAssertTrue(app.buttons["New Campaign"].waitForExistence(timeout: 10))
         attach(app, name: "title-1440x900")
         app.buttons["New Campaign"].click()
-        app.buttons["Rookie"].click()
-        XCTAssertTrue(app.staticTexts["Frontier Alarm"].waitForExistence(timeout: 3))
+        let rookie = app.buttons["difficulty-rookie"]
+        XCTAssertTrue(rookie.waitForExistence(timeout: 10))
+        rookie.click()
+        XCTAssertTrue(app.buttons["Begin"].waitForExistence(timeout: 10))
         attach(app, name: "briefing-frontier")
         app.buttons["Begin"].click()
-        XCTAssertTrue(app.staticTexts["MOVE"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["MOVE"].waitForExistence(timeout: 10))
         attach(app, name: "hud-tutorial")
         app.typeKey(.escape, modifierFlags: [])
-        XCTAssertTrue(app.staticTexts["PAUSED"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["PAUSED"].waitForExistence(timeout: 10))
         attach(app, name: "pause-overlay")
         app.buttons["Settings"].click()
-        XCTAssertTrue(app.staticTexts["Settings"].waitForExistence(timeout: 3))
-        app.switches["High-contrast projectiles"].click()
-        app.switches["Reduced flashing"].click()
+        let highContrast = app.checkBoxes["High-contrast projectiles"]
+        XCTAssertTrue(highContrast.waitForExistence(timeout: 10))
+        highContrast.click()
+        app.checkBoxes["Reduced flashing"].click()
         attach(app, name: "settings-accessibility")
     }
 
+    @MainActor
     func testCheckpointAndEndingLaunchFixtures() throws {
-        guard ProcessInfo.processInfo.environment["TETHERSTRIKE_RUN_UI_TESTS"] == "1" else {
-            throw XCTSkip("Set TETHERSTRIKE_RUN_UI_TESTS=1 in the full-Xcode UI-test scheme")
-        }
+        try requireNativeUITestTarget()
         for fixture in ["checkpoint", "pause", "ending"] {
-            let app = XCUIApplication()
+            let app = try application(saveName: fixture)
             app.launchEnvironment["TETHERSTRIKE_UI_FIXTURE"] = fixture
             app.launch()
-            XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 8))
+            app.activate()
+            XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 20))
             attach(app, name: "fixture-\(fixture)")
             app.terminate()
         }
     }
 
+    @MainActor
+    private func application(saveName: String) throws -> XCUIApplication {
+        let app: XCUIApplication
+#if TETHERSTRIKE_XCODE_UI_TESTS
+        let productsDirectory = Bundle(for: UITestContract.self).bundleURL
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        app = XCUIApplication(url: productsDirectory.appendingPathComponent("Tetherstrike.app", isDirectory: true))
+#else
+        if let path = ProcessInfo.processInfo.environment["TETHERSTRIKE_UI_TEST_APP_PATH"] {
+            app = XCUIApplication(url: URL(fileURLWithPath: path, isDirectory: true))
+        } else {
+            app = XCUIApplication()
+        }
+#endif
+        app.launchArguments += [
+            "-ApplePersistenceIgnoreState", "YES",
+            "-NSQuitAlwaysKeepsWindows", "NO",
+            "-fullscreen", "NO",
+            "-highContrastProjectiles", "NO",
+            "-reducedFlashing", "NO",
+        ]
+        let sandboxName = "TetherstrikeUI-\(saveName)-\(UUID().uuidString)"
+        app.launchEnvironment["TETHERSTRIKE_SAVE_DIRECTORY"] = FileManager.default.temporaryDirectory.appendingPathComponent(sandboxName, isDirectory: true).path
+        return app
+    }
+
+    private func requireNativeUITestTarget() throws {
+#if !TETHERSTRIKE_XCODE_UI_TESTS
+        throw XCTSkip("Run interaction journeys from the full-Xcode Tetherstrike UI-test target")
+#endif
+    }
+
+    @MainActor
     private func attach(_ app: XCUIApplication, name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name

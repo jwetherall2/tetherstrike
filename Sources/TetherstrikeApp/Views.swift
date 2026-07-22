@@ -274,7 +274,20 @@ private struct MenuButton: View {
 
 private struct DifficultyCard: View {
     let name: String; let detail: String; let color: Color; let action: () -> Void
-    var body: some View { Button(action: action) { VStack(spacing: 14) { Image(systemName: "shield.lefthalf.filled").font(.system(size: 52)).foregroundStyle(color); Text(name).font(.title.bold()); Text(detail).font(.caption).multilineTextAlignment(.center).frame(height: 36) }.padding().frame(width: 220, height: 190).background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 18)) }.buttonStyle(.plain) }
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 14) {
+                Image(systemName: "shield.lefthalf.filled").font(.system(size: 52)).foregroundStyle(color)
+                Text(name).font(.title.bold())
+                Text(detail).font(.caption).multilineTextAlignment(.center).frame(height: 36)
+            }
+            .padding()
+            .frame(width: 220, height: 190)
+            .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 18))
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("difficulty-\(name.lowercased())")
+    }
 }
 
 private struct VolumeRow: View {

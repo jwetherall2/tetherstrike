@@ -8,6 +8,7 @@ let package = Package(
     products: [
         .library(name: "TetherstrikeCore", targets: ["TetherstrikeCore"]),
         .library(name: "TetherstrikePresentation", targets: ["TetherstrikePresentation"]),
+        .library(name: "TetherstrikeAppSupport", targets: ["TetherstrikeAppSupport"]),
         .executable(name: "Tetherstrike", targets: ["TetherstrikeApp"]),
         .executable(name: "TetherstrikeCoreChecks", targets: ["TetherstrikeCoreChecks"]),
         .executable(name: "TetherstrikeIntegrationChecks", targets: ["TetherstrikeIntegrationChecks"]),

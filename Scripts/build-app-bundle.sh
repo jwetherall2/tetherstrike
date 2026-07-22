@@ -3,7 +3,7 @@ set -euo pipefail
 
 repo_root="${0:A:h:h}"
 configuration="${TETHERSTRIKE_CONFIGURATION:-release}"
-output_root="${repo_root}/dist"
+output_root="${TETHERSTRIKE_OUTPUT_ROOT:-${repo_root}/dist}"
 app_path="${output_root}/Tetherstrike.app"
 
 if ! xcrun --find swift >/dev/null 2>&1; then

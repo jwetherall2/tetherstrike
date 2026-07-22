@@ -1,4 +1,4 @@
-.PHONY: build check quick-check integration-check resource-check snapshot-check xcode-test run regenerate-content release-app
+.PHONY: build check quick-check integration-check resource-check snapshot-check xcode-test ui-test run regenerate-content release-app
 
 build:
 	swift build
@@ -22,8 +22,12 @@ snapshot-check:
 	swift run -c release TetherstrikeSnapshotChecks
 
 xcode-test:
-	xcrun --find xcodebuild
+	xcrun --find xcodebuild >/dev/null
 	swift test
+	$(MAKE) ui-test
+
+ui-test:
+	xcodebuild -quiet -project Tetherstrike.xcodeproj -scheme Tetherstrike-UI -destination 'platform=macOS,arch=arm64' -derivedDataPath '$(CURDIR)/.build/xcode-ui' test
 
 run:
 	swift run Tetherstrike

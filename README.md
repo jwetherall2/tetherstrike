@@ -16,7 +16,7 @@ make build
 make check
 ```
 
-`make check` validates deterministic simulation behavior, persistence migration, all content references, the five-wave checkpoint slice, and scripted-input reachability for every wave from 1 through 99. With full Xcode installed, run `make xcode-test` for the XCTest targets.
+`make check` validates deterministic simulation behavior, persistence migration, all content references, the five-wave checkpoint slice, and scripted-input reachability for every wave from 1 through 99. With full Xcode installed, `make xcode-test` runs both the SwiftPM XCTest suite and the native macOS UI-test journeys.
 
 The package has three shipping modules:
 
