@@ -2,7 +2,7 @@
 
 Date: 2026-07-22
 
-Qualified code candidate: `85e51f35ad148fddf4aeb47dbb213eed3b5fa1cb`
+Qualified code candidate: `6ba756815d3dcfecb676176a59cec3bb1b2bd054`
 
 Host: Mac16,10 (Apple M4), macOS 26.5.2
 
@@ -15,7 +15,7 @@ Toolchain: Xcode 26.6 (build 17F113), Swift 6.3.3
 | Complete five-wave play path | Pass | The native title, campaign creation, briefing, gameplay, pause, death/retry, checkpoint, and title-return routes are connected without debug controls. Waves 1–5 are part of the same validated data-driven campaign used for all 99 waves. |
 | Core combat and HUD | Pass | Fixed-step movement, shield delay/regeneration, four primary tiers, missiles, bombs, claw collection, pickups, scoring, pause, tutorial prompts, and the complete SpriteKit HUD are covered by unit, presentation, snapshot, and integration checks. |
 | Keyboard, mouse, and controller normalization | Pass in automation | Keyboard bindings and remapping, continuous AppKit mouse tracking, fixed-step pointer response, controller state normalization, pause latching, explicit last-active-device handoff, persisted profile selection, disconnect handling, and gameplay-input modal gating are covered by the 63-test suite. |
-| Checkpoint persistence | Pass | Death/retry, relaunch, designed block-start checkpoints, exact mid-block score discard, score/loadout banking, interrupted writes, backup recovery, synchronized-pending recovery past simultaneous primary/backup corruption, damaged-primary preservation, rebuilt recovery backups, corruption rejection, and score preservation pass automated coverage. |
+| Checkpoint persistence | Pass | Death/retry, relaunch, designed block-start checkpoints, exact mid-block score discard, score/loadout banking, synchronized/validated sibling staging for atomic backup rotation, immutable-obstruction proof that rotation failure preserves the valid primary and prior backup, interrupted writes, backup recovery, synchronized-pending recovery past simultaneous primary/backup corruption, damaged-primary preservation, rebuilt recovery backups, corruption rejection, and score preservation pass automated coverage. |
 | Slice performance | Pass on development host | The optimized stress fixture remains below the 60 FPS frame budget on the Apple M4 qualification host. |
 
 ## Gate 2 — Complete campaign systems
@@ -43,10 +43,10 @@ Toolchain: Xcode 26.6 (build 17F113), Swift 6.3.3
 | Unit, content, integration, and snapshot validation | Pass | `swift test` passes 63 tests with zero failures; `make check` passes continuous and independent-wave campaigns, boss, persistence, art, audio, alpha, snapshot, dependency, and presentation checks. |
 | Memory and concurrency sanitizers | Pass | All 63 tests pass independently under AddressSanitizer and ThreadSanitizer. AddressSanitizer also clears both campaign modes on all three difficulties and the persistence integration journey. |
 | Xcode native build | Pass | Release build and static analysis pass without signing secrets. The native UI test bundle compiles for testing. |
-| Clean-source reproducibility | Pass | A fresh `git archive` of candidate `85e51f3` passes `make check`, `make release-dmg`, and the exact-content mounted-artifact verifier. |
+| Clean-source reproducibility | Pass | A fresh `git archive` of candidate `6ba7568` passes `make check`, `make release-dmg`, and the exact-content mounted-artifact verifier. |
 | Universal hardened release artifact | Pass locally | The 135 MB macOS 14+ app contains `arm64` and `x86_64`, uses only approved system dependencies/search paths, has sealed resources, an empty entitlement dictionary, only the `Tetherstrike` runtime executable, and an ad-hoc signature with `flags=0x10002(adhoc,runtime)`; both slices remain running after startup. |
-| DMG construction and integrity | Pass locally | `make release-verify` validates the ad-hoc app and DMG signatures, hardened runtime, exact identity/version metadata, architecture, exact source-to-bundle resources, dependency/search paths, empty entitlements, size, image integrity, read-only mounted layout, byte-identical mounted app, exact Applications link/install guide/background, and a closed four-item root payload. Re-signed missing-resource/unexpected-entitlement fixtures and an extra-payload DMG fixture are rejected. The local DMG SHA-256 is `d1fd973e213b903f2d8d404d8bdc8bd93f6de8096f6717880de4a7c2b04af229`. |
-| Stress performance | Pass on development host | The clean-archive 250-projectile optimized fixture recorded a 0.006 ms maximum simulation tick and a 0.958 ms maximum SpriteKit synchronization update across 600 measured frames on Apple M4. |
+| DMG construction and integrity | Pass locally | `make release-verify` validates the ad-hoc app and DMG signatures, hardened runtime, exact identity/version metadata, architecture, exact source-to-bundle resources, dependency/search paths, empty entitlements, size, image integrity, read-only mounted layout, byte-identical mounted app, exact Applications link/install guide/background, and a closed four-item root payload. Re-signed missing-resource/unexpected-entitlement fixtures and an extra-payload DMG fixture are rejected. The local DMG SHA-256 is `cbf99392a0969e85f4e1854c128053025514310369a6f0ecae312343c3afc9b9`. |
+| Stress performance | Pass on development host | The clean-archive 250-projectile optimized fixture recorded a 0.007 ms maximum simulation tick and a 3.147 ms maximum SpriteKit synchronization update across 600 measured frames on Apple M4. |
 
 ## Public release inputs
 
