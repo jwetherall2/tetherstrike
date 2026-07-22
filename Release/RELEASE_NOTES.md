@@ -8,6 +8,7 @@
 - Four-tier primary weapon, missiles, bombs, regenerating shield, combo scoring, and the risk/reward tether-claw salvage mechanic.
 - Eight standard enemy families, three rotating mini-boss families, and two major multi-phase bosses at waves 49 and 99.
 - Keyboard, mouse, and Extended-profile gamepad input with remapping and disconnect pause handling.
+- Immediate clamped pointer tracking and frame-latched keyboard, mouse, and gamepad taps for responsive controls.
 - Atomic checkpoint saves with migration, backup recovery, and corrupt-primary preservation.
 - High-contrast projectiles, reduced flashing, adjustable screen shake, independent audio buses, fullscreen, and remembered window size.
 - Original ImageGen artwork in compiled 1×/2× Retina atlases and original sample-free synthesized soundtrack/effects, produced specifically for Tetherstrike.
@@ -26,7 +27,7 @@
 
 Automated deterministic gameplay, campaign reachability, boss phase, persistence recovery, resource provenance, alpha, audio, native macOS UI journeys, snapshots, and local stress checks pass. Signing, notarization, Gatekeeper verification, clean-account installation, physical gamepad validation, a manual full campaign, and M1-class performance qualification must be recorded in `Release/qualification.md` before public distribution.
 
-The locally verified unsigned candidate was built from commit `781a4dbab675383892b1a8a6278164d3d6f73c9e`; its DMG SHA-256 is `874c1b3e9a21f805207834bcd46a617c0ecda6c9bb2d3de80a7f494351dfec77`. This is not the final public checksum because signing and notarization change the artifact.
+The locally verified unsigned candidate was built from commit `7ba6652ab6f2e695bb2ac343b93f2663ce9e52d1`; its DMG SHA-256 is `d5cf6dcb34539969ccd23510d826cd3f9534768c4de11d849563b815d243d306`. This is not the final public checksum because signing and notarization change the artifact.
 
 ## Known limitations
 
