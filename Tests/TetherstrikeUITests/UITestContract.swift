@@ -31,8 +31,12 @@ final class UITestContract: XCTestCase {
         attach(app, name: "hud-tutorial")
         let arenaInput = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.78))
         arenaInput.press(forDuration: 0.5)
-        XCTAssertTrue(app.staticTexts["DEPLOY TETHER"].waitForExistence(timeout: 10))
+        let tetherPrompt = app.staticTexts["DEPLOY TETHER"]
+        XCTAssertTrue(tetherPrompt.waitForExistence(timeout: 10))
         attach(app, name: "hud-mouse-move-and-fire")
+        arenaInput.rightClick()
+        XCTAssertTrue(tetherPrompt.waitForNonExistence(timeout: 10))
+        attach(app, name: "hud-mouse-tether")
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(app.staticTexts["PAUSED"].waitForExistence(timeout: 10))
         attach(app, name: "pause-overlay")

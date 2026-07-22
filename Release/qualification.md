@@ -30,7 +30,7 @@ The checksum above identifies the locally verified unsigned candidate only. Deve
 | Fullscreen Retina snapshots | Pass on development host | Native fullscreen transition produced a 3840×1620 Xcode attachment; layout and accessibility settings were visually inspected |
 | Accessibility visual variants | Pass on development host | High-contrast/reduced-flash 960×600 gameplay raster inspected; native UI journey toggles both Settings controls and retains screenshot evidence |
 | Full campaign without test hooks | Pending | Human qualification required |
-| Keyboard and mouse campaign controls | Partial pass | Isolated live run confirmed keyboard movement and pause/resume; native UI journey holds mouse movement/fire until the tutorial reaches DEPLOY TETHER; sustained claw and full-campaign play remain human checks |
+| Keyboard and mouse campaign controls | Partial pass | Isolated live run confirmed keyboard movement and pause/resume; native UI journey verifies held mouse movement/fire and right-click tether; missile/bomb and full-campaign play remain human checks |
 | Extended-profile controller + disconnect/reconnect | Blocked | No controller detected on the development host; physical Extended-profile controller required |
 | Focus loss, sleep/wake, audio-device change | Partial pass | Native focus-loss pause and resume observed; sleep/wake and live audio-device switching still require manual hardware/OS exercise |
 | M1-class 250-projectile stress | Blocked | M1-class or slower supported Mac required |
