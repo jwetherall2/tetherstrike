@@ -88,6 +88,7 @@ Wave and enemy definitions live as version-controlled JSON resources. Load-time 
 - Use simple circle and axis-aligned box collision primitives in the core.
 - Separate collision categories for player, enemy, friendly projectile, hostile projectile, pickup, and claw.
 - Resolve collisions in a stable entity-identifier order to keep tests and replays reproducible.
+- Expire hostile projectiles after eight simulation seconds. This deterministic lifetime prevents missed homing shots from orbiting indefinitely while leaving normal arena-crossing shots unaffected.
 - Cap or pool presentation nodes and audio voices, but do not silently drop authoritative gameplay entities.
 
 ## Rendering and layout

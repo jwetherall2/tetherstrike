@@ -47,6 +47,7 @@ public struct ProjectileState: Codable, Equatable, Sendable, Identifiable {
     public var id: EntityID
     public var owner: ProjectileOwner
     public var kind: ProjectileKind
+    public var spawnTick: Int
     public var position: Vector2
     public var velocity: Vector2
     public var radius: Double
@@ -126,6 +127,7 @@ public struct GameSimulation: Sendable {
     public static let ticksPerSecond = 60
     public static let fixedTimeStep = 1.0 / Double(ticksPerSecond)
     public static let damageGateTicks = 30
+    public static let enemyProjectileLifetimeTicks = 8 * ticksPerSecond
 
     public private(set) var tick = 0
     public private(set) var waveTick = 0
@@ -644,7 +646,13 @@ public struct GameSimulation: Sendable {
     }
 
     private mutating func removeOffscreenEntities() {
-        projectiles.removeAll { $0.position.y < Arena.minY - 80 || $0.position.y > Arena.maxY + 80 || $0.position.x < Arena.minX - 100 || $0.position.x > Arena.maxX + 100 }
+        projectiles.removeAll {
+            $0.position.y < Arena.minY - 80
+                || $0.position.y > Arena.maxY + 80
+                || $0.position.x < Arena.minX - 100
+                || $0.position.x > Arena.maxX + 100
+                || ($0.owner == .enemy && tick - $0.spawnTick >= Self.enemyProjectileLifetimeTicks)
+        }
         pickups.removeAll { $0.position.y > Arena.maxY + 30 }
     }
 
@@ -673,7 +681,7 @@ public struct GameSimulation: Sendable {
     }
 
     private mutating func makeProjectile(owner: ProjectileOwner, kind: ProjectileKind, position: Vector2, velocity: Vector2, radius: Double, damage: Double) -> ProjectileState {
-        ProjectileState(id: takeID(), owner: owner, kind: kind, position: position, velocity: velocity, radius: radius, damage: damage, targetID: nil)
+        ProjectileState(id: takeID(), owner: owner, kind: kind, spawnTick: tick, position: position, velocity: velocity, radius: radius, damage: damage, targetID: nil)
     }
 
     private mutating func takeID() -> EntityID {

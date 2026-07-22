@@ -126,6 +126,13 @@ do {
     let target = fullCampaignValidation ? 99 : 5
     print("PASS: deterministic core, content 1...99, gameplay rules, migration, and scores")
     for difficulty in Difficulty.allCases {
+        if fullCampaignValidation {
+            let continuous = try verifyContinuousCampaign(catalog: catalog, difficulty: difficulty)
+            try require(continuous.completed, "continuous default-loadout campaign did not complete on \(difficulty.displayName)")
+            try require(continuous.checkpoints == 20, "continuous campaign reached \(continuous.checkpoints) checkpoint transitions instead of 20 on \(difficulty.displayName)")
+            try require(continuous.deaths == 0, "continuous campaign required \(continuous.deaths) checkpoint retries on \(difficulty.displayName)")
+            print("PASS: \(difficulty.displayName) continuous default-loadout campaign completed in \(continuous.ticks) ticks with \(continuous.deaths) checkpoint retries")
+        }
         let report = fullCampaignValidation
             ? try verifyEveryWave(catalog: catalog, difficulty: difficulty)
             : try verifyScriptedCampaign(catalog: catalog, difficulty: difficulty, through: target)

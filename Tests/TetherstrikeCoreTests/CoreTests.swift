@@ -173,6 +173,26 @@ final class CoreTests: XCTestCase {
         XCTAssertNotEqual(after.velocity, before.velocity)
     }
 
+    func testEnemyProjectileLifetimeBoundsMissedHomingShots() throws {
+        var game = try GameSimulation(catalog: catalog(), seed: 0xB0_0D)
+        game._testInsertProjectile(
+            owner: .enemy,
+            kind: .homingHostile,
+            at: .init(x: Arena.minX + 40, y: Arena.maxY - 40),
+            velocity: .zero,
+            damage: 0
+        )
+        let projectileID = try XCTUnwrap(game.projectiles.first?.id)
+
+        for _ in 0..<(GameSimulation.enemyProjectileLifetimeTicks - 1) {
+            game.advance(input: .init(pointerTargetX: Arena.maxX - 28))
+        }
+        XCTAssertTrue(game.projectiles.contains { $0.id == projectileID })
+
+        game.advance(input: .init(pointerTargetX: Arena.maxX - 28))
+        XCTAssertFalse(game.projectiles.contains { $0.id == projectileID })
+    }
+
     func testEnemyWeaponPatternsEmitDistinctProjectileKindsAndFireEvents() throws {
         let content = try catalog()
         let cases: [(wave: Int, kind: ProjectileKind)] = [
