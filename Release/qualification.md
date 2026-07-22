@@ -2,8 +2,8 @@
 
 Version: 1.0.0 (build 1)
 
-Unsigned release-candidate code commit: `23ee504c4fc61146aac488b9fb1b1a5007f83071`
-Unsigned DMG SHA-256: `bab2386ccb19642cc98852fad96ce96cc764cc7fd825bcd2524e249689173b6e`
+Unsigned release-candidate code commit: `781a4dbab675383892b1a8a6278164d3d6f73c9e`
+Unsigned DMG SHA-256: `874c1b3e9a21f805207834bcd46a617c0ecda6c9bb2d3de80a7f494351dfec77`
 
 The checksum above identifies the locally verified unsigned candidate only. Developer ID signing and notarization alter the artifact; record the final public checksum after those steps.
 
@@ -11,16 +11,16 @@ The checksum above identifies the locally verified unsigned candidate only. Deve
 
 | Check | Status | Evidence |
 | --- | --- | --- |
-| Swift 6 debug/release build | Pass | `swift build`; `swift build -c release`; Xcode 26.6 native Release target |
+| Clean-checkout Swift 6 debug/release build | Pass | Fresh `git archive` of candidate `781a4db`: `make check` and Xcode 26.6 native Release target both pass without workspace-only files |
 | Core/content/campaign | Pass | `make check`: waves 1–99 on Rookie, Pilot, Ace; all boss phases |
 | Persistence integration | Pass | New, pause, death, retry, checkpoint, quit/resume, malformed/read-only recovery, completion, scores |
 | Resource qualification | Pass | 26 approved ImageGen groups, 128 source/runtime PNGs, seven compiled 1×/2× Retina atlases, 26 audio cues, 127.8 MB |
-| SpriteKit snapshot qualification | Pass | HUD, boss, accessibility, 960×600, 1440×900, and 250-projectile rasters generated and visually inspected |
+| Snapshot qualification | Pass | Five SpriteKit HUD/boss/accessibility/stress rasters plus native title, all six briefings, pause, checkpoint, ending, settings, and 3840×1620 fullscreen attachments generated and visually inspected |
 | 250-projectile simulation stress | Pass on Apple M4 development host | Optimized 600-tick run; M1-class hardware result remains required |
 | Runtime footprint | Pass on Apple M4 development host | Native checkpoint fixture and unsigned Release launch measured approximately 70 MB RSS, below the 500 MB target |
 | Universal binary | Pass | 134 MB app; `lipo` reports `x86_64 arm64` |
 | Unsigned DMG construction/integrity | Pass | 127 MB UDZO image; `hdiutil verify` passed |
-| Full XCTest/UI suite | Pass | `make xcode-test`: 24 SwiftPM tests (2 interaction journeys skipped in the headless runner by design), then 3/3 native macOS UI tests with zero skips or failures |
+| Full XCTest/UI suite | Pass | `make xcode-test`: 27 SwiftPM tests (3 interaction journeys skipped in the headless runner by design), then 4/4 native macOS UI tests with zero skips or failures |
 
 ## Manual matrix
 
@@ -28,7 +28,7 @@ The checksum above identifies the locally verified unsigned candidate only. Deve
 | --- | --- | --- |
 | First launch, disclaimer, and title | Pass on development host | Native SwiftUI window inspected through accessibility tree and screenshots; production opening artwork and all copy present |
 | 960×600 and 1440×900 gameplay snapshots | Pass | Offscreen SpriteKit rasters inspected; all essential HUD state readable and combat layer clipped to arena |
-| Fullscreen Retina snapshots | Pass on development host | Native fullscreen transition produced a 3840×1620 Xcode attachment; layout and accessibility settings were visually inspected |
+| Fullscreen Retina snapshots | Pass on development host | Reproducible native UI test enters fullscreen, captures a 3840×1620 Xcode attachment, and returns to the remembered windowed frame; layout and accessibility settings were visually inspected |
 | Accessibility visual variants | Pass on development host | High-contrast/reduced-flash 960×600 gameplay raster inspected; native UI journey toggles both Settings controls and retains screenshot evidence |
 | Retina atlases, ending card, and full Settings surface | Pass on development host | Native screenshots confirm atlas-backed gameplay, unlocked Pilot ending card, movement bindings on keyboard/gamepad, and explicit fullscreen selection |
 | Full campaign without test hooks | Pending | Human qualification required |

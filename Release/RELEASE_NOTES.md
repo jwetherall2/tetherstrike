@@ -26,7 +26,7 @@
 
 Automated deterministic gameplay, campaign reachability, boss phase, persistence recovery, resource provenance, alpha, audio, native macOS UI journeys, snapshots, and local stress checks pass. Signing, notarization, Gatekeeper verification, clean-account installation, physical gamepad validation, a manual full campaign, and M1-class performance qualification must be recorded in `Release/qualification.md` before public distribution.
 
-The locally verified unsigned candidate was built from commit `b08338a8dec23776e9edbc45950aaf79713812c6`; its DMG SHA-256 is `89d204c047319347fec90732674ca11e97a14265005265bdbf2d94bd3ad980d1`. This is not the final public checksum because signing and notarization change the artifact.
+The locally verified unsigned candidate was built from commit `781a4dbab675383892b1a8a6278164d3d6f73c9e`; its DMG SHA-256 is `874c1b3e9a21f805207834bcd46a617c0ecda6c9bb2d3de80a7f494351dfec77`. This is not the final public checksum because signing and notarization change the artifact.
 
 ## Known limitations
 
