@@ -13,7 +13,7 @@ func require(_ condition: @autoclosure () -> Bool, _ message: String) throws {
 
 func loadedSave(from result: SaveLoadResult) -> SaveData {
     switch result {
-    case .fresh(let save), .loaded(let save), .recoveredFromBackup(let save): save
+    case .fresh(let save), .loaded(let save), .recoveredFromBackup(let save), .recoveredFromInterruptedWrite(let save): save
     }
 }
 
@@ -60,6 +60,29 @@ func runIntegrationChecks() throws {
     try require(backupOnlyRecovery == first, "backup-only recovery returned unexpected data")
     let reconstructedPrimary = loadedSave(from: try backupOnlyStore.load())
     try require(reconstructedPrimary == first, "backup-only recovery did not reconstruct the primary")
+
+    let pendingOnlyDirectory = directory.appendingPathComponent("pending-only", isDirectory: true)
+    try manager.createDirectory(at: pendingOnlyDirectory, withIntermediateDirectories: true)
+    let pendingOnlyStore = SaveStore(directory: pendingOnlyDirectory)
+    try manager.copyItem(at: store.primaryURL, to: pendingOnlyDirectory.appendingPathComponent("save.pending.json"))
+    guard case .recoveredFromInterruptedWrite(let pendingOnlyRecovery) = try pendingOnlyStore.load() else {
+        throw IntegrationFailure(description: "validated pending save was not recovered after an interrupted first write")
+    }
+    try require(pendingOnlyRecovery == first, "pending-only recovery returned unexpected data")
+    let reconstructedPendingPrimary = loadedSave(from: try pendingOnlyStore.load())
+    try require(reconstructedPendingPrimary == first, "pending-only recovery did not reconstruct the primary")
+
+    let corruptWithPendingDirectory = directory.appendingPathComponent("corrupt-with-pending", isDirectory: true)
+    try manager.createDirectory(at: corruptWithPendingDirectory, withIntermediateDirectories: true)
+    let corruptWithPendingStore = SaveStore(directory: corruptWithPendingDirectory)
+    try Data("broken-primary".utf8).write(to: corruptWithPendingStore.primaryURL)
+    try manager.copyItem(at: store.primaryURL, to: corruptWithPendingDirectory.appendingPathComponent("save.pending.json"))
+    guard case .recoveredFromInterruptedWrite(let pendingRecovery) = try corruptWithPendingStore.load() else {
+        throw IntegrationFailure(description: "validated pending save did not recover a corrupt primary without backup")
+    }
+    try require(pendingRecovery == first, "corrupt-primary pending recovery returned unexpected data")
+    let preservedInterruptedPrimary = try Data(contentsOf: corruptWithPendingStore.corruptURL)
+    try require(preservedInterruptedPrimary == Data("broken-primary".utf8), "pending recovery did not preserve the corrupt primary")
 
     var second = first
     second.campaigns[.pilot] = CampaignSlot(checkpoint: .init(nextWave: 6, campaignSeed: 0xA11CE, bankedScore: 9_000, inventory: .init(missiles: 4, bombs: 3), weaponTier: .twin))
@@ -196,7 +219,7 @@ func runIntegrationChecks() throws {
     )
     try require(newlyCompleted.completed, "completed simulation was not stored as completed")
 
-    print("PASS: new game, pause, death, retry, checkpoint, quit, resume, malformed/read-only save recovery and replacement, completion, and score recording")
+    print("PASS: new game, pause, death, retry, checkpoint, quit, resume, interrupted/malformed/read-only save recovery and replacement, completion, and score recording")
 }
 
 extension Optional {

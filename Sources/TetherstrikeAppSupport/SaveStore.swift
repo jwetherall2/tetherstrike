@@ -5,6 +5,7 @@ public enum SaveLoadResult: Sendable {
     case fresh(SaveData)
     case loaded(SaveData)
     case recoveredFromBackup(SaveData)
+    case recoveredFromInterruptedWrite(SaveData)
 }
 
 public enum CampaignSavePolicy {
@@ -39,6 +40,10 @@ public struct SaveStore: Sendable {
     public func load() throws -> SaveLoadResult {
         let manager = FileManager.default
         guard manager.fileExists(atPath: primaryURL.path) else {
+            if let pending = validPendingSave() {
+                promotePending(manager: manager, preservePrimary: false)
+                return .recoveredFromInterruptedWrite(pending)
+            }
             guard manager.fileExists(atPath: backupURL.path) else { return .fresh(SaveData()) }
             let backup = try decode(Data(contentsOf: backupURL))
             try? manager.copyItem(at: backupURL, to: primaryURL)
@@ -47,20 +52,26 @@ public struct SaveStore: Sendable {
         do {
             return .loaded(try decode(Data(contentsOf: primaryURL)))
         } catch {
-            guard manager.fileExists(atPath: backupURL.path) else { throw error }
-            let backup = try decode(Data(contentsOf: backupURL))
-            do {
-                try? manager.removeItem(at: corruptURL)
-                try manager.copyItem(at: primaryURL, to: corruptURL)
-                try? manager.removeItem(at: recoveryURL)
-                try manager.copyItem(at: backupURL, to: recoveryURL)
-                _ = try decode(Data(contentsOf: recoveryURL))
-                _ = try manager.replaceItemAt(primaryURL, withItemAt: recoveryURL)
-            } catch {
-                // Read-only media can still continue from the validated backup.
-                try? manager.removeItem(at: recoveryURL)
+            if manager.fileExists(atPath: backupURL.path) {
+                let backup = try decode(Data(contentsOf: backupURL))
+                do {
+                    try? manager.removeItem(at: corruptURL)
+                    try manager.copyItem(at: primaryURL, to: corruptURL)
+                    try? manager.removeItem(at: recoveryURL)
+                    try manager.copyItem(at: backupURL, to: recoveryURL)
+                    _ = try decode(Data(contentsOf: recoveryURL))
+                    _ = try manager.replaceItemAt(primaryURL, withItemAt: recoveryURL)
+                } catch {
+                    // Read-only media can still continue from the validated backup.
+                    try? manager.removeItem(at: recoveryURL)
+                }
+                return .recoveredFromBackup(backup)
             }
-            return .recoveredFromBackup(backup)
+            if let pending = validPendingSave() {
+                promotePending(manager: manager, preservePrimary: true)
+                return .recoveredFromInterruptedWrite(pending)
+            }
+            throw error
         }
     }
 
@@ -105,5 +116,26 @@ public struct SaveStore: Sendable {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
         return try SaveMigrator.decodeAndMigrate(data, decoder: decoder)
+    }
+
+    private func validPendingSave() -> SaveData? {
+        guard FileManager.default.fileExists(atPath: temporaryURL.path) else { return nil }
+        return try? decode(Data(contentsOf: temporaryURL))
+    }
+
+    private func promotePending(manager: FileManager, preservePrimary: Bool) {
+        do {
+            if preservePrimary {
+                try? manager.removeItem(at: corruptURL)
+                try manager.copyItem(at: primaryURL, to: corruptURL)
+                _ = try manager.replaceItemAt(primaryURL, withItemAt: temporaryURL)
+            } else {
+                try manager.moveItem(at: temporaryURL, to: primaryURL)
+            }
+            try? manager.removeItem(at: backupURL)
+            try manager.copyItem(at: primaryURL, to: backupURL)
+        } catch {
+            // A read-only location can still continue from the validated pending data.
+        }
     }
 }

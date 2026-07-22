@@ -64,6 +64,9 @@ final class GameModel: ObservableObject, GameSceneDriver {
             case .recoveredFromBackup(let save):
                 saveData = save
                 saveNotice = "The primary save was damaged. Tetherstrike restored the last valid backup."
+            case .recoveredFromInterruptedWrite(let save):
+                saveData = save
+                saveNotice = "Tetherstrike recovered progress from an interrupted save operation."
             }
         } catch {
             saveNotice = "The save could not be read. Progress is unchanged on disk; a new campaign can still be started."
