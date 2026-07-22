@@ -18,8 +18,14 @@ trap 'rm -f "${temporary_report}"' EXIT
 candidate_app="${repo_root}/dist/Tetherstrike.app"
 candidate_dmg="${repo_root}/dist/Tetherstrike-1.0.0.dmg"
 qualification_record="${repo_root}/Release/qualification.md"
-recorded_commit="$(sed -n 's/^Unsigned release-candidate code commit: `\([^`]*\)`.*/\1/p' "${qualification_record}")"
-recorded_checksum="$(sed -n 's/^Unsigned DMG SHA-256: `\([^`]*\)`.*/\1/p' "${qualification_record}")"
+recorded_commit="$(sed -n 's/^Local release-candidate code commit: `\([^`]*\)`.*/\1/p' "${qualification_record}")"
+recorded_checksum="$(sed -n 's/^Local DMG SHA-256: `\([^`]*\)`.*/\1/p' "${qualification_record}")"
+if [[ -z "${recorded_commit}" ]]; then
+    recorded_commit="$(sed -n 's/^Unsigned release-candidate code commit: `\([^`]*\)`.*/\1/p' "${qualification_record}")"
+fi
+if [[ -z "${recorded_checksum}" ]]; then
+    recorded_checksum="$(sed -n 's/^Unsigned DMG SHA-256: `\([^`]*\)`.*/\1/p' "${qualification_record}")"
+fi
 head_commit="$(git -C "${repo_root}" rev-parse HEAD)"
 if [[ -z "$(git -C "${repo_root}" status --porcelain)" ]]; then
     worktree_state="clean"
@@ -41,12 +47,25 @@ if [[ -d "${candidate_app}" ]]; then
     app_architectures="$(lipo -archs "${candidate_app}/Contents/MacOS/Tetherstrike" 2>/dev/null || print unknown)"
     minimum_macos="$(plutil -extract LSMinimumSystemVersion raw -o - "${candidate_app}/Contents/Info.plist" 2>/dev/null || print unknown)"
     bundle_version="$(plutil -extract CFBundleShortVersionString raw -o - "${candidate_app}/Contents/Info.plist" 2>/dev/null || print unknown) ($(plutil -extract CFBundleVersion raw -o - "${candidate_app}/Contents/Info.plist" 2>/dev/null || print unknown))"
-    if codesign --verify --deep --strict "${candidate_app}" >/dev/null 2>&1; then signature_state="valid"; else signature_state="unsigned or invalid"; fi
+    signature_details="$(codesign --display --verbose=4 "${candidate_app}" 2>&1 || true)"
+    if codesign --verify --deep --strict "${candidate_app}" >/dev/null 2>&1; then
+        if [[ "${signature_details}" == *"Authority=Developer ID Application:"* ]]; then
+            signature_state="valid Developer ID Application"
+        elif [[ "${signature_details}" == *"Signature=adhoc"* ]]; then
+            signature_state="valid ad hoc qualification signature"
+        else
+            signature_state="valid non-Developer ID signature"
+        fi
+    else
+        signature_state="unsigned or invalid"
+    fi
+    if [[ "${signature_details}" == *runtime* ]]; then hardened_runtime_state="enabled"; else hardened_runtime_state="MISSING"; fi
 else
     app_architectures="missing"
     minimum_macos="unknown"
     bundle_version="unknown"
     signature_state="candidate app missing"
+    hardened_runtime_state="not checked"
 fi
 
 identity_summary="$(security find-identity -v -p codesigning 2>/dev/null | tail -1 | sed 's/^[[:space:]]*//')"
@@ -66,6 +85,7 @@ if [[ -n "${TETHERSTRIKE_NOTARY_PROFILE:-}" ]]; then notary_state="configured in
     print -r -- "- Minimum macOS: ${minimum_macos}"
     print -r -- "- Architectures: ${app_architectures}"
     print -r -- "- App signature: ${signature_state}"
+    print -r -- "- Hardened runtime: ${hardened_runtime_state}"
     print -r -- "- Recorded DMG SHA-256: \`${recorded_checksum:-missing}\`"
     print -r -- "- Actual DMG SHA-256: \`${actual_checksum}\` — ${checksum_state}"
     print -r -- "- DMG integrity: ${dmg_integrity}"

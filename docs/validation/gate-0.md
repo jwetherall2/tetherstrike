@@ -20,7 +20,7 @@ Active developer directory: `/Applications/Xcode.app/Contents/Developer`
 - `make ui-test` passes all four native macOS interaction journeys, including title pointer/keyboard navigation, gameplay inputs, settings, all six briefings, ending/checkpoint fixtures, and fullscreen transitions.
 - The native window is resizable from 960×600, defaults to 1440×900, and preserves its windowed size across fullscreen transitions.
 - Release settings enable strict Swift concurrency and hardened runtime with an empty entitlement set; no credentials or team identifiers are stored in the repository.
-- The release bundle script emits a macOS 14+ universal `arm64`/`x86_64` application and a verified unsigned development DMG when credentials are absent.
+- The release bundle script emits a macOS 14+ universal `arm64`/`x86_64` application with an ad-hoc hardened-runtime signature and a verified ad-hoc qualification DMG when Developer ID credentials are absent.
 
 ## External release handoff
 

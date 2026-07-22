@@ -56,9 +56,16 @@ dsymutil "${app_path}/Contents/MacOS/Tetherstrike" -o "${output_root}/Tetherstri
 
 if [[ -n "${TETHERSTRIKE_SIGN_IDENTITY:-}" ]]; then
     codesign --force --deep --options runtime --timestamp --entitlements "${repo_root}/Config/Tetherstrike.entitlements" --sign "${TETHERSTRIKE_SIGN_IDENTITY}" "${app_path}"
-    codesign --verify --deep --strict --verbose=2 "${app_path}"
+    print "Created Developer ID-signed hardened-runtime bundle."
 else
-    print "Created unsigned development bundle. Set TETHERSTRIKE_SIGN_IDENTITY to a Developer ID Application identity for release signing."
+    codesign --force --deep --options runtime --entitlements "${repo_root}/Config/Tetherstrike.entitlements" --sign - "${app_path}"
+    print "Created ad-hoc-signed hardened-runtime qualification bundle. Set TETHERSTRIKE_SIGN_IDENTITY for release signing."
+fi
+codesign --verify --deep --strict --verbose=2 "${app_path}"
+signature_details="$(codesign --display --verbose=4 "${app_path}" 2>&1)"
+if [[ "${signature_details}" != *runtime* ]]; then
+    print -u2 "Packaged application is missing the hardened-runtime signature flag."
+    exit 1
 fi
 
 print "App bundle: ${app_path}"

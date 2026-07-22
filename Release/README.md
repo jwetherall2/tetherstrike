@@ -3,6 +3,12 @@
 The public build requires a Developer ID Application identity and a `notarytool`
 keychain profile. Keep both outside this repository.
 
+Without a signing identity, `make release-dmg` still applies an ad-hoc signature
+to the app and DMG and verifies the app's hardened-runtime flag. This local
+qualification path exercises bundle sealing and entitlements but is not a
+substitute for Developer ID signing, notarization, stapling, or Gatekeeper
+acceptance. The notarization script rejects an ad-hoc candidate before upload.
+
 ## Qualification
 
 From a clean checkout on the release commit:

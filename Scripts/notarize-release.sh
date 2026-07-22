@@ -15,6 +15,16 @@ if [[ ! -d "${app_path}" || ! -f "${dmg_path}" ]]; then
 fi
 
 codesign --verify --deep --strict --verbose=2 "${app_path}"
+app_signature_details="$(codesign --display --verbose=4 "${app_path}" 2>&1)"
+if [[ "${app_signature_details}" != *"Authority=Developer ID Application:"* ]]; then
+    print -u2 "The app is not signed with a Developer ID Application identity. Rebuild with TETHERSTRIKE_SIGN_IDENTITY set."
+    exit 2
+fi
+dmg_signature_details="$(codesign --display --verbose=4 "${dmg_path}" 2>&1)"
+if [[ "${dmg_signature_details}" != *"Authority=Developer ID Application:"* ]]; then
+    print -u2 "The DMG is not signed with a Developer ID Application identity. Rebuild with TETHERSTRIKE_SIGN_IDENTITY set."
+    exit 2
+fi
 xcrun notarytool submit "${dmg_path}" --keychain-profile "${TETHERSTRIKE_NOTARY_PROFILE}" --wait
 xcrun stapler staple "${app_path}"
 xcrun stapler staple "${dmg_path}"

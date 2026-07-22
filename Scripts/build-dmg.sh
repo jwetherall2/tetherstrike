@@ -22,10 +22,12 @@ hdiutil create -volname "Tetherstrike" -srcfolder "${staging_root}" -format UDZO
 
 if [[ -n "${TETHERSTRIKE_SIGN_IDENTITY:-}" ]]; then
     codesign --force --timestamp --sign "${TETHERSTRIKE_SIGN_IDENTITY}" "${dmg_path}"
-    codesign --verify --verbose=2 "${dmg_path}"
+    print "Created Developer ID-signed DMG."
 else
-    print "Created unsigned development DMG. Set TETHERSTRIKE_SIGN_IDENTITY for release signing."
+    codesign --force --sign - "${dmg_path}"
+    print "Created ad-hoc-signed qualification DMG. Set TETHERSTRIKE_SIGN_IDENTITY for release signing."
 fi
+codesign --verify --verbose=2 "${dmg_path}"
 
 shasum -a 256 "${dmg_path}" | tee "${dmg_path}.sha256"
 print "DMG: ${dmg_path}"
