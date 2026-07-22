@@ -1,5 +1,6 @@
 import XCTest
 @testable import TetherstrikeApp
+import TetherstrikeAppSupport
 import TetherstrikeCore
 
 final class InputBindingTests: XCTestCase {
@@ -83,6 +84,26 @@ final class InputBindingTests: XCTestCase {
 
         input.mouseMoved(normalizedX: 0.3)
         XCTAssertNotNil(input.frame(bindings: .defaults).pointerTargetX)
+    }
+
+    @MainActor
+    func testGameModelAppliesMouseTargetInOneFixedStep() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tetherstrike-pointer-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = GameModel(store: SaveStore(directory: directory))
+        XCTAssertNil(model.startupError)
+
+        model.startNewCampaign(.pilot)
+        model.beginBriefedWave()
+        let initialX = try XCTUnwrap(model.currentSnapshot).player.position.x
+        model.input.mouseMoved(normalizedX: 0.8)
+        model.advance(deltaTime: GameSimulation.fixedTimeStep)
+
+        let expectedX = Arena.minX + 0.8 * (Arena.maxX - Arena.minX)
+        let updatedX = try XCTUnwrap(model.currentSnapshot).player.position.x
+        XCTAssertGreaterThan(updatedX, initialX)
+        XCTAssertEqual(updatedX, expectedX, accuracy: 0.001)
     }
 
     @MainActor

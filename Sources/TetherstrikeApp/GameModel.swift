@@ -27,7 +27,7 @@ final class GameModel: ObservableObject, GameSceneDriver {
     @Published var saveData = SaveData()
     @Published var startupError: String?
     @Published var saveNotice: String?
-    @Published var currentSnapshot: GameSnapshot?
+    var currentSnapshot: GameSnapshot?
 
     let settings = AppSettings()
     let input = InputCoordinator()
@@ -102,6 +102,7 @@ final class GameModel: ObservableObject, GameSceneDriver {
         let checkpoint = Checkpoint(campaignSeed: seed)
         do {
             simulation = try GameSimulation(catalog: catalog, difficulty: difficulty, seed: seed, checkpoint: checkpoint)
+            accumulator = 0
             saveData.campaigns[difficulty] = CampaignSlot(checkpoint: checkpoint)
             persistSave()
             currentSnapshot = simulation?.snapshot()
@@ -119,6 +120,7 @@ final class GameModel: ObservableObject, GameSceneDriver {
         selectedDifficulty = selected
         do {
             simulation = try GameSimulation(catalog: catalog, difficulty: selected, seed: slot.checkpoint.campaignSeed, checkpoint: slot.checkpoint)
+            accumulator = 0
             currentSnapshot = simulation?.snapshot()
             tutorialStep = slot.checkpoint.nextWave == 1 ? 0 : 3
             let sector = Sector.forWave(slot.checkpoint.nextWave)
@@ -176,6 +178,7 @@ final class GameModel: ObservableObject, GameSceneDriver {
 
     func retryBlock() {
         simulation?.restoreCheckpoint()
+        accumulator = 0
         input.clearTransientState()
         currentSnapshot = simulation?.snapshot()
         overlay = nil
@@ -196,20 +199,20 @@ final class GameModel: ObservableObject, GameSceneDriver {
             persistSave()
         }
         input.clearTransientState()
-        simulation = nil; currentSnapshot = nil; overlay = nil; screen = .title
+        simulation = nil; currentSnapshot = nil; accumulator = 0; overlay = nil; screen = .title
         audio.playMusic("title-loop")
     }
 
     func advance(deltaTime: TimeInterval) {
-        guard screen == .gameplay, var game = simulation else { return }
-        audio.apply(settings: settings)
+        guard screen == .gameplay, simulation != nil else { return }
         let frame = input.frame(bindings: settings.bindings)
         updateTutorial(with: frame)
-        let consumedInputFrames = game.advance(realTime: deltaTime, accumulator: &accumulator, input: frame)
+        // Mutate the stored simulation in place. Copying it to a local value here would
+        // force copy-on-write duplication of its entity arrays on every rendered frame.
+        let consumedInputFrames = simulation?.advance(realTime: deltaTime, accumulator: &accumulator, input: frame) ?? 0
         if consumedInputFrames > 0 { input.consumePendingPresses() }
-        let events = game.drainEvents()
-        simulation = game
-        let snapshot = game.snapshot()
+        let events = simulation?.drainEvents() ?? []
+        guard let snapshot = simulation?.snapshot() else { return }
         currentSnapshot = snapshot
         if !snapshot.paused { updateGameplayMusic(snapshot) }
         process(events)
