@@ -284,9 +284,147 @@ final class AudioPlaybackIntentTests: XCTestCase {
         intent.resume()
         XCTAssertFalse(intent.wantsPlayback)
     }
+
+    @MainActor
+    func testAudioServiceAppliesIndependentLevelsAndKeepsPausedIntentDuringRecovery() throws {
+        let suiteName = "game.tetherstrike.tests.audio-levels.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let settings = AppSettings(defaults: defaults)
+        settings.masterVolume = 0.31
+        settings.musicVolume = 0.42
+        settings.effectsVolume = 0.73
+        let service = AudioService()
+
+        service.apply(settings: settings)
+
+        XCTAssertEqual(service.mixLevels.master, 0.31, accuracy: 0.0001)
+        XCTAssertEqual(service.mixLevels.music, 0.42, accuracy: 0.0001)
+        XCTAssertEqual(service.mixLevels.effects, 0.73, accuracy: 0.0001)
+        service.playMusic("combat-one")
+        service.pause()
+        service.recoverOutput()
+        XCTAssertEqual(service.playbackIntent.track, "combat-one")
+        XCTAssertFalse(service.playbackIntent.wantsPlayback)
+        service.resume()
+        XCTAssertTrue(service.playbackIntent.wantsPlayback)
+    }
 }
 
-final class WindowSettingsTests: XCTestCase {
+final class AppSettingsTests: XCTestCase {
+    @MainActor
+    func testAllSettingsAndBindingsPersistAcrossLaunches() throws {
+        let suiteName = "game.tetherstrike.tests.settings-round-trip.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let firstLaunch = AppSettings(defaults: defaults)
+        firstLaunch.highContrastProjectiles = true
+        firstLaunch.reducedFlashing = true
+        firstLaunch.screenShake = 0.24
+        firstLaunch.masterVolume = 0.34
+        firstLaunch.musicVolume = 0.45
+        firstLaunch.effectsVolume = 0.56
+        firstLaunch.fullscreen = true
+        firstLaunch.bindings.keyboard[.fire] = .z
+        firstLaunch.bindings.keyboardAlternates[.fire] = .returnKey
+        firstLaunch.bindings.gamepad[.claw] = .leftShoulder
+        firstLaunch.bindings.gamepadAlternates[.claw] = .rightShoulder
+        firstLaunch.rememberWindowSize(CGSize(width: 1_280, height: 760))
+
+        let nextLaunch = AppSettings(defaults: defaults)
+
+        XCTAssertTrue(nextLaunch.highContrastProjectiles)
+        XCTAssertTrue(nextLaunch.reducedFlashing)
+        XCTAssertEqual(nextLaunch.screenShake, 0.24)
+        XCTAssertEqual(nextLaunch.masterVolume, 0.34)
+        XCTAssertEqual(nextLaunch.musicVolume, 0.45)
+        XCTAssertEqual(nextLaunch.effectsVolume, 0.56)
+        XCTAssertTrue(nextLaunch.fullscreen)
+        XCTAssertEqual(nextLaunch.bindings.keyboard[.fire], .z)
+        XCTAssertEqual(nextLaunch.bindings.keyboardAlternates[.fire], .returnKey)
+        XCTAssertEqual(nextLaunch.bindings.gamepad[.claw], .leftShoulder)
+        XCTAssertEqual(nextLaunch.bindings.gamepadAlternates[.claw], .rightShoulder)
+        XCTAssertEqual(nextLaunch.presentation, .init(highContrastProjectiles: true, reducedFlashing: true, screenShake: 0.24))
+        XCTAssertEqual(nextLaunch.rememberedWindowSize(fitting: CGSize(width: 2_560, height: 1_440)), CGSize(width: 1_280, height: 760))
+    }
+
+    @MainActor
+    func testNonFinitePreferencesAndMalformedBindingsRecoverSafeDefaults() throws {
+        let suiteName = "game.tetherstrike.tests.settings-corruption.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        defaults.set(Double.nan, forKey: "screenShake")
+        defaults.set(Double.nan, forKey: "masterVolume")
+        defaults.set(Double.nan, forKey: "musicVolume")
+        defaults.set(Double.nan, forKey: "effectsVolume")
+        defaults.set(Data("not-json".utf8), forKey: "inputBindings")
+
+        let settings = AppSettings(defaults: defaults)
+
+        XCTAssertEqual(settings.screenShake, 0.65)
+        XCTAssertEqual(settings.masterVolume, 0.85)
+        XCTAssertEqual(settings.musicVolume, 0.65)
+        XCTAssertEqual(settings.effectsVolume, 0.8)
+        XCTAssertEqual(settings.bindings, .defaults)
+        XCTAssertTrue(settings.presentation.screenShake.isFinite)
+    }
+
+    @MainActor
+    func testSaveRecoveryDoesNotChangeIndependentSettings() throws {
+        let suiteName = "game.tetherstrike.tests.settings-save-separation.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        defer { defaults.removePersistentDomain(forName: suiteName) }
+        let saveDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tetherstrike-settings-save-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: saveDirectory) }
+        let settings = AppSettings(defaults: defaults)
+        settings.highContrastProjectiles = true
+        settings.reducedFlashing = true
+        settings.masterVolume = 0.27
+        let store = SaveStore(directory: saveDirectory)
+        var first = SaveData(campaigns: [.pilot: .init(checkpoint: .init(campaignSeed: 0x51))])
+        try store.save(first)
+        first.campaigns[.pilot] = .init(checkpoint: .init(nextWave: 6, campaignSeed: 0x51))
+        try store.save(first)
+        try Data("damaged-primary".utf8).write(to: store.primaryURL)
+
+        guard case .recoveredFromBackup = try store.load() else {
+            return XCTFail("corrupt primary did not recover its backup")
+        }
+        let nextLaunch = AppSettings(defaults: defaults)
+        XCTAssertTrue(nextLaunch.highContrastProjectiles)
+        XCTAssertTrue(nextLaunch.reducedFlashing)
+        XCTAssertEqual(nextLaunch.masterVolume, 0.27)
+    }
+
+    @MainActor
+    func testWorkspaceSleepPausesGameplayClearsInputAndWakeDoesNotResume() async throws {
+        let saveDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tetherstrike-sleep-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: saveDirectory) }
+        let model = GameModel(store: SaveStore(directory: saveDirectory))
+        model.startNewCampaign(.pilot)
+        model.beginBriefedWave()
+        model.input.keyDown(KeyboardKey.space.keyCodes.first!)
+        model.input.mouseDown(0)
+        let tickBeforeSleep = try XCTUnwrap(model.currentSnapshot).tick
+
+        NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.willSleepNotification, object: nil)
+        for _ in 0..<4 { await Task.yield() }
+
+        XCTAssertEqual(model.overlay, .paused)
+        XCTAssertTrue(model.input.pressedKeyCodes.isEmpty)
+        XCTAssertTrue(model.input.pressedMouseButtons.isEmpty)
+        model.advance(deltaTime: GameSimulation.fixedTimeStep * 4)
+        XCTAssertEqual(try XCTUnwrap(model.currentSnapshot).tick, tickBeforeSleep)
+
+        NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.didWakeNotification, object: nil)
+        for _ in 0..<4 { await Task.yield() }
+        model.advance(deltaTime: GameSimulation.fixedTimeStep * 4)
+        XCTAssertEqual(model.overlay, .paused)
+        XCTAssertEqual(try XCTUnwrap(model.currentSnapshot).tick, tickBeforeSleep)
+    }
+
     @MainActor
     func testWindowSizePersistsThroughTheConfiguredSettingsStore() throws {
         let suiteName = "game.tetherstrike.tests.window.\(UUID().uuidString)"

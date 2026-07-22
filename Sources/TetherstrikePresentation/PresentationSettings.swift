@@ -9,7 +9,7 @@ public struct PresentationSettings: Equatable, Sendable {
     public init(highContrastProjectiles: Bool = false, reducedFlashing: Bool = false, screenShake: Double = 0.65) {
         self.highContrastProjectiles = highContrastProjectiles
         self.reducedFlashing = reducedFlashing
-        self.screenShake = min(max(screenShake, 0), 1)
+        self.screenShake = screenShake.isFinite ? min(max(screenShake, 0), 1) : 0.65
     }
 }
 

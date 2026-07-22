@@ -146,10 +146,10 @@ final class AppSettings: ObservableObject {
         self.defaults = store
         highContrastProjectiles = store.bool(forKey: Key.highContrast)
         reducedFlashing = store.bool(forKey: Key.reducedFlashing)
-        screenShake = Self.clamp(store.object(forKey: Key.screenShake) as? Double ?? 0.65)
-        masterVolume = Self.clamp(store.object(forKey: Key.master) as? Double ?? 0.85)
-        musicVolume = Self.clamp(store.object(forKey: Key.music) as? Double ?? 0.65)
-        effectsVolume = Self.clamp(store.object(forKey: Key.effects) as? Double ?? 0.8)
+        screenShake = Self.clamp(store.object(forKey: Key.screenShake) as? Double ?? 0.65, fallback: 0.65)
+        masterVolume = Self.clamp(store.object(forKey: Key.master) as? Double ?? 0.85, fallback: 0.85)
+        musicVolume = Self.clamp(store.object(forKey: Key.music) as? Double ?? 0.65, fallback: 0.65)
+        effectsVolume = Self.clamp(store.object(forKey: Key.effects) as? Double ?? 0.8, fallback: 0.8)
         fullscreen = store.bool(forKey: Key.fullscreen)
         if let data = store.data(forKey: Key.bindings), let decoded = try? JSONDecoder().decode(InputBindings.self, from: data) { bindings = decoded }
         loading = false
@@ -174,7 +174,9 @@ final class AppSettings: ObservableObject {
         return CGSize(width: min(width, visibleSize.width), height: min(height, visibleSize.height))
     }
 
-    private static func clamp(_ value: Double) -> Double { min(max(value, 0), 1) }
+    private static func clamp(_ value: Double, fallback: Double) -> Double {
+        value.isFinite ? min(max(value, 0), 1) : fallback
+    }
     private static func processDefaults() -> UserDefaults {
         guard let suite = ProcessInfo.processInfo.environment["TETHERSTRIKE_SETTINGS_SUITE"], !suite.isEmpty else {
             return .standard

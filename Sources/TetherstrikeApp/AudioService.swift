@@ -16,6 +16,12 @@ struct AudioPlaybackIntent: Equatable, Sendable {
     mutating func stop() { track = nil; wantsPlayback = false }
 }
 
+struct AudioMixLevels: Equatable, Sendable {
+    var master: Float
+    var music: Float
+    var effects: Float
+}
+
 @MainActor
 final class AudioService: NSObject {
     private static let effectNames = [
@@ -31,7 +37,7 @@ final class AudioService: NSObject {
     private var effectPlayers: [AVAudioPlayerNode] = []
     private var files: [String: AVAudioFile] = [:]
     private var effectBuffers: [String: AVAudioPCMBuffer] = [:]
-    private var playbackIntent = AudioPlaybackIntent()
+    private(set) var playbackIntent = AudioPlaybackIntent()
     private var pendingMusicStart: DispatchWorkItem?
     private let suppressHardwareOutput: Bool
 
@@ -59,6 +65,14 @@ final class AudioService: NSObject {
         engine.mainMixerNode.outputVolume = Float(settings.masterVolume)
         musicMixer.outputVolume = Float(settings.musicVolume)
         effectsMixer.outputVolume = Float(settings.effectsVolume)
+    }
+
+    var mixLevels: AudioMixLevels {
+        .init(
+            master: engine.mainMixerNode.outputVolume,
+            music: musicMixer.outputVolume,
+            effects: effectsMixer.outputVolume
+        )
     }
 
     func playEffect(_ name: String) {

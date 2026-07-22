@@ -13,6 +13,7 @@ final class PresentationTests: XCTestCase {
     func testAccessibilitySettingsClampScreenShake() {
         XCTAssertEqual(PresentationSettings(screenShake: -1).screenShake, 0)
         XCTAssertEqual(PresentationSettings(screenShake: 2).screenShake, 1)
+        XCTAssertEqual(PresentationSettings(screenShake: .nan).screenShake, 0.65)
     }
 
     func testRenderInterpolationClampsAndBlendsFixedStepSnapshots() {
