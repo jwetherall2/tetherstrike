@@ -13,7 +13,7 @@
 - Shape-accurate circular and axis-aligned collision bounds, strict enemy presentation validation, and combos that carry across wave transitions until damage.
 - Checkpoint summaries freeze combat until dismissed, controller disconnect prompts remain visible, and completed campaign slots cannot be reopened accidentally.
 - Focus and sleep interruptions pause cleanly, clear held keyboard/mouse state, and preserve higher-priority checkpoint or controller prompts.
-- Atomic checkpoint saves with migration, backup recovery, and corrupt-primary preservation.
+- Atomic checkpoint saves with migration, backup recovery, corrupt-primary preservation, and validation that prevents malformed data from entering the recovery backup.
 - High-contrast projectiles, reduced flashing, adjustable screen shake, independent audio buses, fullscreen, and remembered window size.
 - Original ImageGen artwork in compiled 1×/2× Retina atlases and original sample-free synthesized soundtrack/effects, produced specifically for Tetherstrike.
 
@@ -31,7 +31,7 @@
 
 Automated deterministic gameplay, campaign reachability, boss phase, persistence recovery, artwork review provenance, alpha, audio, native macOS UI journeys, snapshots, and local stress checks pass. Signing, notarization, Gatekeeper verification, clean-account installation, physical gamepad validation, a manual full campaign, and M1-class performance qualification must be recorded in `Release/qualification.md` before public distribution.
 
-The locally verified unsigned candidate was built from commit `ccedb7304cba4c27186477ac404bc910f95e6def`; its DMG SHA-256 is `6f12327b8dca295885ebf42b702b025509cca2b4d2173eec0b79a06b0363edf9`. This is not the final public checksum because signing and notarization change the artifact.
+The locally verified unsigned candidate was built from commit `586fcfb45f5fb861dafa2e00308f290c55ed23b4`; its DMG SHA-256 is `0a8028023be6fb23c3dafc78050a781324a2c297807e861f5ab4be62c0343dc1`. This is not the final public checksum because signing and notarization change the artifact.
 
 ## Known limitations
 
