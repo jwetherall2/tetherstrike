@@ -106,11 +106,17 @@ public enum ProjectileKind: String, Codable, Sendable {
 }
 
 public struct Inventory: Codable, Equatable, Sendable {
+    public static let maximumMissiles = 9
+    public static let maximumBombs = 5
     public var missiles: Int
     public var bombs: Int
     public init(missiles: Int = 3, bombs: Int = 2) {
         self.missiles = max(0, missiles)
         self.bombs = max(0, bombs)
+    }
+
+    public var isWithinGameplayBounds: Bool {
+        (0...Self.maximumMissiles).contains(missiles) && (0...Self.maximumBombs).contains(bombs)
     }
 }
 
@@ -127,6 +133,10 @@ public struct Checkpoint: Codable, Equatable, Sendable {
         self.bankedScore = bankedScore
         self.inventory = inventory
         self.weaponTier = weaponTier
+    }
+
+    public var isWithinGameplayBounds: Bool {
+        (1...99).contains(nextWave) && bankedScore >= 0 && inventory.isWithinGameplayBounds
     }
 }
 
@@ -202,6 +212,11 @@ public enum SaveMigrationError: Error, Equatable {
     case unsupportedFutureSchema(Int)
 }
 
+public enum ProgressValidationError: Error, Equatable {
+    case invalidCampaign(Difficulty)
+    case invalidScoreTable(Difficulty)
+}
+
 public enum SaveMigrator {
     public static func decodeAndMigrate(_ data: Data, decoder: JSONDecoder = JSONDecoder()) throws -> SaveData {
         var save = try decoder.decode(SaveData.self, from: data)
@@ -213,6 +228,20 @@ public enum SaveMigrator {
                 save.scores[difficulty] = []
             }
             save.schemaVersion = 2
+        }
+        for (difficulty, slot) in save.campaigns {
+            guard slot.checkpoint.isWithinGameplayBounds,
+                  !slot.completed || slot.checkpoint.nextWave == 99 else {
+                throw ProgressValidationError.invalidCampaign(difficulty)
+            }
+        }
+        for (difficulty, entries) in save.scores {
+            guard entries.count <= 10,
+                  entries.allSatisfy({ entry in
+                      entry.score >= 0 && (1...99).contains(entry.wave) && (!entry.completed || entry.wave == 99)
+                  }) else {
+                throw ProgressValidationError.invalidScoreTable(difficulty)
+            }
         }
         return save
     }

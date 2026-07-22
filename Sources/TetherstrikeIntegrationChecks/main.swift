@@ -82,6 +82,29 @@ func runIntegrationChecks() throws {
     let malformedData = try Data(contentsOf: malformedStore.primaryURL)
     try require(malformedData == Data("{".utf8), "malformed primary was overwritten")
 
+    let semanticDirectory = directory.appendingPathComponent("semantic-corruption", isDirectory: true)
+    let semanticStore = SaveStore(directory: semanticDirectory)
+    try semanticStore.save(first)
+    let invalidProgress = SaveData(campaigns: [
+        .pilot: CampaignSlot(checkpoint: .init(nextWave: 100, campaignSeed: 0xBAD)),
+    ])
+    do {
+        try semanticStore.save(invalidProgress)
+        throw IntegrationFailure(description: "save store accepted semantically invalid progress")
+    } catch let error as IntegrationFailure {
+        throw error
+    } catch { }
+    let primaryAfterRejectedProgress = loadedSave(from: try semanticStore.load())
+    try require(primaryAfterRejectedProgress == first, "rejected progress modified the valid primary")
+    let invalidProgressData = try JSONEncoder().encode(invalidProgress)
+    try invalidProgressData.write(to: semanticStore.primaryURL)
+    guard case .recoveredFromBackup(let semanticRecovery) = try semanticStore.load() else {
+        throw IntegrationFailure(description: "semantically corrupt primary did not use its backup")
+    }
+    try require(semanticRecovery == first, "semantic corruption recovery returned unexpected data")
+    let preservedInvalidProgress = try Data(contentsOf: semanticStore.corruptURL)
+    try require(preservedInvalidProgress == invalidProgressData, "semantically corrupt primary was not preserved")
+
     var replacement = SaveData()
     replacement.campaigns[.ace] = CampaignSlot(checkpoint: .init(nextWave: 11, campaignSeed: 0xC0FFEE, bankedScore: 12_345))
     try malformedStore.save(replacement)

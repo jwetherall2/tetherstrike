@@ -185,6 +185,27 @@ final class UITestContract: XCTestCase {
         attach(recoveryApp, name: "save-backup-recovery-notice")
         terminateAndWait(recoveryApp)
 
+        let semanticDirectory = temporarySaveDirectory(named: "semantic-recovery")
+        temporaryDirectories.append(semanticDirectory)
+        try manager.createDirectory(at: semanticDirectory, withIntermediateDirectories: true)
+        let invalidProgress = SaveData(campaigns: [
+            .pilot: CampaignSlot(checkpoint: .init(nextWave: 100, campaignSeed: 0xBAD)),
+        ])
+        try encodedSave(invalidProgress).write(to: semanticDirectory.appendingPathComponent("save.json"))
+        try encodedSave(backupSave).write(to: semanticDirectory.appendingPathComponent("save.backup.json"))
+        let semanticApp = try application(saveName: "semantic-recovery", saveDirectory: semanticDirectory)
+        launchedApplications.append(semanticApp)
+        semanticApp.launch()
+        semanticApp.activate()
+        XCTAssertTrue(semanticApp.staticTexts["Save Notice"].waitForExistence(timeout: 20))
+        XCTAssertTrue(manager.fileExists(atPath: semanticDirectory.appendingPathComponent("save.corrupt.json").path))
+        XCTAssertEqual(
+            try Data(contentsOf: semanticDirectory.appendingPathComponent("save.json")),
+            try Data(contentsOf: semanticDirectory.appendingPathComponent("save.backup.json"))
+        )
+        attach(semanticApp, name: "save-semantic-recovery-notice")
+        terminateAndWait(semanticApp)
+
         let malformedDirectory = temporarySaveDirectory(named: "malformed-primary")
         temporaryDirectories.append(malformedDirectory)
         try manager.createDirectory(at: malformedDirectory, withIntermediateDirectories: true)

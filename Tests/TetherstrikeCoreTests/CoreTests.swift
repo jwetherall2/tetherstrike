@@ -308,6 +308,37 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(migrated.scores[.ace], [])
     }
 
+    func testSimulationAndSaveMigrationRejectInvalidProgressBounds() throws {
+        let content = try catalog()
+        var negativeInventory = Inventory()
+        negativeInventory.missiles = -1
+        let invalidCheckpoints = [
+            Checkpoint(nextWave: 0, campaignSeed: 1),
+            Checkpoint(nextWave: 100, campaignSeed: 1),
+            Checkpoint(campaignSeed: 1, bankedScore: -1),
+            Checkpoint(campaignSeed: 1, inventory: negativeInventory),
+            Checkpoint(campaignSeed: 1, inventory: .init(missiles: Inventory.maximumMissiles + 1, bombs: 0)),
+            Checkpoint(campaignSeed: 1, inventory: .init(missiles: 0, bombs: Inventory.maximumBombs + 1)),
+        ]
+
+        for checkpoint in invalidCheckpoints {
+            XCTAssertThrowsError(try GameSimulation(catalog: content, checkpoint: checkpoint))
+            let save = SaveData(campaigns: [.pilot: CampaignSlot(checkpoint: checkpoint)])
+            XCTAssertThrowsError(try SaveMigrator.decodeAndMigrate(JSONEncoder().encode(save)))
+        }
+
+        let prematurelyCompleted = SaveData(campaigns: [
+            .pilot: CampaignSlot(checkpoint: .init(nextWave: 50, campaignSeed: 1), completed: true),
+        ])
+        XCTAssertThrowsError(try SaveMigrator.decodeAndMigrate(JSONEncoder().encode(prematurelyCompleted)))
+
+        let invalidScores = SaveData(scores: [
+            .pilot: [HighScore(score: -1, wave: 5, completed: false)],
+            .ace: [HighScore(score: 10, wave: 98, completed: true)],
+        ])
+        XCTAssertThrowsError(try SaveMigrator.decodeAndMigrate(JSONEncoder().encode(invalidScores)))
+    }
+
     func testFutureSaveIsRejected() {
         let future = Data("{\"schemaVersion\":999}".utf8)
         XCTAssertThrowsError(try SaveMigrator.decodeAndMigrate(future)) { error in

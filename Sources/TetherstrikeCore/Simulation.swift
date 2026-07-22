@@ -160,8 +160,9 @@ public struct GameSimulation: Sendable {
         self.catalog = catalog
         self.difficulty = difficulty
         let initial = checkpoint ?? Checkpoint(campaignSeed: seed)
+        guard initial.isWithinGameplayBounds else { throw ProgressValidationError.invalidCampaign(difficulty) }
         self.checkpoint = initial
-        self.currentWave = min(max(initial.nextWave, 1), 99)
+        self.currentWave = initial.nextWave
         self.score = initial.bankedScore
         self.bankedScore = initial.bankedScore
         self.player = PlayerState(weaponTier: initial.weaponTier, inventory: initial.inventory)
@@ -588,8 +589,8 @@ public struct GameSimulation: Sendable {
     private mutating func applyPickup(_ kind: PickupKind) {
         switch kind {
         case .weapon: player.weaponTier.upgrade()
-        case .missile: player.inventory.missiles = min(9, player.inventory.missiles + 2)
-        case .bomb: player.inventory.bombs = min(5, player.inventory.bombs + 1)
+        case .missile: player.inventory.missiles = min(Inventory.maximumMissiles, player.inventory.missiles + 2)
+        case .bomb: player.inventory.bombs = min(Inventory.maximumBombs, player.inventory.bombs + 1)
         case .shield: player.shield = min(100, player.shield + 35)
         }
         score += Int((250 * difficulty.scoreMultiplier).rounded())
