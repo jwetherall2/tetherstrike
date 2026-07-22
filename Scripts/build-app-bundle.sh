@@ -35,6 +35,9 @@ for resource_bundle in "${arm_binary_dir}"/*.bundle(N); do
 done
 if [[ -d "${repo_root}/Resources/Art" ]]; then cp -R "${repo_root}/Resources/Art" "${app_path}/Contents/Resources/Art"; fi
 if [[ -d "${repo_root}/Resources/Audio" ]]; then cp -R "${repo_root}/Resources/Audio" "${app_path}/Contents/Resources/Audio"; fi
+for atlas in "${repo_root}/Resources/Atlases"/*.atlasc(N); do
+    cp -R "${atlas}" "${app_path}/Contents/Resources/"
+done
 if [[ -f "${repo_root}/Resources/Art/AppIcon.icns" ]]; then cp "${repo_root}/Resources/Art/AppIcon.icns" "${app_path}/Contents/Resources/AppIcon.icns"; fi
 
 plutil -lint "${app_path}/Contents/Info.plist"

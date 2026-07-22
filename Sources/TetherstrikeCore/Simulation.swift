@@ -122,6 +122,7 @@ public enum SimulationStatus: Equatable, Sendable {
 public struct GameSimulation: Sendable {
     public static let ticksPerSecond = 60
     public static let fixedTimeStep = 1.0 / Double(ticksPerSecond)
+    public static let damageGateTicks = 30
 
     public private(set) var tick = 0
     public private(set) var waveTick = 0
@@ -546,6 +547,7 @@ public struct GameSimulation: Sendable {
 
     private mutating func takeDamage(_ amount: Double) {
         guard player.alive else { return }
+        if let lastHitTick = player.lastHitTick, tick - lastHitTick < Self.damageGateTicks { return }
         if player.weaponTier > .single { player.weaponTier.degrade() }
         player.shield = max(0, player.shield - amount)
         player.lastHitTick = tick

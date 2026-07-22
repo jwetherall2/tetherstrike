@@ -94,6 +94,7 @@ final class GameModel: ObservableObject, GameSceneDriver {
             currentSnapshot = simulation?.snapshot()
             tutorialStep = 0
             screen = .briefing(.frontierAlarm)
+            scene.preload(sector: .frontierAlarm)
             overlay = nil
         } catch { startupError = "Campaign could not start: \(error)" }
     }
@@ -108,6 +109,7 @@ final class GameModel: ObservableObject, GameSceneDriver {
             tutorialStep = slot.checkpoint.nextWave == 1 ? 0 : 3
             let sector = Sector.forWave(slot.checkpoint.nextWave)
             screen = [1, 17, 33, 50, 67, 84].contains(slot.checkpoint.nextWave) ? .briefing(sector) : .gameplay
+            scene.preload(sector: sector)
             overlay = nil
             audio.playMusic(musicName(for: sector))
         } catch { startupError = "Campaign could not resume: \(error)" }
@@ -125,7 +127,10 @@ final class GameModel: ObservableObject, GameSceneDriver {
         overlay = nil
         guard let wave = currentSnapshot?.hud.wave else { return }
         let sector = Sector.forWave(wave)
-        if [17, 33, 50, 67, 84].contains(wave) { screen = .briefing(sector) }
+        if [17, 33, 50, 67, 84].contains(wave) {
+            scene.preload(sector: sector)
+            screen = .briefing(sector)
+        }
     }
 
     func resumeAfterPause() {
@@ -219,12 +224,17 @@ final class GameModel: ObservableObject, GameSceneDriver {
             case .checkpoint(let checkpoint):
                 saveData.campaigns[selectedDifficulty] = CampaignSlot(checkpoint: checkpoint)
                 persistSave()
+                scene.preload(sector: Sector.forWave(checkpoint.nextWave))
                 overlay = .checkpoint(checkpoint)
             case .playerDestroyed:
                 overlay = .gameOver
                 audio.playEffect("player-destroyed")
             case .waveCompleted(let wave) where [16, 32, 66, 83].contains(wave):
-                if overlay == nil { screen = .briefing(Sector.forWave(wave + 1)) }
+                if overlay == nil {
+                    let sector = Sector.forWave(wave + 1)
+                    scene.preload(sector: sector)
+                    screen = .briefing(sector)
+                }
             case .campaignCompleted(let score):
                 let result = HighScore(score: score, wave: 99, completed: true)
                 saveData.record(result, difficulty: selectedDifficulty)
@@ -257,6 +267,15 @@ final class GameModel: ObservableObject, GameSceneDriver {
                 guard let self, self.screen == .gameplay else { return }
                 self.simulation?.setPaused(true); self.overlay = .paused; self.audio.pause()
             }
+        }
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.screen == .gameplay else { return }
+                self.simulation?.setPaused(true); self.overlay = .paused; self.audio.pause()
+            }
+        }
+        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.audio.recoverOutput() }
         }
     }
 
@@ -307,6 +326,10 @@ final class GameModel: ObservableObject, GameSceneDriver {
         switch fixture {
         case "ending":
             screen = .ending(.pilot, 987_654)
+        case "scores-unlocked":
+            saveData.completionFlags.insert(.pilot)
+            saveData.record(.init(score: 987_654, wave: 99, completed: true), difficulty: .pilot)
+            screen = .scores
         case "checkpoint":
             guard let catalog else { return }
             let checkpoint = Checkpoint(nextWave: 50, campaignSeed: 0x51A7, bankedScore: 123_450, inventory: .init(missiles: 7, bombs: 4), weaponTier: .quad)

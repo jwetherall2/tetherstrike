@@ -43,6 +43,9 @@ final class UITestContract: XCTestCase {
         app.buttons["Settings"].click()
         let highContrast = app.checkBoxes["High-contrast projectiles"]
         XCTAssertTrue(highContrast.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.checkBoxes["Fullscreen"].exists)
+        XCTAssertGreaterThanOrEqual(app.staticTexts.matching(identifier: "Move left").count, 2)
+        XCTAssertGreaterThanOrEqual(app.staticTexts.matching(identifier: "Move right").count, 2)
         highContrast.click()
         app.checkBoxes["Reduced flashing"].click()
         attach(app, name: "settings-accessibility")
@@ -51,12 +54,15 @@ final class UITestContract: XCTestCase {
     @MainActor
     func testCheckpointAndEndingLaunchFixtures() throws {
         try requireNativeUITestTarget()
-        for fixture in ["checkpoint", "pause", "ending"] {
+        for fixture in ["checkpoint", "pause", "ending", "scores-unlocked"] {
             let app = try application(saveName: fixture)
             app.launchEnvironment["TETHERSTRIKE_UI_FIXTURE"] = fixture
             app.launch()
             app.activate()
             XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 20))
+            if fixture == "scores-unlocked" {
+                XCTAssertTrue(app.staticTexts["Ending Card Unlocked"].waitForExistence(timeout: 10))
+            }
             attach(app, name: "fixture-\(fixture)")
             app.terminate()
         }

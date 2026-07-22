@@ -34,7 +34,7 @@ struct InputBindings: Codable, Equatable, Sendable {
 
     static let defaults = InputBindings(
         keyboard: [.moveLeft: .a, .moveRight: .d, .fire: .space, .claw: .leftShift, .missile: .x, .bomb: .c, .pause: .escape],
-        gamepad: [.fire: .a, .claw: .x, .missile: .y, .bomb: .b, .pause: .menu]
+        gamepad: [.moveLeft: .leftShoulder, .moveRight: .rightShoulder, .fire: .a, .claw: .x, .missile: .y, .bomb: .b, .pause: .menu]
     )
 }
 

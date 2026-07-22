@@ -163,7 +163,32 @@ private struct ScoresView: View {
                 }
                 if model.scores(for: difficulty).isEmpty { GridRow { Text("No banked scores yet.").foregroundStyle(.secondary).gridCellColumns(4) } }
             }
+            if model.saveData.completionFlags.contains(difficulty) {
+                GroupBox("Ending Card Unlocked") {
+                    HStack(spacing: 20) {
+                        ProjectArtwork(name: "ending")
+                            .frame(width: 220, height: 110)
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text("\(difficulty.displayName): The Last Vector")
+                                .font(.headline)
+                                .foregroundStyle(.orange)
+                            Text(endingCardText)
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .accessibilityIdentifier("ending-card-\(difficulty.rawValue)")
+            }
             Button("Back") { model.screen = .title }
+        }
+    }
+    private var endingCardText: String {
+        switch difficulty {
+        case .rookie: "The recovered route becomes a promise: every frontier light can return."
+        case .pilot: "The silent vector becomes a map home for the scattered relay crews."
+        case .ace: "The final signal records a flawless breach before the frontier answers."
         }
     }
 }
@@ -186,6 +211,12 @@ private struct SettingsView: View {
                     VolumeRow(name: "Music", value: $settings.musicVolume)
                     VolumeRow(name: "Effects", value: $settings.effectsVolume)
                 }
+                GroupBox("Display") {
+                    Toggle("Fullscreen", isOn: $settings.fullscreen)
+                    Text("Window size and fullscreen choice are remembered between launches.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
                 GroupBox("Keyboard bindings") {
                     ForEach(GameAction.allCases, id: \.self) { action in
                         LabeledContent(actionLabel(action)) {
@@ -195,7 +226,7 @@ private struct SettingsView: View {
                     Button("Restore Defaults") { settings.resetBindings() }
                 }
                 GroupBox("Gamepad bindings") {
-                    ForEach([GameAction.fire, .claw, .missile, .bomb, .pause], id: \.self) { action in
+                    ForEach(GameAction.allCases, id: \.self) { action in
                         LabeledContent(actionLabel(action)) {
                             Picker(actionLabel(action), selection: gamepadBinding(action)) { ForEach(GamepadButton.allCases) { Text($0.displayName).tag($0) } }.labelsHidden().frame(width: 160)
                         }

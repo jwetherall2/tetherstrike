@@ -28,6 +28,7 @@ Success means a player can install the signed app, complete all 99 waves using k
 
 - Movement is horizontal only and clamped to the central combat arena.
 - The ship begins with a 100-point shield. Recharging starts two seconds after the latest hit at 12 points per second.
+- An accepted hit opens a 0.5-second damage gate so overlapping bullets from one volley cannot remove multiple weapon tiers in the same instant.
 - Reaching zero shield destroys the ship and restarts the current checkpoint block.
 - Any hit removes one primary-weapon tier above the base tier. Hits at the base tier only damage the shield.
 
@@ -120,4 +121,3 @@ All difficulties use identical waves, bosses, story content, and drops.
 - Multiplayer, online leaderboards, Game Center, cloud saves, telemetry, in-app purchases, downloadable content, a level editor, and Mac App Store packaging.
 - Voice acting, branching narrative, alternate ships, roguelite upgrades, or procedural campaign generation.
 - Reusing or tracing original Galactix names, fiction, artwork, code, music, dialogue, or interface assets.
-

@@ -15,5 +15,5 @@ This file records settled choices so implementation does not depend on conversat
 | 2026-07-21 | Target a signed standalone macOS release. | Deliver a normal downloadable Mac app without taking on App Store packaging or commerce requirements. |
 | 2026-07-22 | Use Swift 6, SwiftUI/AppKit, and SpriteKit with a pure-Swift deterministic core. | Provides a native Mac experience, Metal-backed 2D rendering, and testable gameplay rules without external engines. |
 | 2026-07-22 | Target macOS 14+ with a universal arm64/x86_64 archive. | Covers contemporary supported Macs while keeping framework and controller behavior consistent. |
+| 2026-07-22 | Gate repeated damage for 0.5 seconds after an accepted hit. | Continuous default-loadout qualification exposed overlapping volleys that could strip several weapon tiers before a player could react; the gate preserves individual hit consequences while removing that progression blocker. |
 | 2026-07-22 | Keep version 1 offline and single-player. | Focuses the project on a complete campaign, artwork, polish, and dependable distribution. |
-

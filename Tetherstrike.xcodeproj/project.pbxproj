@@ -17,6 +17,13 @@
 		R10000000000000000000002 = {isa = PBXBuildFile; fileRef = R00000000000000000000002; };
 		R10000000000000000000003 = {isa = PBXBuildFile; fileRef = R00000000000000000000003; };
 		R10000000000000000000004 = {isa = PBXBuildFile; fileRef = R00000000000000000000004; };
+		R10000000000000000000005 = {isa = PBXBuildFile; fileRef = R00000000000000000000005; };
+		R10000000000000000000006 = {isa = PBXBuildFile; fileRef = R00000000000000000000006; };
+		R10000000000000000000007 = {isa = PBXBuildFile; fileRef = R00000000000000000000007; };
+		R10000000000000000000008 = {isa = PBXBuildFile; fileRef = R00000000000000000000008; };
+		R10000000000000000000009 = {isa = PBXBuildFile; fileRef = R00000000000000000000009; };
+		R10000000000000000000010 = {isa = PBXBuildFile; fileRef = R00000000000000000000010; };
+		R10000000000000000000011 = {isa = PBXBuildFile; fileRef = R00000000000000000000011; };
 		U10000000000000000000001 = {isa = PBXBuildFile; fileRef = U00000000000000000000001; };
 		F10000000000000000000001 = {isa = PBXBuildFile; productRef = P00000000000000000000001; };
 		F10000000000000000000002 = {isa = PBXBuildFile; productRef = P00000000000000000000002; };
@@ -42,6 +49,13 @@
 		R00000000000000000000002 = {isa = PBXFileReference; lastKnownFileType = folder; path = Audio; sourceTree = "<group>"; };
 		R00000000000000000000003 = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = AppIcon.xcassets; sourceTree = "<group>"; };
 		R00000000000000000000004 = {isa = PBXFileReference; lastKnownFileType = image.icns; path = Art/AppIcon.icns; sourceTree = "<group>"; };
+		R00000000000000000000005 = {isa = PBXFileReference; lastKnownFileType = folder; path = Atlases/TetherstrikeGameplay.atlasc; sourceTree = "<group>"; };
+		R00000000000000000000006 = {isa = PBXFileReference; lastKnownFileType = folder; path = "Atlases/TetherstrikeSector-frontier-alarm.atlasc"; sourceTree = "<group>"; };
+		R00000000000000000000007 = {isa = PBXFileReference; lastKnownFileType = folder; path = "Atlases/TetherstrikeSector-shattered-relay.atlasc"; sourceTree = "<group>"; };
+		R00000000000000000000008 = {isa = PBXFileReference; lastKnownFileType = folder; path = "Atlases/TetherstrikeSector-umbra-gate.atlasc"; sourceTree = "<group>"; };
+		R00000000000000000000009 = {isa = PBXFileReference; lastKnownFileType = folder; path = "Atlases/TetherstrikeSector-enemy-interior.atlasc"; sourceTree = "<group>"; };
+		R00000000000000000000010 = {isa = PBXFileReference; lastKnownFileType = folder; path = "Atlases/TetherstrikeSector-furnace-reach.atlasc"; sourceTree = "<group>"; };
+		R00000000000000000000011 = {isa = PBXFileReference; lastKnownFileType = folder; path = "Atlases/TetherstrikeSector-last-vector.atlasc"; sourceTree = "<group>"; };
 		U00000000000000000000001 = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITestContract.swift; sourceTree = "<group>"; };
 		PR0000000000000000000001 = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Tetherstrike.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		PR0000000000000000000002 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = TetherstrikeUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -57,7 +71,7 @@
 		G00000000000000000000002 = {isa = PBXGroup; children = (A00000000000000000000001, A00000000000000000000002, A00000000000000000000003, A00000000000000000000004, A00000000000000000000005, A00000000000000000000006, A00000000000000000000007, ); name = TetherstrikeApp; path = Sources/TetherstrikeApp; sourceTree = SOURCE_ROOT; };
 		G00000000000000000000003 = {isa = PBXGroup; children = (U00000000000000000000001, ); name = TetherstrikeUITests; path = Tests/TetherstrikeUITests; sourceTree = SOURCE_ROOT; };
 		G00000000000000000000004 = {isa = PBXGroup; children = (C00000000000000000000001, C00000000000000000000002, ); name = Config; path = Config; sourceTree = SOURCE_ROOT; };
-		G00000000000000000000005 = {isa = PBXGroup; children = (R00000000000000000000001, R00000000000000000000002, R00000000000000000000003, R00000000000000000000004, ); name = Resources; path = Resources; sourceTree = SOURCE_ROOT; };
+		G00000000000000000000005 = {isa = PBXGroup; children = (R00000000000000000000001, R00000000000000000000002, R00000000000000000000003, R00000000000000000000004, R00000000000000000000005, R00000000000000000000006, R00000000000000000000007, R00000000000000000000008, R00000000000000000000009, R00000000000000000000010, R00000000000000000000011, ); name = Resources; path = Resources; sourceTree = SOURCE_ROOT; };
 		G00000000000000000000006 = {isa = PBXGroup; children = (PR0000000000000000000001, PR0000000000000000000002, ); name = Products; sourceTree = "<group>"; };
 /* End PBXGroup section */
 
@@ -71,7 +85,7 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		B00000000000000000000003 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (R10000000000000000000001, R10000000000000000000002, R10000000000000000000003, R10000000000000000000004, ); runOnlyForDeploymentPostprocessing = 0; };
+		B00000000000000000000003 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (R10000000000000000000001, R10000000000000000000002, R10000000000000000000003, R10000000000000000000004, R10000000000000000000005, R10000000000000000000006, R10000000000000000000007, R10000000000000000000008, R10000000000000000000009, R10000000000000000000010, R10000000000000000000011, ); runOnlyForDeploymentPostprocessing = 0; };
 		B00000000000000000000007 = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 

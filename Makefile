@@ -1,4 +1,4 @@
-.PHONY: build check quick-check integration-check resource-check snapshot-check xcode-test ui-test run regenerate-content release-app release-dmg notarize-release
+.PHONY: build check quick-check integration-check resource-check snapshot-check xcode-test ui-test run regenerate-content texture-atlases release-app release-dmg notarize-release
 
 build:
 	swift build
@@ -34,6 +34,9 @@ run:
 
 regenerate-content:
 	swift Scripts/generate-content.swift
+
+texture-atlases:
+	Scripts/build-texture-atlases.sh
 
 release-app:
 	Scripts/build-app-bundle.sh

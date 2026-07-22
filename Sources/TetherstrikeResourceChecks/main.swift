@@ -37,6 +37,21 @@ func pngSize(at url: URL) throws -> (width: Int, height: Int, hasAlpha: Bool, tr
     return (bitmap.pixelsWide, bitmap.pixelsHigh, bitmap.hasAlpha, transparent)
 }
 
+func atlasTextureNames(at atlasURL: URL) throws -> Set<String> {
+    let plistURL = atlasURL.appendingPathComponent(atlasURL.deletingPathExtension().lastPathComponent).appendingPathExtension("plist")
+    let propertyList = try PropertyListSerialization.propertyList(from: Data(contentsOf: plistURL), format: nil)
+    guard let root = propertyList as? [String: Any], let images = root["images"] as? [[String: Any]] else {
+        throw ResourceFailure(description: "invalid texture atlas metadata: \(atlasURL.lastPathComponent)")
+    }
+    let paths = images.compactMap { $0["path"] as? String }
+    try require(paths.contains { $0.hasSuffix(".png") && !$0.contains("@2x") }, "\(atlasURL.lastPathComponent) lacks 1x texture pages")
+    try require(paths.contains { $0.hasSuffix("@2x.png") }, "\(atlasURL.lastPathComponent) lacks 2x texture pages")
+    let subimages = images.flatMap { ($0["subimages"] as? [[String: Any]]) ?? [] }
+    return Set(subimages.compactMap { $0["name"] as? String }.map {
+        $0.replacingOccurrences(of: "@2x", with: "").replacingOccurrences(of: ".png", with: "")
+    })
+}
+
 func runResourceChecks() throws {
     let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)
     let sourceDirectory = root.appendingPathComponent("ArtSource/ImageGen", isDirectory: true)
@@ -92,6 +107,26 @@ func runResourceChecks() throws {
     }
     try require(FileManager.default.fileExists(atPath: artDirectory.appendingPathComponent("AppIcon.icns").path), "AppIcon.icns is missing")
 
+    let atlasDirectory = root.appendingPathComponent("Resources/Atlases", isDirectory: true)
+    let atlasURLs = try FileManager.default.contentsOfDirectory(at: atlasDirectory, includingPropertiesForKeys: nil).filter { $0.pathExtension == "atlasc" }
+    let requiredAtlases = Set(["TetherstrikeGameplay"] + ["frontier-alarm", "shattered-relay", "umbra-gate", "enemy-interior", "furnace-reach", "last-vector"].map { "TetherstrikeSector-\($0)" })
+    try require(Set(atlasURLs.map { $0.deletingPathExtension().lastPathComponent }) == requiredAtlases, "compiled texture atlas inventory differs")
+    let gameplayExpected = Set(pngFiles.filter {
+        let name = $0.lastPathComponent
+        return !name.hasPrefix("sector-") && !["opening.png", "ending.png", "dmg-background.png", "app-icon-master.png"].contains(name) && !name.contains("-sheet")
+    }.map { $0.deletingPathExtension().lastPathComponent })
+    for atlasURL in atlasURLs {
+        let names = try atlasTextureNames(at: atlasURL)
+        try require(!names.isEmpty, "\(atlasURL.lastPathComponent) contains no textures")
+        if atlasURL.lastPathComponent == "TetherstrikeGameplay.atlasc" {
+            try require(names == gameplayExpected, "gameplay atlas/source texture coverage differs")
+        } else {
+            let prefix = atlasURL.deletingPathExtension().lastPathComponent.replacingOccurrences(of: "TetherstrikeSector-", with: "sector-")
+            let expected = Set(["far", "middle", "near"].map { "\(prefix)-\($0)" })
+            try require(names == expected, "\(atlasURL.lastPathComponent) layer coverage differs")
+        }
+    }
+
     let requiredAudio = Set([
         "title-loop", "combat-one", "combat-two", "combat-three", "boss-one", "boss-two", "ending-cue",
         "primary-1", "primary-2", "primary-3", "primary-4", "missile", "bomb", "claw-extend", "claw-capture",
@@ -114,13 +149,17 @@ func runResourceChecks() throws {
     let iconset = root.appendingPathComponent("Resources/AppIcon.iconset", isDirectory: true)
     let iconPNGs = try FileManager.default.contentsOfDirectory(at: iconset, includingPropertiesForKeys: nil).filter { $0.pathExtension == "png" }
     try require(iconPNGs.count == 10, "AppIcon.iconset must contain ten standard renditions")
-    let runtimeBytes = try (pngFiles + wavFiles + [artDirectory.appendingPathComponent("AppIcon.icns")]).reduce(Int64(0)) { total, url in
+    let atlasFiles = atlasURLs.flatMap { atlasURL -> [URL] in
+        guard let enumerator = FileManager.default.enumerator(at: atlasURL, includingPropertiesForKeys: [.fileSizeKey]) else { return [] }
+        return enumerator.compactMap { $0 as? URL }.filter { !$0.hasDirectoryPath }
+    }
+    let runtimeBytes = try (pngFiles + wavFiles + atlasFiles + [artDirectory.appendingPathComponent("AppIcon.icns")]).reduce(Int64(0)) { total, url in
         total + (try url.resourceValues(forKeys: [.fileSizeKey]).fileSize.map(Int64.init) ?? 0)
     }
     try require(runtimeBytes < 300 * 1_024 * 1_024, "runtime art/audio exceeds the 300 MB distribution target")
     try require(!(pngFiles + wavFiles).contains { $0.lastPathComponent.lowercased().contains("galactix") }, "release resources contain a prohibited legacy name")
 
-    print(String(format: "PASS: %d approved ImageGen groups, %d runtime PNGs, %d original audio cues, %.1f MB total", manifest.assets.count, pngFiles.count, wavFiles.count, Double(runtimeBytes) / 1_048_576))
+    print(String(format: "PASS: %d approved ImageGen groups, %d runtime PNGs, %d Retina atlases, %d original audio cues, %.1f MB total", manifest.assets.count, pngFiles.count, atlasURLs.count, wavFiles.count, Double(runtimeBytes) / 1_048_576))
 }
 
 do {

@@ -41,10 +41,12 @@ final class InputCoordinator: NSObject, ObservableObject {
             guard let button = bindings.gamepad[action] else { return false }
             return controllerElements[button] == true
         }
-        let digitalAxis = (keyboard(.moveRight) ? 1.0 : 0) - (keyboard(.moveLeft) ? 1.0 : 0)
+        let keyboardAxis = (keyboard(.moveRight) ? 1.0 : 0) - (keyboard(.moveLeft) ? 1.0 : 0)
+        let controllerDigitalAxis = (button(.moveRight) ? 1.0 : 0) - (button(.moveLeft) ? 1.0 : 0)
         let selectedAxis: Double
         if abs(controllerAxis) > 0.12 { selectedAxis = controllerAxis; controllerWasActive = true }
-        else if digitalAxis != 0 { selectedAxis = digitalAxis }
+        else if controllerDigitalAxis != 0 { selectedAxis = controllerDigitalAxis; controllerWasActive = true }
+        else if keyboardAxis != 0 { selectedAxis = keyboardAxis }
         else if let pointerAxis { selectedAxis = pointerAxis }
         else { selectedAxis = 0 }
         return InputFrame(

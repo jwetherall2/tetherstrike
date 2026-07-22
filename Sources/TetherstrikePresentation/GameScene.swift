@@ -41,6 +41,7 @@ public final class TetherstrikeScene: SKScene {
     }
 
     public func resetClock() { lastUpdateTime = nil }
+    public func preload(sector: Sector) { renderer.preload(sector: sector) }
 }
 
 @MainActor
@@ -60,6 +61,11 @@ private final class SnapshotRenderer {
     private var enemyNodes: [EntityID: SKSpriteNode] = [:]
     private var projectileNodes: [EntityID: SKSpriteNode] = [:]
     private var pickupNodes: [EntityID: SKSpriteNode] = [:]
+    private var enemyPool: [SKSpriteNode] = []
+    private var projectilePool: [SKSpriteNode] = []
+    private var pickupPool: [SKSpriteNode] = []
+    private var textureCache: [String: SKTexture] = [:]
+    private var atlasCache: [String: SKTextureAtlas] = [:]
     private var labels: [String: SKLabelNode] = [:]
     private var hitUntilTick = -1
     private var installed = false
@@ -119,10 +125,13 @@ private final class SnapshotRenderer {
 
     private func renderEnemies(_ enemies: [EnemyState]) {
         let live = Set(enemies.map(\.id))
-        for id in enemyNodes.keys where !live.contains(id) { enemyNodes.removeValue(forKey: id)?.removeFromParent() }
+        for id in enemyNodes.keys where !live.contains(id) {
+            guard let node = enemyNodes.removeValue(forKey: id) else { continue }
+            recycle(node, into: &enemyPool)
+        }
         for enemy in enemies {
             let node = enemyNodes[enemy.id] ?? {
-                let node = SKSpriteNode()
+                let node = acquire(from: &enemyPool)
                 let miniBoss = ["bastionPod", "helixWarden", "crownEngine"].contains(enemy.definitionID)
                 node.size = enemy.bossID == nil ? (miniBoss ? .init(width: 108, height: 108) : .init(width: 62, height: 62)) : .init(width: 190, height: 160)
                 node.texture = texture(named: enemy.definitionID)
@@ -144,7 +153,10 @@ private final class SnapshotRenderer {
 
     private func renderProjectiles(_ projectiles: [ProjectileState]) {
         let live = Set(projectiles.map(\.id))
-        for id in projectileNodes.keys where !live.contains(id) { projectileNodes.removeValue(forKey: id)?.removeFromParent() }
+        for id in projectileNodes.keys where !live.contains(id) {
+            guard let node = projectileNodes.removeValue(forKey: id) else { continue }
+            recycle(node, into: &projectilePool)
+        }
         for projectile in projectiles {
             let node = projectileNodes[projectile.id] ?? {
                 let name: String
@@ -154,7 +166,8 @@ private final class SnapshotRenderer {
                 case (.enemy, .homingHostile): name = "projectile-hostile-homing"
                 case (.enemy, _): name = "projectile-hostile-orb"
                 }
-                let node = SKSpriteNode(texture: texture(named: name))
+                let node = acquire(from: &projectilePool)
+                node.texture = texture(named: name)
                 let diameter = max(16, projectile.radius * 3.2)
                 node.size = .init(width: diameter, height: diameter)
                 node.color = projectile.owner == .player ? .cyan : .systemPink
@@ -165,15 +178,21 @@ private final class SnapshotRenderer {
                 return node
             }()
             node.position = point(projectile.position)
+            node.color = projectile.owner == .player ? .cyan : .systemPink
+            node.colorBlendFactor = settings.highContrastProjectiles ? 0.25 : 0
         }
     }
 
     private func renderPickups(_ pickups: [PickupState]) {
         let live = Set(pickups.map(\.id))
-        for id in pickupNodes.keys where !live.contains(id) { pickupNodes.removeValue(forKey: id)?.removeFromParent() }
+        for id in pickupNodes.keys where !live.contains(id) {
+            guard let node = pickupNodes.removeValue(forKey: id) else { continue }
+            recycle(node, into: &pickupPool)
+        }
         for pickup in pickups {
             let node = pickupNodes[pickup.id] ?? {
-                let node = SKSpriteNode(texture: texture(named: "pickup-\(pickup.kind.rawValue)"))
+                let node = acquire(from: &pickupPool)
+                node.texture = texture(named: "pickup-\(pickup.kind.rawValue)")
                 node.size = .init(width: 48, height: 48)
                 node.zPosition = 16
                 world.addChild(node)
@@ -355,16 +374,71 @@ private final class SnapshotRenderer {
 
     private func point(_ vector: Vector2) -> CGPoint { .init(x: vector.x, y: vector.y) }
 
-    private func pickupColor(_ kind: PickupKind) -> SKColor {
-        switch kind { case .weapon: .cyan; case .missile: .systemRed; case .bomb: .systemOrange; case .shield: .systemGreen }
+    func preload(sector: Sector) {
+        let prefix: String
+        switch sector {
+        case .frontierAlarm: prefix = "sector-frontier-alarm"
+        case .shatteredRelay: prefix = "sector-shattered-relay"
+        case .umbraGate: prefix = "sector-umbra-gate"
+        case .enemyInterior: prefix = "sector-enemy-interior"
+        case .furnaceReach: prefix = "sector-furnace-reach"
+        case .lastVector: prefix = "sector-last-vector"
+        }
+        let atlasName = atlasName(for: "\(prefix)-far")
+        if Bundle.main.url(forResource: atlasName, withExtension: "atlasc") != nil {
+            let atlas = atlasCache[atlasName] ?? SKTextureAtlas(named: atlasName)
+            atlasCache[atlasName] = atlas
+            atlas.preload(completionHandler: {})
+        } else {
+            let textures = ["far", "middle", "near"].compactMap { texture(named: "\(prefix)-\($0)") }
+            SKTexture.preload(textures, withCompletionHandler: {})
+        }
+    }
+
+    private func acquire(from pool: inout [SKSpriteNode]) -> SKSpriteNode {
+        let node = pool.popLast() ?? SKSpriteNode()
+        node.removeAllActions()
+        node.alpha = 1
+        node.color = .white
+        node.colorBlendFactor = 0
+        node.zRotation = 0
+        return node
+    }
+
+    private func recycle(_ node: SKSpriteNode, into pool: inout [SKSpriteNode]) {
+        node.removeFromParent()
+        node.removeAllActions()
+        node.texture = nil
+        if pool.count < 320 { pool.append(node) }
     }
 
     private func texture(named name: String) -> SKTexture? {
+        if let cached = textureCache[name] { return cached }
+        let atlasName = atlasName(for: name)
+        if Bundle.main.url(forResource: atlasName, withExtension: "atlasc") != nil {
+            let atlas = atlasCache[atlasName] ?? SKTextureAtlas(named: atlasName)
+            atlasCache[atlasName] = atlas
+            if atlas.textureNames.contains(name) || atlas.textureNames.contains("\(name).png") {
+                let loaded = atlas.textureNamed(name)
+                textureCache[name] = loaded
+                return loaded
+            }
+        }
         let developmentURL = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
             .appendingPathComponent("Resources/Art/\(name).png")
         guard let url = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "Art")
                 ?? (FileManager.default.fileExists(atPath: developmentURL.path) ? developmentURL : nil) else { return nil }
-        return SKTexture(imageNamed: url.path)
+        let loaded = SKTexture(imageNamed: url.path)
+        textureCache[name] = loaded
+        return loaded
+    }
+
+    private func atlasName(for textureName: String) -> String {
+        let sectors = ["frontier-alarm", "shattered-relay", "umbra-gate", "enemy-interior", "furnace-reach", "last-vector"]
+        if let sector = sectors.first(where: { textureName.hasPrefix("sector-\($0)-") }) {
+            return "TetherstrikeSector-\(sector)"
+        }
+        return "TetherstrikeGameplay"
     }
 
 }

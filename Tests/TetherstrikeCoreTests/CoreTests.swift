@@ -82,6 +82,21 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(game.player.shield, 90)
     }
 
+    func testOverlappingVolleyAppliesOneHitDuringDamageGate() throws {
+        let start = Checkpoint(campaignSeed: 101, weaponTier: .quad)
+        var game = try GameSimulation(catalog: catalog(), checkpoint: start)
+        for _ in 0..<3 {
+            game._testInsertProjectile(owner: .enemy, kind: .hostile, at: game.player.position, damage: 12)
+        }
+        game.advance(input: .init())
+        XCTAssertEqual(game.player.shield, 88)
+        XCTAssertEqual(game.player.weaponTier, .triple)
+        for _ in 0..<GameSimulation.damageGateTicks { game.advance(input: .init()) }
+        game._testInflictDamage(12)
+        XCTAssertEqual(game.player.shield, 76)
+        XCTAssertEqual(game.player.weaponTier, .twin)
+    }
+
     func testZeroShieldDestroysAndCheckpointRestoresBankedState() throws {
         let start = Checkpoint(nextWave: 11, campaignSeed: 12, bankedScore: 4_200, inventory: .init(missiles: 4, bombs: 3), weaponTier: .twin)
         var game = try GameSimulation(catalog: catalog(), checkpoint: start)
