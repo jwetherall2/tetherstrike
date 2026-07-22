@@ -22,7 +22,7 @@ The checksum above identifies the locally verified unsigned candidate only. Deve
 | Runtime dependency and search-path audit | Pass | SwiftPM reports no external dependencies; `otool` reports only Apple system libraries/frameworks, `/usr/lib/swift`, and the bundle-local loader path. Packaging removes and rejects Xcode developer-directory `LC_RPATH` entries. |
 | Unsigned DMG construction/integrity | Pass | 127 MB UDZO image; `hdiutil verify` passed |
 | Full XCTest/UI suite | Headless pass; native rerun pending unlocked GUI session | 43 SwiftPM tests pass (4 interaction journeys skipped in the headless runner by design), including relaunch window-size persistence and visible-screen fitting. The prior `856b6ff` candidate passed 5/5 native macOS UI tests with zero skips or failures; the current candidate rerun cannot activate any application while the macOS login session is locked, and the unchanged prior commit reproduces the same XCTest activation failure in that session. |
-| Memory and concurrency sanitizers | Pass | All 43 Swift tests pass independently with AddressSanitizer and ThreadSanitizer; no sanitizer findings were reported. |
+| Memory and concurrency sanitizers | Pass | All 43 Swift tests pass independently with AddressSanitizer and ThreadSanitizer. AddressSanitizer also clears all 99 waves on Rookie, Pilot, and Ace plus the complete persistence integration journey; no sanitizer findings were reported. |
 
 ## Manual matrix
 
