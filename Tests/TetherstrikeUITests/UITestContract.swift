@@ -68,6 +68,24 @@ final class UITestContract: XCTestCase {
     @MainActor
     func testCheckpointAndEndingLaunchFixtures() throws {
         try requireNativeUITestTarget()
+        let briefingFixtures = [
+            ("briefing-frontier-alarm", "Frontier Alarm"),
+            ("briefing-shattered-relay", "Shattered Relay"),
+            ("briefing-umbra-gate", "Umbra Gate"),
+            ("briefing-enemy-interior", "Enemy Interior"),
+            ("briefing-furnace-reach", "Furnace Reach"),
+            ("briefing-last-vector", "Last Vector"),
+        ]
+        for (fixture, title) in briefingFixtures {
+            let app = try application(saveName: fixture)
+            app.launchEnvironment["TETHERSTRIKE_UI_FIXTURE"] = fixture
+            app.launch()
+            app.activate()
+            XCTAssertTrue(app.staticTexts["SECTOR BRIEFING"].waitForExistence(timeout: 20))
+            XCTAssertTrue(app.staticTexts[title].exists)
+            attach(app, name: "fixture-\(fixture)")
+            app.terminate()
+        }
         for fixture in ["checkpoint", "pause", "ending", "scores-unlocked"] {
             let app = try application(saveName: fixture)
             app.launchEnvironment["TETHERSTRIKE_UI_FIXTURE"] = fixture
@@ -80,6 +98,29 @@ final class UITestContract: XCTestCase {
             attach(app, name: "fixture-\(fixture)")
             app.terminate()
         }
+    }
+
+    @MainActor
+    func testFullscreenRetinaTransitionSnapshot() throws {
+        try requireNativeUITestTarget()
+        continueAfterFailure = false
+        let app = try application(saveName: "fullscreen")
+        app.launchEnvironment["TETHERSTRIKE_UI_FIXTURE"] = "pause"
+        app.launch()
+        app.activate()
+        let window = app.windows.firstMatch
+        XCTAssertTrue(window.waitForExistence(timeout: 20))
+        XCTAssertTrue(app.staticTexts["PAUSED"].waitForExistence(timeout: 10))
+        app.buttons["Settings"].click()
+        let fullscreen = app.checkBoxes["Fullscreen"]
+        XCTAssertTrue(fullscreen.waitForExistence(timeout: 10))
+        let windowedFrame = window.frame
+        fullscreen.click()
+        XCTAssertTrue(waitForFrameExpansion(window, beyond: windowedFrame))
+        attach(app, name: "fullscreen-retina")
+        fullscreen.click()
+        XCTAssertTrue(waitForWindowedFrame(window, near: windowedFrame))
+        app.terminate()
     }
 
     @MainActor
@@ -133,6 +174,24 @@ final class UITestContract: XCTestCase {
     @MainActor
     private func waitForSelection(_ element: XCUIElement, timeout: TimeInterval = 5) -> Bool {
         let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Selected"), object: element)
+        return XCTWaiter.wait(for: [expectation], timeout: timeout) == .completed
+    }
+
+    @MainActor
+    private func waitForFrameExpansion(_ window: XCUIElement, beyond frame: CGRect, timeout: TimeInterval = 10) -> Bool {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate { object, _ in
+            guard let element = object as? XCUIElement else { return false }
+            return element.frame.width > frame.width + 80 || element.frame.height > frame.height + 80
+        }, object: window)
+        return XCTWaiter.wait(for: [expectation], timeout: timeout) == .completed
+    }
+
+    @MainActor
+    private func waitForWindowedFrame(_ window: XCUIElement, near frame: CGRect, timeout: TimeInterval = 10) -> Bool {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate { object, _ in
+            guard let element = object as? XCUIElement else { return false }
+            return abs(element.frame.width - frame.width) < 40 && abs(element.frame.height - frame.height) < 40
+        }, object: window)
         return XCTWaiter.wait(for: [expectation], timeout: timeout) == .completed
     }
 }

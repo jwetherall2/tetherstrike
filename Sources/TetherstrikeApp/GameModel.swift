@@ -357,6 +357,12 @@ final class GameModel: ObservableObject, GameSceneDriver {
             currentSnapshot = simulation?.snapshot()
             screen = .gameplay
             overlay = .paused
+        case "briefing-frontier-alarm": screen = .briefing(.frontierAlarm)
+        case "briefing-shattered-relay": screen = .briefing(.shatteredRelay)
+        case "briefing-umbra-gate": screen = .briefing(.umbraGate)
+        case "briefing-enemy-interior": screen = .briefing(.enemyInterior)
+        case "briefing-furnace-reach": screen = .briefing(.furnaceReach)
+        case "briefing-last-vector": screen = .briefing(.lastVector)
         default: break
         }
     }

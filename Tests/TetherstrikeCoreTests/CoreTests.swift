@@ -159,6 +159,48 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(game.player.inventory.missiles, 5)
         XCTAssertEqual(game.player.inventory.bombs, 2)
         XCTAssertEqual(game.pickups.count, 1)
+        XCTAssertEqual(game.score, 250)
+    }
+
+    func testClawReachesMaximumLengthAndReturnsToIdle() throws {
+        var game = try GameSimulation(catalog: catalog(), seed: 141)
+        game.advance(input: .init(deployClaw: true))
+        var maximumHeadY = game.claw.headY
+        var reachedRetraction = game.claw.phase == .retracting
+        for _ in 0..<240 where game.claw.isActive {
+            game.advance(input: .init())
+            maximumHeadY = max(maximumHeadY, game.claw.headY)
+            reachedRetraction = reachedRetraction || game.claw.phase == .retracting
+        }
+        XCTAssertTrue(reachedRetraction)
+        XCTAssertGreaterThanOrEqual(maximumHeadY, Arena.maxY - 18)
+        XCTAssertLessThanOrEqual(maximumHeadY, Arena.maxY)
+        XCTAssertEqual(game.claw.phase, .idle)
+        XCTAssertEqual(game.claw.headY, game.player.position.y, accuracy: 0.001)
+    }
+
+    func testEnemyScoreUsesComboAndDifficultyMultipliers() throws {
+        let content = try catalog()
+        let definition = try XCTUnwrap(content.enemies["needleScout"])
+        var pilot = try GameSimulation(catalog: content, difficulty: .pilot, seed: 142)
+        pilot._testInsertEnemy(definitionID: definition.id, at: .init(x: 600, y: 400), health: 1)
+        pilot._testInsertProjectile(owner: .player, kind: .primary, at: .init(x: 600, y: 400))
+        pilot.advance(input: .init())
+        let firstPilotAward = Int((Double(definition.score) * 1.05).rounded())
+        XCTAssertEqual(pilot.combo, 1)
+        XCTAssertEqual(pilot.score, firstPilotAward)
+
+        pilot._testInsertEnemy(definitionID: definition.id, at: .init(x: 800, y: 400), health: 1)
+        pilot._testInsertProjectile(owner: .player, kind: .primary, at: .init(x: 800, y: 400))
+        pilot.advance(input: .init())
+        XCTAssertEqual(pilot.combo, 2)
+        XCTAssertEqual(pilot.score, firstPilotAward + Int((Double(definition.score) * 1.10).rounded()))
+
+        var ace = try GameSimulation(catalog: content, difficulty: .ace, seed: 143)
+        ace._testInsertEnemy(definitionID: definition.id, at: .init(x: 700, y: 400), health: 1)
+        ace._testInsertProjectile(owner: .player, kind: .primary, at: .init(x: 700, y: 400))
+        ace.advance(input: .init())
+        XCTAssertEqual(ace.score, Int((Double(definition.score) * 1.05 * Difficulty.ace.scoreMultiplier).rounded()))
     }
 
     func testCollisionResolutionUsesStableEntityOrder() throws {
