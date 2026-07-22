@@ -327,7 +327,19 @@ private struct SettingsView: View {
                 GroupBox("Gamepad bindings") {
                     ForEach(GameAction.allCases, id: \.self) { action in
                         LabeledContent(actionLabel(action)) {
-                            Picker(actionLabel(action), selection: gamepadBinding(action)) { ForEach(GamepadButton.allCases) { Text($0.displayName).tag($0) } }.labelsHidden().frame(width: 160)
+                            HStack {
+                                Picker("Primary", selection: gamepadBinding(action)) {
+                                    ForEach(GamepadButton.allCases) { Text($0.displayName).tag($0) }
+                                }
+                                .accessibilityIdentifier("gamepad-primary-\(action.rawValue)")
+                                .frame(width: 170)
+                                Picker("Alternate", selection: gamepadAlternateBinding(action)) {
+                                    Text("None").tag(nil as GamepadButton?)
+                                    ForEach(GamepadButton.allCases) { Text($0.displayName).tag(Optional($0)) }
+                                }
+                                .accessibilityIdentifier("gamepad-alternate-\(action.rawValue)")
+                                .frame(width: 170)
+                            }
                         }
                     }
                     Text(model.input.controllerConnected ? "Extended-profile controller connected" : "No Extended-profile controller connected").font(.caption).foregroundStyle(model.input.controllerConnected ? .green : .secondary)
@@ -344,6 +356,9 @@ private struct SettingsView: View {
     }
     private func gamepadBinding(_ action: GameAction) -> Binding<GamepadButton> {
         Binding(get: { settings.bindings.gamepad[action] ?? InputBindings.defaults.gamepad[action] ?? .a }, set: { settings.bindings.gamepad[action] = $0 })
+    }
+    private func gamepadAlternateBinding(_ action: GameAction) -> Binding<GamepadButton?> {
+        Binding(get: { settings.bindings.gamepadAlternates[action] }, set: { settings.bindings.gamepadAlternates[action] = $0 })
     }
 }
 

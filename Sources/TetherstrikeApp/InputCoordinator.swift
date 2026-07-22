@@ -2,6 +2,45 @@ import AppKit
 import GameController
 import TetherstrikeCore
 
+struct ControllerInputState: Equatable, Sendable {
+    var leftStickX: Double = 0
+    var dPadX: Double = 0
+    var pressed: Set<GamepadButton> = []
+    var pendingPresses: Set<GamepadButton> = []
+
+    func value(for source: GamepadButton) -> Double {
+        switch source {
+        case .leftStickLeft: max(max(0, -leftStickX), pendingPresses.contains(source) ? 1 : 0)
+        case .leftStickRight: max(max(0, leftStickX), pendingPresses.contains(source) ? 1 : 0)
+        case .dPadLeft: max(max(0, -dPadX), pendingPresses.contains(source) ? 1 : 0)
+        case .dPadRight: max(max(0, dPadX), pendingPresses.contains(source) ? 1 : 0)
+        default: pressed.contains(source) || pendingPresses.contains(source) ? 1 : 0
+        }
+    }
+
+    func value(for action: GameAction, bindings: InputBindings) -> Double {
+        let primary = bindings.gamepad[action].map(value(for:)) ?? 0
+        let alternate = bindings.gamepadAlternates[action].map(value(for:)) ?? 0
+        return max(primary, alternate)
+    }
+
+    func isPressed(_ action: GameAction, bindings: InputBindings) -> Bool {
+        func active(_ source: GamepadButton?) -> Bool { source.map { value(for: $0) > 0.5 } ?? false }
+        return active(bindings.gamepad[action]) || active(bindings.gamepadAlternates[action])
+    }
+
+    mutating func capture(_ source: GamepadButton, isPressed: Bool) {
+        if isPressed {
+            if !pressed.contains(source) { pendingPresses.insert(source) }
+            pressed.insert(source)
+        } else {
+            pressed.remove(source)
+        }
+    }
+
+    mutating func consumePendingPresses() { pendingPresses.removeAll(keepingCapacity: true) }
+}
+
 @MainActor
 final class InputCoordinator: NSObject, ObservableObject {
     private(set) var pressedKeyCodes: Set<UInt16> = []
@@ -9,14 +48,12 @@ final class InputCoordinator: NSObject, ObservableObject {
     private(set) var pointerNormalizedX: Double?
     private var pendingKeyPresses: Set<UInt16> = []
     private var pendingMousePresses: Set<Int> = []
-    private var pendingControllerPresses: Set<GamepadButton> = []
     @Published private(set) var controllerConnected = false
     private(set) var controllerWasActive = false
     var onActiveControllerDisconnect: (() -> Void)?
 
     private var controller: GCController?
-    private var controllerElements: [GamepadButton: Bool] = [:]
-    private var controllerAxis: Double = 0
+    private var controllerState = ControllerInputState()
 
     override init() {
         super.init()
@@ -35,7 +72,7 @@ final class InputCoordinator: NSObject, ObservableObject {
     func mouseMoved(normalizedX: Double) { pointerNormalizedX = min(max(normalizedX, 0), 1) }
     func clearTransientState() {
         pressedKeyCodes.removeAll(); pressedMouseButtons.removeAll()
-        pendingKeyPresses.removeAll(); pendingMousePresses.removeAll(); pendingControllerPresses.removeAll()
+        pendingKeyPresses.removeAll(); pendingMousePresses.removeAll(); controllerState.consumePendingPresses()
         pointerNormalizedX = nil
     }
 
@@ -48,17 +85,18 @@ final class InputCoordinator: NSObject, ObservableObject {
             return !key.keyCodes.union(alternateCodes).isDisjoint(with: activeKeyCodes)
         }
         func button(_ action: GameAction) -> Bool {
-            guard let button = bindings.gamepad[action] else { return false }
-            return controllerElements[button] == true || pendingControllerPresses.contains(button)
+            controllerState.isPressed(action, bindings: bindings)
         }
         let keyboardAxis = (keyboard(.moveRight) ? 1.0 : 0) - (keyboard(.moveLeft) ? 1.0 : 0)
-        let controllerDigitalAxis = (button(.moveRight) ? 1.0 : 0) - (button(.moveLeft) ? 1.0 : 0)
+        let controllerAxis = min(max(
+            controllerState.value(for: .moveRight, bindings: bindings)
+                - controllerState.value(for: .moveLeft, bindings: bindings),
+            -1
+        ), 1)
         let selectedAxis: Double
         let pointerTargetX: Double?
         if abs(controllerAxis) > 0.12 {
             selectedAxis = controllerAxis; pointerTargetX = nil; controllerWasActive = true
-        } else if controllerDigitalAxis != 0 {
-            selectedAxis = controllerDigitalAxis; pointerTargetX = nil; controllerWasActive = true
         } else if keyboardAxis != 0 {
             selectedAxis = keyboardAxis; pointerTargetX = nil
         } else if let pointerNormalizedX {
@@ -81,7 +119,7 @@ final class InputCoordinator: NSObject, ObservableObject {
     func consumePendingPresses() {
         pendingKeyPresses.removeAll(keepingCapacity: true)
         pendingMousePresses.removeAll(keepingCapacity: true)
-        pendingControllerPresses.removeAll(keepingCapacity: true)
+        controllerState.consumePendingPresses()
     }
 
     @objc private func controllerConnectedNotification(_ note: Notification) {
@@ -91,8 +129,7 @@ final class InputCoordinator: NSObject, ObservableObject {
 
     @objc private func controllerDisconnectedNotification(_ note: Notification) {
         guard let disconnected = note.object as? GCController, disconnected === controller else { return }
-        controller = nil; controllerConnected = false; controllerAxis = 0
-        controllerElements.removeAll(); pendingControllerPresses.removeAll()
+        controller = nil; controllerConnected = false; controllerState = ControllerInputState()
         if controllerWasActive { onActiveControllerDisconnect?() }
         if let replacement = GCController.controllers().first { connect(replacement) }
     }
@@ -108,7 +145,12 @@ final class InputCoordinator: NSObject, ObservableObject {
     }
 
     private func capture(_ pad: GCExtendedGamepad) {
-        controllerAxis = abs(pad.leftThumbstick.xAxis.value) > abs(pad.dpad.xAxis.value) ? Double(pad.leftThumbstick.xAxis.value) : Double(pad.dpad.xAxis.value)
+        controllerState.leftStickX = Double(pad.leftThumbstick.xAxis.value)
+        controllerState.dPadX = Double(pad.dpad.xAxis.value)
+        capture(.leftStickLeft, isPressed: controllerState.leftStickX < -0.5)
+        capture(.leftStickRight, isPressed: controllerState.leftStickX > 0.5)
+        capture(.dPadLeft, isPressed: controllerState.dPadX < -0.5)
+        capture(.dPadRight, isPressed: controllerState.dPadX > 0.5)
         capture(.a, isPressed: pad.buttonA.isPressed)
         capture(.b, isPressed: pad.buttonB.isPressed)
         capture(.x, isPressed: pad.buttonX.isPressed)
@@ -116,11 +158,12 @@ final class InputCoordinator: NSObject, ObservableObject {
         capture(.leftShoulder, isPressed: pad.leftShoulder.isPressed)
         capture(.rightShoulder, isPressed: pad.rightShoulder.isPressed)
         capture(.menu, isPressed: controller?.physicalInputProfile.buttons[GCInputButtonMenu]?.isPressed == true)
-        if controllerElements.values.contains(true) { controllerWasActive = true }
+        if abs(controllerState.leftStickX) > 0.12 || abs(controllerState.dPadX) > 0.12 || !controllerState.pressed.isEmpty {
+            controllerWasActive = true
+        }
     }
 
     private func capture(_ button: GamepadButton, isPressed: Bool) {
-        if isPressed && controllerElements[button] != true { pendingControllerPresses.insert(button) }
-        controllerElements[button] = isPressed
+        controllerState.capture(button, isPressed: isPressed)
     }
 }

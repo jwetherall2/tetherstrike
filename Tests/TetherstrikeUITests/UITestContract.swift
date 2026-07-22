@@ -70,6 +70,10 @@ final class UITestContract: XCTestCase {
         XCTAssertTrue(app.checkBoxes["Fullscreen"].exists)
         XCTAssertGreaterThanOrEqual(app.staticTexts.matching(identifier: "Move left").count, 2)
         XCTAssertGreaterThanOrEqual(app.staticTexts.matching(identifier: "Move right").count, 2)
+        XCTAssertEqual(app.popUpButtons["gamepad-primary-moveLeft"].value as? String, "Left Stick ←")
+        XCTAssertEqual(app.popUpButtons["gamepad-alternate-moveLeft"].value as? String, "D-Pad ←")
+        XCTAssertEqual(app.popUpButtons["gamepad-primary-moveRight"].value as? String, "Left Stick →")
+        XCTAssertEqual(app.popUpButtons["gamepad-alternate-moveRight"].value as? String, "D-Pad →")
         highContrast.click()
         app.checkBoxes["Reduced flashing"].click()
         attach(app, name: "settings-accessibility")
@@ -262,6 +266,7 @@ final class UITestContract: XCTestCase {
         ]
         let directory = saveDirectory ?? temporarySaveDirectory(named: saveName)
         app.launchEnvironment["TETHERSTRIKE_SAVE_DIRECTORY"] = directory.path
+        app.launchEnvironment["TETHERSTRIKE_SETTINGS_SUITE"] = "game.tetherstrike.uitest.\(saveName).\(UUID().uuidString)"
         return app
     }
 

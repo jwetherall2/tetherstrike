@@ -23,27 +23,45 @@ enum KeyboardKey: String, Codable, CaseIterable, Identifiable, Sendable {
 }
 
 enum GamepadButton: String, Codable, CaseIterable, Identifiable, Sendable {
+    case leftStickLeft, leftStickRight, dPadLeft, dPadRight
     case a, b, x, y, leftShoulder, rightShoulder, menu
     var id: String { rawValue }
-    var displayName: String { rawValue == "menu" ? "Menu" : rawValue.uppercased() }
+    var displayName: String {
+        switch self {
+        case .leftStickLeft: "Left Stick ←"
+        case .leftStickRight: "Left Stick →"
+        case .dPadLeft: "D-Pad ←"
+        case .dPadRight: "D-Pad →"
+        case .a: "A"
+        case .b: "B"
+        case .x: "X"
+        case .y: "Y"
+        case .leftShoulder: "Left Shoulder"
+        case .rightShoulder: "Right Shoulder"
+        case .menu: "Menu"
+        }
+    }
 }
 
 struct InputBindings: Codable, Equatable, Sendable {
     var keyboard: [GameAction: KeyboardKey]
     var keyboardAlternates: [GameAction: KeyboardKey]
     var gamepad: [GameAction: GamepadButton]
+    var gamepadAlternates: [GameAction: GamepadButton]
 
     init(
         keyboard: [GameAction: KeyboardKey],
         keyboardAlternates: [GameAction: KeyboardKey] = [:],
-        gamepad: [GameAction: GamepadButton]
+        gamepad: [GameAction: GamepadButton],
+        gamepadAlternates: [GameAction: GamepadButton] = [:]
     ) {
         self.keyboard = keyboard
         self.keyboardAlternates = keyboardAlternates
         self.gamepad = gamepad
+        self.gamepadAlternates = gamepadAlternates
     }
 
-    private enum CodingKeys: String, CodingKey { case keyboard, keyboardAlternates, gamepad }
+    private enum CodingKeys: String, CodingKey { case keyboard, keyboardAlternates, gamepad, gamepadAlternates }
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
@@ -56,12 +74,33 @@ struct InputBindings: Codable, Equatable, Sendable {
             if keyboard[.moveLeft] == .a { keyboardAlternates[.moveLeft] = .leftArrow }
             if keyboard[.moveRight] == .d { keyboardAlternates[.moveRight] = .rightArrow }
         }
+        if let decoded = try container.decodeIfPresent([GameAction: GamepadButton].self, forKey: .gamepadAlternates) {
+            gamepadAlternates = decoded
+        } else if gamepad == Self.legacyDefaultGamepad {
+            gamepad = Self.defaultGamepad
+            gamepadAlternates = Self.defaultGamepadAlternates
+        } else {
+            gamepadAlternates = [:]
+        }
     }
+
+    private static let legacyDefaultGamepad: [GameAction: GamepadButton] = [
+        .moveLeft: .leftShoulder, .moveRight: .rightShoulder,
+        .fire: .a, .claw: .x, .missile: .y, .bomb: .b, .pause: .menu,
+    ]
+    private static let defaultGamepad: [GameAction: GamepadButton] = [
+        .moveLeft: .leftStickLeft, .moveRight: .leftStickRight,
+        .fire: .a, .claw: .x, .missile: .y, .bomb: .b, .pause: .menu,
+    ]
+    private static let defaultGamepadAlternates: [GameAction: GamepadButton] = [
+        .moveLeft: .dPadLeft, .moveRight: .dPadRight,
+    ]
 
     static let defaults = InputBindings(
         keyboard: [.moveLeft: .a, .moveRight: .d, .fire: .space, .claw: .leftShift, .missile: .x, .bomb: .c, .pause: .escape],
         keyboardAlternates: [.moveLeft: .leftArrow, .moveRight: .rightArrow],
-        gamepad: [.moveLeft: .leftShoulder, .moveRight: .rightShoulder, .fire: .a, .claw: .x, .missile: .y, .bomb: .b, .pause: .menu]
+        gamepad: defaultGamepad,
+        gamepadAlternates: defaultGamepadAlternates
     )
 }
 
@@ -90,16 +129,17 @@ final class AppSettings: ObservableObject {
         static let bindings = "inputBindings"
     }
 
-    init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
-        highContrastProjectiles = defaults.bool(forKey: Key.highContrast)
-        reducedFlashing = defaults.bool(forKey: Key.reducedFlashing)
-        screenShake = Self.clamp(defaults.object(forKey: Key.screenShake) as? Double ?? 0.65)
-        masterVolume = Self.clamp(defaults.object(forKey: Key.master) as? Double ?? 0.85)
-        musicVolume = Self.clamp(defaults.object(forKey: Key.music) as? Double ?? 0.65)
-        effectsVolume = Self.clamp(defaults.object(forKey: Key.effects) as? Double ?? 0.8)
-        fullscreen = defaults.bool(forKey: Key.fullscreen)
-        if let data = defaults.data(forKey: Key.bindings), let decoded = try? JSONDecoder().decode(InputBindings.self, from: data) { bindings = decoded }
+    init(defaults: UserDefaults? = nil) {
+        let store = defaults ?? Self.processDefaults()
+        self.defaults = store
+        highContrastProjectiles = store.bool(forKey: Key.highContrast)
+        reducedFlashing = store.bool(forKey: Key.reducedFlashing)
+        screenShake = Self.clamp(store.object(forKey: Key.screenShake) as? Double ?? 0.65)
+        masterVolume = Self.clamp(store.object(forKey: Key.master) as? Double ?? 0.85)
+        musicVolume = Self.clamp(store.object(forKey: Key.music) as? Double ?? 0.65)
+        effectsVolume = Self.clamp(store.object(forKey: Key.effects) as? Double ?? 0.8)
+        fullscreen = store.bool(forKey: Key.fullscreen)
+        if let data = store.data(forKey: Key.bindings), let decoded = try? JSONDecoder().decode(InputBindings.self, from: data) { bindings = decoded }
         loading = false
     }
 
@@ -110,6 +150,12 @@ final class AppSettings: ObservableObject {
     func resetBindings() { bindings = .defaults }
 
     private static func clamp(_ value: Double) -> Double { min(max(value, 0), 1) }
+    private static func processDefaults() -> UserDefaults {
+        guard let suite = ProcessInfo.processInfo.environment["TETHERSTRIKE_SETTINGS_SUITE"], !suite.isEmpty else {
+            return .standard
+        }
+        return UserDefaults(suiteName: suite) ?? .standard
+    }
 
     private func persist() {
         guard !loading else { return }

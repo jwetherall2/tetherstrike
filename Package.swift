@@ -66,6 +66,11 @@ let package = Package(
             swiftSettings: [.swiftLanguageMode(.v6)]
         ),
         .testTarget(
+            name: "TetherstrikeAppTests",
+            dependencies: ["TetherstrikeApp"],
+            swiftSettings: [.swiftLanguageMode(.v6)]
+        ),
+        .testTarget(
             name: "TetherstrikeUITests",
             dependencies: ["TetherstrikeCore"],
             swiftSettings: [.swiftLanguageMode(.v6)]
