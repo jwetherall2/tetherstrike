@@ -1,6 +1,6 @@
 UI_DERIVED_DATA_PATH ?= /tmp/tetherstrike-xcode-ui-$(shell id -u)
 
-.PHONY: build check quick-check integration-check resource-check snapshot-check xcode-test ui-test run regenerate-content texture-atlases release-app release-dmg qualification-report notarize-release
+.PHONY: build check quick-check integration-check resource-check snapshot-check xcode-test ui-test run regenerate-content texture-atlases release-app release-dmg release-verify qualification-report notarize-release
 
 build:
 	swift build
@@ -45,6 +45,10 @@ release-app:
 
 release-dmg: release-app
 	Scripts/build-dmg.sh
+	Scripts/verify-release-artifacts.sh
+
+release-verify:
+	Scripts/verify-release-artifacts.sh
 
 qualification-report:
 	Scripts/collect-qualification-report.sh

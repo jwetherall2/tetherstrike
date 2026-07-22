@@ -50,6 +50,7 @@ Verify the exact downloadable artifact and record its result:
 hdiutil verify dist/Tetherstrike-1.0.0.dmg
 shasum -a 256 dist/Tetherstrike-1.0.0.dmg
 lipo -archs dist/Tetherstrike.app/Contents/MacOS/Tetherstrike
+make release-verify
 ```
 
 Install the downloaded/quarantined DMG in a clean supported macOS user account,
