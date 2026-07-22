@@ -2,8 +2,8 @@
 
 Version: 1.0.0 (build 1)
 
-Unsigned release-candidate code commit: `7ba6652ab6f2e695bb2ac343b93f2663ce9e52d1`
-Unsigned DMG SHA-256: `d5cf6dcb34539969ccd23510d826cd3f9534768c4de11d849563b815d243d306`
+Unsigned release-candidate code commit: `e39379b4e8da44fdf29fccb58a32b2197d6e472f`
+Unsigned DMG SHA-256: `6ed2d94cebe5f570026b847b768c2524d53d2b6e733cb49e043bbda34aa89b7c`
 
 The checksum above identifies the locally verified unsigned candidate only. Developer ID signing and notarization alter the artifact; record the final public checksum after those steps.
 
@@ -11,16 +11,16 @@ The checksum above identifies the locally verified unsigned candidate only. Deve
 
 | Check | Status | Evidence |
 | --- | --- | --- |
-| Clean-checkout Swift 6 debug/release build | Pass | Fresh `git archive` of candidate `7ba6652`: `make check` and the Xcode 26.6 native Release build pass without third-party dependencies or signing secrets; the workspace native UI suite also passes |
+| Clean-checkout Swift 6 debug/release build | Pass | Fresh `git archive` of candidate `e39379b`: `make check` and the Xcode 26.6 native Release build pass without third-party dependencies or signing secrets; the workspace native UI suite also passes |
 | Core/content/campaign | Pass | `make check`: waves 1–99 on Rookie, Pilot, Ace; all boss phases |
-| Persistence integration | Pass | New, pause, death, retry, checkpoint, quit/resume, malformed/read-only recovery, completion, scores |
+| Persistence integration | Pass | New, pause, death, retry, checkpoint, quit/resume, malformed/read-only recovery, completion-slot preservation, scores |
 | Resource qualification | Pass | 26 approved ImageGen groups, 128 source/runtime PNGs, seven compiled 1×/2× Retina atlases, 26 audio cues, 127.8 MB |
 | Snapshot qualification | Pass | Six SpriteKit HUD/tether/boss/accessibility/stress rasters plus native title, all six briefings, pause, checkpoint, ending, settings, and 3840×1620 fullscreen attachments generated and visually inspected |
 | 250-projectile simulation stress | Pass on Apple M4 development host | Optimized 600-tick run; M1-class hardware result remains required |
 | Runtime footprint | Pass on Apple M4 development host | Native checkpoint fixture and unsigned Release launch measured approximately 70 MB RSS, below the 500 MB target |
 | Universal binary | Pass | 135 MB app; `lipo` reports `x86_64 arm64` |
 | Unsigned DMG construction/integrity | Pass | 127 MB UDZO image; `hdiutil verify` passed |
-| Full XCTest/UI suite | Pass | 29 SwiftPM tests (3 interaction journeys skipped in the headless runner by design), then 4/4 native macOS UI tests with zero skips or failures |
+| Full XCTest/UI suite | Pass | 30 SwiftPM tests (3 interaction journeys skipped in the headless runner by design), then 4/4 native macOS UI tests with zero skips or failures; native fixtures verify checkpoint freeze and disconnect-prompt persistence |
 
 ## Manual matrix
 
@@ -32,7 +32,7 @@ The checksum above identifies the locally verified unsigned candidate only. Deve
 | Accessibility visual variants | Pass on development host | High-contrast/reduced-flash 960×600 gameplay raster inspected; native UI journey toggles both Settings controls and retains screenshot evidence |
 | Retina atlases, ending card, and full Settings surface | Pass on development host | Native screenshots confirm atlas-backed gameplay, unlocked Pilot ending card, movement bindings on keyboard/gamepad, and explicit fullscreen selection |
 | Full campaign without test hooks | Pending | Human qualification required |
-| Keyboard and mouse campaign controls | Partial pass | Native UI journey verifies immediate mouse tracking/fire, right-click tether, keyboard missile/bomb consumption, pause/resume, menu keyboard navigation, and screenshot evidence; full-campaign play remains the human check |
+| Keyboard and mouse campaign controls | Partial pass | Native UI journey verifies immediate mouse tracking/fire, right-click tether, keyboard missile/bomb consumption, simulation-tick input latching, pause/resume, menu keyboard navigation, and screenshot evidence; full-campaign play remains the human check |
 | Extended-profile controller + disconnect/reconnect | Blocked | No controller detected on the development host; physical Extended-profile controller required |
 | Focus loss, sleep/wake, audio-device change | Partial pass | Native focus-loss pause and resume observed; sleep/wake and live audio-device switching still require manual hardware/OS exercise |
 | M1-class 250-projectile stress | Blocked | M1-class or slower supported Mac required |
