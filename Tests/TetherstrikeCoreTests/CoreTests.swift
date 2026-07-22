@@ -218,6 +218,20 @@ final class CoreTests: XCTestCase {
         })
     }
 
+    func testMiniBossClassificationFlowsFromContentIntoSnapshots() throws {
+        var catalog = try ContentLoader.bundled()
+        var definition = try XCTUnwrap(catalog.enemies["needleScout"])
+        var formerMiniBoss = try XCTUnwrap(catalog.enemies["bastionPod"])
+        swap(&definition.family, &formerMiniBoss.family)
+        catalog.enemies[definition.id] = definition
+        catalog.enemies[formerMiniBoss.id] = formerMiniBoss
+        var game = try GameSimulation(catalog: catalog, difficulty: .pilot, seed: 29)
+
+        game._testInsertEnemy(definitionID: definition.id, at: .init(x: 720, y: 500))
+
+        XCTAssertTrue(try XCTUnwrap(game.snapshot().enemies.first).isMiniBoss)
+    }
+
     func testClawCapturesOnlyFirstPickupAndAppliesOnRetraction() throws {
         var game = try GameSimulation(catalog: catalog(), seed: 14)
         let x = game.player.position.x

@@ -31,6 +31,7 @@ public struct EnemyState: Codable, Equatable, Sendable, Identifiable {
     public var id: EntityID
     public var definitionID: String
     public var presentationID: String
+    public var isMiniBoss: Bool
     public var position: Vector2
     public var health: Double
     public var maxHealth: Double
@@ -354,7 +355,7 @@ public struct GameSimulation: Sendable {
             if waveTick >= dueTick, let definition = catalog.enemies[group.enemyID] {
                 let position = spawnPosition(group: group, index: spawned)
                 enemies.append(EnemyState(
-                    id: takeID(), definitionID: definition.id, presentationID: definition.presentationID, position: position,
+                    id: takeID(), definitionID: definition.id, presentationID: definition.presentationID, isMiniBoss: definition.isMiniBoss, position: position,
                     health: definition.health, maxHealth: definition.health,
                     spawnTick: waveTick, path: group.entryPath, pattern: group.weaponPattern,
                     formationIndex: spawned, bossID: nil, bossPhase: 0
@@ -365,7 +366,7 @@ public struct GameSimulation: Sendable {
         if !bossSpawned, let bossID = currentDefinition.bossID, let boss = catalog.bosses[bossID], waveTick >= 90 {
             bossSpawned = true
             enemies.append(EnemyState(
-                id: takeID(), definitionID: bossID, presentationID: boss.presentationID, position: .init(x: 720, y: 720),
+                id: takeID(), definitionID: bossID, presentationID: boss.presentationID, isMiniBoss: false, position: .init(x: 720, y: 720),
                 health: boss.health, maxHealth: boss.health, spawnTick: waveTick,
                 path: boss.phases[0].movement, pattern: boss.phases[0].weaponPattern,
                 formationIndex: 0, bossID: bossID, bossPhase: 0
@@ -691,7 +692,8 @@ public struct GameSimulation: Sendable {
 
     @_spi(Testing) public mutating func _testInsertEnemy(definitionID: String, at position: Vector2, health: Double = 1) {
         let presentationID = catalog.enemies[definitionID]?.presentationID ?? definitionID
-        enemies.append(EnemyState(id: takeID(), definitionID: definitionID, presentationID: presentationID, position: position, health: health, maxHealth: health, spawnTick: waveTick, path: "straight", pattern: "direct", formationIndex: 0, bossID: nil, bossPhase: 0))
+        let isMiniBoss = catalog.enemies[definitionID]?.isMiniBoss ?? false
+        enemies.append(EnemyState(id: takeID(), definitionID: definitionID, presentationID: presentationID, isMiniBoss: isMiniBoss, position: position, health: health, maxHealth: health, spawnTick: waveTick, path: "straight", pattern: "direct", formationIndex: 0, bossID: nil, bossPhase: 0))
     }
 
     @_spi(Testing) public mutating func _testInsertProjectile(owner: ProjectileOwner, kind: ProjectileKind, at position: Vector2, velocity: Vector2 = .zero, damage: Double = 1) {

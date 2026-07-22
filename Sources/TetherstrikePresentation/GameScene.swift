@@ -159,8 +159,7 @@ private final class SnapshotRenderer {
         for enemy in enemies {
             let node = enemyNodes[enemy.id] ?? {
                 let node = acquire(from: &enemyPool)
-                let miniBoss = ["bastionPod", "helixWarden", "crownEngine"].contains(enemy.definitionID)
-                node.size = enemy.bossID == nil ? (miniBoss ? .init(width: 108, height: 108) : .init(width: 62, height: 62)) : .init(width: 190, height: 160)
+                node.size = enemy.bossID == nil ? (enemy.isMiniBoss ? .init(width: 108, height: 108) : .init(width: 62, height: 62)) : .init(width: 190, height: 160)
                 node.texture = texture(named: enemy.presentationID)
                 node.zPosition = 14
                 world.addChild(node)
