@@ -33,8 +33,11 @@ final class AudioService: NSObject {
     private var effectBuffers: [String: AVAudioPCMBuffer] = [:]
     private var playbackIntent = AudioPlaybackIntent()
     private var pendingMusicStart: DispatchWorkItem?
+    private let suppressHardwareOutput: Bool
 
     override init() {
+        suppressHardwareOutput = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+            || Bundle.allBundles.contains { $0.bundlePath.hasSuffix(".xctest") }
         super.init()
         engine.attach(musicMixer); engine.attach(effectsMixer); engine.attach(musicPlayer)
         engine.connect(musicPlayer, to: musicMixer, format: nil)
@@ -43,8 +46,10 @@ final class AudioService: NSObject {
         for _ in 0..<16 {
             let player = AVAudioPlayerNode(); engine.attach(player); engine.connect(player, to: effectsMixer, format: nil); effectPlayers.append(player)
         }
-        try? engine.start()
-        for name in Self.effectNames { _ = effectBuffer(named: name) }
+        if !suppressHardwareOutput {
+            try? engine.start()
+            for name in Self.effectNames { _ = effectBuffer(named: name) }
+        }
         NotificationCenter.default.addObserver(self, selector: #selector(engineConfigurationChanged(_:)), name: .AVAudioEngineConfigurationChange, object: engine)
     }
 
@@ -57,11 +62,15 @@ final class AudioService: NSObject {
     }
 
     func playEffect(_ name: String) {
-        guard outputIsReady, let buffer = effectBuffer(named: name), let player = effectPlayers.first(where: { !$0.isPlaying }) ?? effectPlayers.first else { return }
+        guard !suppressHardwareOutput, outputIsReady, let buffer = effectBuffer(named: name), let player = effectPlayers.first(where: { !$0.isPlaying }) ?? effectPlayers.first else { return }
         player.stop(); player.scheduleBuffer(buffer); player.play()
     }
 
     func playMusic(_ name: String) {
+        if suppressHardwareOutput {
+            _ = playbackIntent.select(name)
+            return
+        }
         if playbackIntent.track == name {
             _ = playbackIntent.select(name)
             if !musicPlayer.isPlaying { startMusicWhenOutputIsReady(name) }
@@ -91,6 +100,7 @@ final class AudioService: NSObject {
     }
 
     func recoverOutput() {
+        guard !suppressHardwareOutput else { return }
         let music = playbackIntent.track
         pendingMusicStart?.cancel(); pendingMusicStart = nil
         musicPlayer.stop(); engine.stop()
@@ -107,7 +117,7 @@ final class AudioService: NSObject {
 
     private func startMusicWhenOutputIsReady(_ name: String) {
         pendingMusicStart?.cancel()
-        guard playbackIntent.track == name, playbackIntent.wantsPlayback else { return }
+        guard !suppressHardwareOutput, playbackIntent.track == name, playbackIntent.wantsPlayback else { return }
         if !engine.isRunning { try? engine.start() }
         if outputIsReady {
             pendingMusicStart = nil
