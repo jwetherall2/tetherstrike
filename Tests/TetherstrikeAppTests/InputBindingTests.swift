@@ -1,3 +1,4 @@
+import AppKit
 import XCTest
 @testable import TetherstrikeApp
 import TetherstrikeAppSupport
@@ -104,6 +105,20 @@ final class InputBindingTests: XCTestCase {
         let updatedX = try XCTUnwrap(model.currentSnapshot).player.position.x
         XCTAssertGreaterThan(updatedX, initialX)
         XCTAssertEqual(updatedX, expectedX, accuracy: 0.001)
+    }
+
+    @MainActor
+    func testGameplayCanvasEnablesContinuousMouseMovementOnItsWindow() {
+        let window = NSWindow(
+            contentRect: NSRect(x: 0, y: 0, width: 960, height: 600),
+            styleMask: [.titled],
+            backing: .buffered,
+            defer: false
+        )
+        window.acceptsMouseMovedEvents = false
+        window.contentView = FocusableSKView(frame: window.contentLayoutRect)
+
+        XCTAssertTrue(window.acceptsMouseMovedEvents)
     }
 
     @MainActor

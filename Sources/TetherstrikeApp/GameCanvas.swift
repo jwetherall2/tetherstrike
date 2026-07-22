@@ -40,6 +40,8 @@ final class FocusableSKView: SKView {
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
+        guard let window else { return }
+        window.acceptsMouseMovedEvents = true
         if inputEnabled { requestInputFocus() }
     }
 
