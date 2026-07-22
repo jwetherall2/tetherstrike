@@ -186,18 +186,39 @@ public struct SaveData: Codable, Equatable, Sendable {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         schemaVersion = try container.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 1
-        if let typed = try? container.decode([Difficulty: CampaignSlot].self, forKey: .campaigns) {
-            campaigns = typed
-        } else if let strings = try? container.decode([String: CampaignSlot].self, forKey: .campaigns) {
-            campaigns = Dictionary(uniqueKeysWithValues: strings.compactMap { key, value in Difficulty(rawValue: key).map { ($0, value) } })
-        } else { campaigns = [:] }
-        if let typed = try? container.decode([Difficulty: [HighScore]].self, forKey: .scores) {
-            scores = typed
-        } else if let strings = try? container.decode([String: [HighScore]].self, forKey: .scores) {
-            scores = Dictionary(uniqueKeysWithValues: strings.compactMap { key, value in Difficulty(rawValue: key).map { ($0, value) } })
-        } else { scores = [:] }
+        if !container.contains(.campaigns) {
+            campaigns = [:]
+        } else {
+            do {
+                campaigns = try container.decode([Difficulty: CampaignSlot].self, forKey: .campaigns)
+            } catch {
+                let strings = try container.decode([String: CampaignSlot].self, forKey: .campaigns)
+                campaigns = try Self.difficultyMap(strings, codingPath: container.codingPath + [CodingKeys.campaigns])
+            }
+        }
+        if !container.contains(.scores) {
+            scores = [:]
+        } else {
+            do {
+                scores = try container.decode([Difficulty: [HighScore]].self, forKey: .scores)
+            } catch {
+                let strings = try container.decode([String: [HighScore]].self, forKey: .scores)
+                scores = try Self.difficultyMap(strings, codingPath: container.codingPath + [CodingKeys.scores])
+            }
+        }
         completionFlags = try container.decodeIfPresent(Set<Difficulty>.self, forKey: .completionFlags) ?? []
         lastUsedInputProfile = try container.decodeIfPresent(String.self, forKey: .lastUsedInputProfile)
+    }
+
+    private static func difficultyMap<Value>(_ strings: [String: Value], codingPath: [CodingKey]) throws -> [Difficulty: Value] {
+        var result: [Difficulty: Value] = [:]
+        for (key, value) in strings {
+            guard let difficulty = Difficulty(rawValue: key) else {
+                throw DecodingError.dataCorrupted(.init(codingPath: codingPath, debugDescription: "Unknown difficulty key \(key)"))
+            }
+            result[difficulty] = value
+        }
+        return result
     }
 
     public mutating func record(_ highScore: HighScore, difficulty: Difficulty) {
@@ -209,6 +230,7 @@ public struct SaveData: Codable, Equatable, Sendable {
 }
 
 public enum SaveMigrationError: Error, Equatable {
+    case invalidSchema(Int)
     case unsupportedFutureSchema(Int)
 }
 
@@ -220,6 +242,9 @@ public enum ProgressValidationError: Error, Equatable {
 public enum SaveMigrator {
     public static func decodeAndMigrate(_ data: Data, decoder: JSONDecoder = JSONDecoder()) throws -> SaveData {
         var save = try decoder.decode(SaveData.self, from: data)
+        if save.schemaVersion < 1 {
+            throw SaveMigrationError.invalidSchema(save.schemaVersion)
+        }
         if save.schemaVersion > SaveData.currentSchemaVersion {
             throw SaveMigrationError.unsupportedFutureSchema(save.schemaVersion)
         }

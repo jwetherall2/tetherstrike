@@ -380,4 +380,37 @@ final class CoreTests: XCTestCase {
             XCTAssertEqual(error as? SaveMigrationError, .unsupportedFutureSchema(999))
         }
     }
+
+    func testMalformedSaveContainersAndUnknownDifficultyKeysAreRejected() {
+        let malformedCampaigns = Data("{\"schemaVersion\":2,\"campaigns\":\"lost\",\"scores\":{}}".utf8)
+        XCTAssertThrowsError(try SaveMigrator.decodeAndMigrate(malformedCampaigns))
+
+        let unknownCampaign = Data("""
+        {
+          "schemaVersion": 2,
+          "campaigns": {
+            "nightmare": {
+              "checkpoint": {
+                "nextWave": 1,
+                "campaignSeed": 1,
+                "bankedScore": 0,
+                "inventory": { "missiles": 3, "bombs": 2 },
+                "weaponTier": 1
+              },
+              "completed": false
+            }
+          },
+          "scores": {}
+        }
+        """.utf8)
+        XCTAssertThrowsError(try SaveMigrator.decodeAndMigrate(unknownCampaign))
+
+        let unknownScores = Data("{\"schemaVersion\":2,\"campaigns\":{},\"scores\":{\"nightmare\":[]}}".utf8)
+        XCTAssertThrowsError(try SaveMigrator.decodeAndMigrate(unknownScores))
+
+        let invalidSchema = Data("{\"schemaVersion\":0,\"campaigns\":{},\"scores\":{}}".utf8)
+        XCTAssertThrowsError(try SaveMigrator.decodeAndMigrate(invalidSchema)) { error in
+            XCTAssertEqual(error as? SaveMigrationError, .invalidSchema(0))
+        }
+    }
 }
