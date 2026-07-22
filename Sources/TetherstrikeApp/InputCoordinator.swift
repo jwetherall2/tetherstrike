@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import GameController
 import TetherstrikeCore
 
@@ -6,6 +7,41 @@ enum ActiveInputProfile: String, Equatable, Sendable {
     case keyboard
     case mouseKeyboard
     case extendedGamepad
+}
+
+enum ControllerMenuCommand: Equatable, Sendable {
+    case previous
+    case next
+    case confirm
+    case cancel
+}
+
+struct ControllerMenuState: Equatable, Sendable {
+    private enum Direction: Equatable, Sendable { case previous, next }
+    private var heldDirection: Direction?
+    private var confirmHeld = false
+    private var cancelHeld = false
+
+    mutating func capture(horizontal: Double, vertical: Double, confirm: Bool, cancel: Bool) -> [ControllerMenuCommand] {
+        let direction: Direction?
+        if abs(vertical) >= abs(horizontal), vertical > 0.5 { direction = .previous }
+        else if abs(vertical) >= abs(horizontal), vertical < -0.5 { direction = .next }
+        else if horizontal < -0.5 { direction = .previous }
+        else if horizontal > 0.5 { direction = .next }
+        else { direction = nil }
+
+        var commands: [ControllerMenuCommand] = []
+        if direction != heldDirection {
+            if direction == .previous { commands.append(.previous) }
+            else if direction == .next { commands.append(.next) }
+        }
+        if confirm && !confirmHeld { commands.append(.confirm) }
+        if cancel && !cancelHeld { commands.append(.cancel) }
+        heldDirection = direction
+        confirmHeld = confirm
+        cancelHeld = cancel
+        return commands
+    }
 }
 
 struct ControllerInputState: Equatable, Sendable {
@@ -56,12 +92,14 @@ final class InputCoordinator: NSObject, ObservableObject {
     private var pendingMousePresses: Set<Int> = []
     private var sampledPointerNormalizedX: Double?
     @Published private(set) var controllerConnected = false
+    let menuCommands = PassthroughSubject<ControllerMenuCommand, Never>()
     private(set) var activeProfile = ActiveInputProfile.keyboard
     var onActiveControllerDisconnect: (() -> Void)?
     var pointerLocationProvider: (() -> Double?)?
 
     private var controller: GCController?
     private var controllerState = ControllerInputState()
+    private var controllerMenuState = ControllerMenuState()
 
     override init() {
         super.init()
@@ -153,7 +191,9 @@ final class InputCoordinator: NSObject, ObservableObject {
         guard let disconnected = note.object as? GCController, disconnected === controller else { return }
         let shouldPrompt = consumeControllerDisconnect()
         disconnectHandlers(from: disconnected)
-        controller = nil; controllerConnected = false; controllerState = ControllerInputState()
+        controller = nil; controllerConnected = false
+        controllerState = ControllerInputState()
+        controllerMenuState = ControllerMenuState()
         if shouldPrompt { onActiveControllerDisconnect?() }
         if let replacement = GCController.controllers().first(where: { $0.extendedGamepad != nil }) { connect(replacement) }
     }
@@ -181,6 +221,8 @@ final class InputCoordinator: NSObject, ObservableObject {
     private func capture(_ pad: GCExtendedGamepad) {
         controllerState.leftStickX = Double(pad.leftThumbstick.xAxis.value)
         controllerState.dPadX = Double(pad.dpad.xAxis.value)
+        let dPadY = Double(pad.dpad.yAxis.value)
+        let stickY = Double(pad.leftThumbstick.yAxis.value)
         capture(.leftStickLeft, isPressed: controllerState.leftStickX < -0.5)
         capture(.leftStickRight, isPressed: controllerState.leftStickX > 0.5)
         capture(.dPadLeft, isPressed: controllerState.dPadX < -0.5)
@@ -192,6 +234,16 @@ final class InputCoordinator: NSObject, ObservableObject {
         capture(.leftShoulder, isPressed: pad.leftShoulder.isPressed)
         capture(.rightShoulder, isPressed: pad.rightShoulder.isPressed)
         capture(.menu, isPressed: controller?.physicalInputProfile.buttons[GCInputButtonMenu]?.isPressed == true)
+        let menuHorizontal = abs(controllerState.dPadX) > 0.5 ? controllerState.dPadX : controllerState.leftStickX
+        let menuVertical = abs(dPadY) > 0.5 ? dPadY : stickY
+        for command in controllerMenuState.capture(
+            horizontal: menuHorizontal,
+            vertical: menuVertical,
+            confirm: pad.buttonA.isPressed,
+            cancel: pad.buttonB.isPressed
+        ) {
+            menuCommands.send(command)
+        }
         if abs(controllerState.leftStickX) > 0.12 || abs(controllerState.dPadX) > 0.12 || !controllerState.pressed.isEmpty {
             registerControllerActivity()
         }

@@ -24,6 +24,78 @@ final class InputBindingTests: XCTestCase {
         XCTAssertEqual(InputBindings.defaults.gamepadAlternates[.moveRight], .dPadRight)
     }
 
+    func testControllerMenuDirectionsAreEdgeLatchedAcrossStickAndDPadAxes() {
+        var state = ControllerMenuState()
+
+        XCTAssertEqual(state.capture(horizontal: 0, vertical: -1, confirm: false, cancel: false), [.next])
+        XCTAssertTrue(state.capture(horizontal: 0, vertical: -1, confirm: false, cancel: false).isEmpty)
+        XCTAssertTrue(state.capture(horizontal: 0, vertical: 0, confirm: false, cancel: false).isEmpty)
+        XCTAssertEqual(state.capture(horizontal: -1, vertical: 0, confirm: false, cancel: false), [.previous])
+        XCTAssertTrue(state.capture(horizontal: -1, vertical: 0, confirm: false, cancel: false).isEmpty)
+        XCTAssertTrue(state.capture(horizontal: 0, vertical: 0, confirm: false, cancel: false).isEmpty)
+        XCTAssertEqual(state.capture(horizontal: 0, vertical: 1, confirm: false, cancel: false), [.previous])
+    }
+
+    func testControllerMenuConfirmAndCancelEmitOnlyOnPressEdges() {
+        var state = ControllerMenuState()
+
+        XCTAssertEqual(state.capture(horizontal: 0, vertical: 0, confirm: true, cancel: false), [.confirm])
+        XCTAssertTrue(state.capture(horizontal: 0, vertical: 0, confirm: true, cancel: false).isEmpty)
+        XCTAssertTrue(state.capture(horizontal: 0, vertical: 0, confirm: false, cancel: false).isEmpty)
+        XCTAssertEqual(state.capture(horizontal: 0, vertical: 0, confirm: true, cancel: true), [.confirm, .cancel])
+        XCTAssertTrue(state.capture(horizontal: 0, vertical: 0, confirm: true, cancel: true).isEmpty)
+    }
+
+    @MainActor
+    func testControllerMenuCommandsTraverseTheCriticalNewCampaignRoute() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tetherstrike-controller-menu-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = GameModel(store: SaveStore(directory: directory))
+        let host = NSHostingView(rootView: RootView(model: model))
+        host.frame = NSRect(x: 0, y: 0, width: 1_440, height: 900)
+        func settle() {
+            host.rootView = RootView(model: model)
+            host.layoutSubtreeIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+            host.layoutSubtreeIfNeeded()
+        }
+        settle()
+
+        model.input.menuCommands.send(.confirm)
+        settle()
+        XCTAssertEqual(model.screen, .title)
+
+        model.input.menuCommands.send(.next)
+        model.input.menuCommands.send(.confirm)
+        settle()
+        XCTAssertEqual(model.screen, .scores)
+        model.input.menuCommands.send(.cancel)
+        settle()
+        XCTAssertEqual(model.screen, .title)
+
+        model.input.menuCommands.send(.confirm)
+        settle()
+        XCTAssertEqual(model.screen, .newCampaign)
+
+        model.input.menuCommands.send(.confirm)
+        settle()
+        XCTAssertEqual(model.screen, .briefing(.frontierAlarm))
+        XCTAssertNotNil(model.saveData.campaigns[.pilot])
+
+        model.input.menuCommands.send(.confirm)
+        settle()
+        XCTAssertEqual(model.screen, .gameplay)
+
+        model.togglePause()
+        settle()
+        XCTAssertEqual(model.overlay, .paused)
+        model.input.menuCommands.send(.confirm)
+        settle()
+        XCTAssertNil(model.overlay)
+        XCTAssertEqual(model.screen, .gameplay)
+    }
+
     func testLegacyDefaultControllerBindingsMigrateWithoutChangingActions() throws {
         let legacy = LegacyBindings(
             keyboard: InputBindings.defaults.keyboard,

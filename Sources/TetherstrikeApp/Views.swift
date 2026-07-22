@@ -19,8 +19,8 @@ struct RootView: View {
             case .gameplay: GameplayView(model: model)
             case .ending(let difficulty, let score): EndingView(model: model, difficulty: difficulty, score: score)
             }
-            if let error = model.startupError { NoticeOverlay(title: "Content Error", message: error, dismiss: { model.startupError = nil }) }
-            else if let notice = model.saveNotice { NoticeOverlay(title: "Save Notice", message: notice, dismiss: { model.saveNotice = nil }) }
+            if let error = model.startupError { NoticeOverlay(title: "Content Error", message: error, input: model.input, dismiss: { model.startupError = nil }) }
+            else if let notice = model.saveNotice { NoticeOverlay(title: "Save Notice", message: notice, input: model.input, dismiss: { model.saveNotice = nil }) }
         }
         .frame(minWidth: 960, minHeight: 600)
         .foregroundStyle(.white)
@@ -38,6 +38,10 @@ private struct DisclaimerView: View {
             Text("Tetherstrike is an original work and is not affiliated with any earlier arcade shooter or its rights holders.")
                 .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 580)
             Button("Continue") { model.acceptDisclaimer() }.keyboardShortcut(.defaultAction)
+        }
+        .onReceive(model.input.menuCommands) { command in
+            guard model.startupError == nil, model.saveNotice == nil else { return }
+            if command == .confirm { model.acceptDisclaimer() }
         }
     }
 }
@@ -77,7 +81,7 @@ private struct TitleView: View {
                 titleButton("Credits", item: .credits)
                 titleButton("Quit", item: .quit)
                 Spacer()
-                Text("↑/↓ Select  •  Return/Space Confirm").font(.caption.bold()).foregroundStyle(.white.opacity(0.78))
+                Text("↑/↓ or D-Pad Select  •  Return/Space or A Confirm").font(.caption.bold()).foregroundStyle(.white.opacity(0.78))
                 Text("Version 1.0.0 • Offline single-player").font(.caption).foregroundStyle(.secondary)
             }.padding(32)
         }
@@ -104,6 +108,15 @@ private struct TitleView: View {
         .onKeyPress(.space) {
             activate(selectedItem)
             return .handled
+        }
+        .onReceive(model.input.menuCommands) { command in
+            guard model.startupError == nil, model.saveNotice == nil else { return }
+            switch command {
+            case .previous: moveSelection(by: -1)
+            case .next: moveSelection(by: 1)
+            case .confirm: activate(selectedItem)
+            case .cancel: break
+            }
         }
     }
 
@@ -151,15 +164,54 @@ private struct TitleView: View {
 
 private struct DifficultyView: View {
     @ObservedObject var model: GameModel
+    @State private var selection = Difficulty.pilot
+    @FocusState private var menuFocused: Bool
     var body: some View {
         Panel(title: "Select Difficulty") {
             HStack(spacing: 22) {
-                DifficultyCard(name: "Rookie", detail: "Slower fire • 75% damage • 0.75× score", color: .green) { model.startNewCampaign(.rookie) }
-                DifficultyCard(name: "Pilot", detail: "Standard threat • 1.00× score", color: .cyan) { model.startNewCampaign(.pilot) }
-                DifficultyCard(name: "Ace", detail: "Faster fire • 125% damage • 1.50× score", color: .orange) { model.startNewCampaign(.ace) }
+                DifficultyCard(name: "Rookie", detail: "Slower fire • 75% damage • 0.75× score", color: .green, isSelected: selection == .rookie, onSelect: { select(.rookie) }) { start(.rookie) }
+                DifficultyCard(name: "Pilot", detail: "Standard threat • 1.00× score", color: .cyan, isSelected: selection == .pilot, onSelect: { select(.pilot) }) { start(.pilot) }
+                DifficultyCard(name: "Ace", detail: "Faster fire • 125% damage • 1.50× score", color: .orange, isSelected: selection == .ace, onSelect: { select(.ace) }) { start(.ace) }
             }
             Button("Back") { model.screen = .title }
+            Text("←/→ or D-Pad Select  •  Return/Space or A Confirm  •  B Back").font(.caption).foregroundStyle(.secondary)
         }
+        .focusable()
+        .focused($menuFocused)
+        .onAppear { DispatchQueue.main.async { menuFocused = true } }
+        .onMoveCommand { direction in
+            switch direction {
+            case .up, .left: moveSelection(by: -1)
+            case .down, .right: moveSelection(by: 1)
+            default: break
+            }
+        }
+        .onKeyPress(.return) { start(selection); return .handled }
+        .onKeyPress(.space) { start(selection); return .handled }
+        .onReceive(model.input.menuCommands) { command in
+            guard model.startupError == nil, model.saveNotice == nil else { return }
+            switch command {
+            case .previous: moveSelection(by: -1)
+            case .next: moveSelection(by: 1)
+            case .confirm: start(selection)
+            case .cancel: model.screen = .title
+            }
+        }
+    }
+    private func select(_ difficulty: Difficulty) {
+        guard difficulty != selection else { return }
+        selection = difficulty
+        menuFocused = true
+        model.playMenuMove()
+    }
+    private func moveSelection(by offset: Int) {
+        let choices = Difficulty.allCases
+        let current = choices.firstIndex(of: selection) ?? 1
+        select(choices[(current + offset + choices.count) % choices.count])
+    }
+    private func start(_ difficulty: Difficulty) {
+        model.playMenuSelect()
+        model.startNewCampaign(difficulty)
     }
 }
 
@@ -179,6 +231,11 @@ private struct BriefingView: View {
                 HStack { Button("Begin") { model.beginBriefedWave() }.keyboardShortcut(.defaultAction); Button("Return to Title") { model.quitToTitle() } }
             }
         }.padding(50)
+        .onReceive(model.input.menuCommands) { command in
+            guard model.startupError == nil, model.saveNotice == nil else { return }
+            if command == .confirm { model.beginBriefedWave() }
+            else if command == .cancel { model.quitToTitle() }
+        }
     }
     private var briefingArtwork: String {
         switch sector {
@@ -229,6 +286,7 @@ private struct GameplayView: View {
 private struct GameOverlayView: View {
     @ObservedObject var model: GameModel
     let overlay: GameOverlay
+    @State private var selectedAction = 0
     var body: some View {
         VStack(spacing: 16) {
             switch overlay {
@@ -236,15 +294,54 @@ private struct GameOverlayView: View {
                 Text(["MOVE", "FIRE", "DEPLOY TETHER"][step]).font(.system(size: 28, weight: .black, design: .monospaced)).foregroundStyle(.cyan)
                 Text(["Use A/D, arrows, pointer, stick, or D-pad.", "Press Space, left-click, or A.", "Press Shift, right-click, or X beneath rising salvage."][step])
             case .paused:
-                Text("PAUSED").font(.largeTitle.bold()); Button("Resume") { model.resumeAfterPause() }.keyboardShortcut(.defaultAction); Button("Settings") { model.screen = .settings }; Button("Return to Title") { model.quitToTitle() }
+                Text("PAUSED").font(.largeTitle.bold()); overlayButton("Resume", index: 0) { model.resumeAfterPause() }; overlayButton("Settings", index: 1) { model.screen = .settings }; overlayButton("Return to Title", index: 2) { model.quitToTitle() }
             case .controllerDisconnected:
-                Text("CONTROLLER DISCONNECTED").font(.title.bold()).foregroundStyle(.orange); Text("Reconnect an Extended-profile controller or continue with keyboard and mouse."); Button("Continue") { model.resumeAfterPause() }
+                Text("CONTROLLER DISCONNECTED").font(.title.bold()).foregroundStyle(.orange); Text("Reconnect an Extended-profile controller or continue with keyboard and mouse."); overlayButton("Continue", index: 0) { model.resumeAfterPause() }
             case .checkpoint(let checkpoint):
-                Text("CHECKPOINT BANKED").font(.largeTitle.bold()).foregroundStyle(.cyan); Text("Wave \(checkpoint.nextWave) • Score \(checkpoint.bankedScore)"); Button("Continue") { model.dismissCheckpoint() }.keyboardShortcut(.defaultAction); Button("Return to Title") { model.quitToTitle() }
+                Text("CHECKPOINT BANKED").font(.largeTitle.bold()).foregroundStyle(.cyan); Text("Wave \(checkpoint.nextWave) • Score \(checkpoint.bankedScore)"); overlayButton("Continue", index: 0) { model.dismissCheckpoint() }; overlayButton("Return to Title", index: 1) { model.quitToTitle() }
             case .gameOver:
-                Text("SIGNAL LOST").font(.largeTitle.bold()).foregroundStyle(.pink); Text("Unbanked score has been discarded."); Button("Retry Block") { model.retryBlock() }.keyboardShortcut(.defaultAction); Button("Return to Title") { model.quitToTitle() }
+                Text("SIGNAL LOST").font(.largeTitle.bold()).foregroundStyle(.pink); Text("Unbanked score has been discarded."); overlayButton("Retry Block", index: 0) { model.retryBlock() }; overlayButton("Return to Title", index: 1) { model.quitToTitle() }
             }
         }.multilineTextAlignment(.center).padding(32).frame(maxWidth: 540).background(.black.opacity(0.88), in: RoundedRectangle(cornerRadius: 20)).overlay(RoundedRectangle(cornerRadius: 20).stroke(.cyan.opacity(0.7), lineWidth: 2))
+        .onChange(of: overlay) { _, _ in selectedAction = 0 }
+        .onReceive(model.input.menuCommands) { command in
+            guard model.startupError == nil, model.saveNotice == nil, actionCount > 0 else { return }
+            switch command {
+            case .previous: moveSelection(by: -1)
+            case .next: moveSelection(by: 1)
+            case .confirm: activate(selectedAction)
+            case .cancel: activate(0)
+            }
+        }
+    }
+    private var actionCount: Int {
+        switch overlay { case .tutorial: 0; case .paused: 3; case .controllerDisconnected: 1; case .checkpoint, .gameOver: 2 }
+    }
+    private func moveSelection(by offset: Int) {
+        guard actionCount > 0 else { return }
+        selectedAction = (selectedAction + offset + actionCount) % actionCount
+        model.playMenuMove()
+    }
+    private func activate(_ index: Int) {
+        model.playMenuSelect()
+        switch overlay {
+        case .tutorial: break
+        case .paused:
+            if index == 0 { model.resumeAfterPause() }
+            else if index == 1 { model.screen = .settings }
+            else { model.quitToTitle() }
+        case .controllerDisconnected: model.resumeAfterPause()
+        case .checkpoint: index == 0 ? model.dismissCheckpoint() : model.quitToTitle()
+        case .gameOver: index == 0 ? model.retryBlock() : model.quitToTitle()
+        }
+    }
+    private func overlayButton(_ title: String, index: Int, action: @escaping () -> Void) -> some View {
+        Button(title) { model.playMenuSelect(); action() }
+            .buttonStyle(OverlayMenuButtonStyle(highlighted: selectedAction == index))
+            .accessibilityValue(selectedAction == index ? "Selected" : "Not selected")
+            .onHover { hovering in
+                if hovering, selectedAction != index { selectedAction = index; model.playMenuMove() }
+            }
     }
 }
 
@@ -280,6 +377,12 @@ private struct ScoresView: View {
                 .accessibilityIdentifier("ending-card-\(difficulty.rawValue)")
             }
             Button("Back") { model.screen = .title }
+        }
+        .onReceive(model.input.menuCommands) { command in
+            guard model.startupError == nil, model.saveNotice == nil else { return }
+            if command == .previous { difficulty = Difficulty.allCases[(Difficulty.allCases.firstIndex(of: difficulty)! + 2) % 3] }
+            else if command == .next { difficulty = Difficulty.allCases[(Difficulty.allCases.firstIndex(of: difficulty)! + 1) % 3] }
+            else if command == .cancel { model.screen = .title }
         }
     }
     private var endingCardText: String {
@@ -354,6 +457,10 @@ private struct SettingsView: View {
                 HStack { Button("Back") { model.screen = model.currentSnapshot == nil ? .title : .gameplay }; Spacer() }
             }.frame(maxWidth: 720).padding(40)
         }
+        .onReceive(model.input.menuCommands) { command in
+            guard model.startupError == nil, model.saveNotice == nil else { return }
+            if command == .cancel { model.screen = model.currentSnapshot == nil ? .title : .gameplay }
+        }
     }
     private func keyboardBinding(_ action: GameAction) -> Binding<KeyboardKey> {
         Binding(get: { settings.bindings.keyboard[action] ?? InputBindings.defaults.keyboard[action] ?? .space }, set: { settings.bindings.keyboard[action] = $0 })
@@ -380,6 +487,10 @@ private struct CreditsView: View {
                 .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 600)
             Button("Back") { model.screen = .title }
         }
+        .onReceive(model.input.menuCommands) { command in
+            guard model.startupError == nil, model.saveNotice == nil else { return }
+            if command == .confirm || command == .cancel { model.screen = .title }
+        }
     }
 }
 
@@ -393,6 +504,10 @@ private struct EndingView: View {
             Text("The frontier lights return one by one. What began as a warning becomes a map home.").font(.title3).multilineTextAlignment(.center).frame(maxWidth: 560)
             Text("\(difficulty.displayName) complete • Score \(score)").font(.headline).foregroundStyle(.orange)
             Button("Return to Title") { model.quitToTitle() }.keyboardShortcut(.defaultAction)
+        }
+        .onReceive(model.input.menuCommands) { command in
+            guard model.startupError == nil, model.saveNotice == nil else { return }
+            if command == .confirm || command == .cancel { model.quitToTitle() }
         }
     }
 }
@@ -459,7 +574,7 @@ private struct TitleMenuButtonStyle: ButtonStyle {
 }
 
 private struct DifficultyCard: View {
-    let name: String; let detail: String; let color: Color; let action: () -> Void
+    let name: String; let detail: String; let color: Color; let isSelected: Bool; let onSelect: () -> Void; let action: () -> Void
     var body: some View {
         Button(action: action) {
             VStack(spacing: 14) {
@@ -469,10 +584,27 @@ private struct DifficultyCard: View {
             }
             .padding()
             .frame(width: 220, height: 190)
-            .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 18))
+            .background(isSelected ? color.opacity(0.24) : .white.opacity(0.06), in: RoundedRectangle(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18).stroke(isSelected ? color : .clear, lineWidth: 3))
+            .scaleEffect(isSelected ? 1.04 : 1)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("difficulty-\(name.lowercased())")
+        .accessibilityValue(isSelected ? "Selected" : "Not selected")
+        .onHover { hovering in if hovering { onSelect() } }
+    }
+}
+
+private struct OverlayMenuButtonStyle: ButtonStyle {
+    let highlighted: Bool
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline)
+            .foregroundStyle(highlighted ? Color(red: 0.01, green: 0.05, blue: 0.12) : .cyan)
+            .frame(width: 220)
+            .frame(minHeight: 36)
+            .background(Capsule().fill(highlighted ? .white : .cyan.opacity(configuration.isPressed ? 0.22 : 0.08)))
+            .overlay(Capsule().stroke(.cyan.opacity(highlighted ? 1 : 0.35), lineWidth: highlighted ? 2 : 1))
     }
 }
 
@@ -482,8 +614,8 @@ private struct VolumeRow: View {
 }
 
 private struct NoticeOverlay: View {
-    let title: String; let message: String; let dismiss: () -> Void
-    var body: some View { VStack(spacing: 16) { Text(title).font(.title.bold()); Text(message).multilineTextAlignment(.center); Button("OK", action: dismiss).keyboardShortcut(.defaultAction) }.padding(30).frame(maxWidth: 520).background(.black, in: RoundedRectangle(cornerRadius: 20)).overlay(RoundedRectangle(cornerRadius: 20).stroke(.orange, lineWidth: 2)) }
+    let title: String; let message: String; let input: InputCoordinator; let dismiss: () -> Void
+    var body: some View { VStack(spacing: 16) { Text(title).font(.title.bold()); Text(message).multilineTextAlignment(.center); Button("OK", action: dismiss).keyboardShortcut(.defaultAction) }.padding(30).frame(maxWidth: 520).background(.black, in: RoundedRectangle(cornerRadius: 20)).overlay(RoundedRectangle(cornerRadius: 20).stroke(.orange, lineWidth: 2)).onReceive(input.menuCommands) { command in if command == .confirm || command == .cancel { dismiss() } } }
 }
 
 private func actionLabel(_ action: GameAction) -> String {
