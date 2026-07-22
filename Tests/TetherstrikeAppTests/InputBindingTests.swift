@@ -91,6 +91,49 @@ final class InputBindingTests: XCTestCase {
     }
 
     @MainActor
+    func testLastActiveInputProfileControlsControllerDisconnectPrompting() {
+        let input = InputCoordinator()
+        XCTAssertEqual(input.activeProfile, .keyboard)
+        XCTAssertFalse(input.consumeControllerDisconnect())
+
+        input.registerControllerActivity()
+        XCTAssertEqual(input.activeProfile, .extendedGamepad)
+        XCTAssertTrue(input.consumeControllerDisconnect())
+        XCTAssertEqual(input.activeProfile, .keyboard)
+
+        input.registerControllerActivity()
+        input.mouseMoved(normalizedX: 0.7)
+        XCTAssertEqual(input.activeProfile, .mouseKeyboard)
+        XCTAssertFalse(input.consumeControllerDisconnect())
+
+        input.registerControllerActivity()
+        input.keyDown(KeyboardKey.space.keyCodes.first!)
+        XCTAssertEqual(input.activeProfile, .keyboard)
+        XCTAssertFalse(input.consumeControllerDisconnect())
+    }
+
+    @MainActor
+    func testCampaignSaveRecordsTheLastActiveInputProfile() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tetherstrike-input-profile-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = GameModel(store: SaveStore(directory: directory))
+
+        model.startNewCampaign(.pilot)
+        model.beginBriefedWave()
+        model.input.registerControllerActivity()
+        model.input.mouseMoved(normalizedX: 0.4)
+        model.quitToTitle()
+
+        XCTAssertEqual(model.saveData.lastUsedInputProfile, ActiveInputProfile.mouseKeyboard.rawValue)
+        let reloaded = try SaveStore(directory: directory).load()
+        guard case .loaded(let save) = reloaded else {
+            return XCTFail("expected the input profile to be loaded from the saved campaign")
+        }
+        XCTAssertEqual(save.lastUsedInputProfile, ActiveInputProfile.mouseKeyboard.rawValue)
+    }
+
+    @MainActor
     func testGameModelAppliesMouseTargetInOneFixedStep() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("tetherstrike-pointer-\(UUID().uuidString)", isDirectory: true)

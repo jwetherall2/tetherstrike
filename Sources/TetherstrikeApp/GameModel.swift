@@ -299,7 +299,7 @@ final class GameModel: ObservableObject, GameSceneDriver {
     }
 
     private func persistSave() {
-        saveData.lastUsedInputProfile = input.controllerWasActive ? "extendedGamepad" : (input.pointerNormalizedX == nil ? "keyboard" : "mouseKeyboard")
+        saveData.lastUsedInputProfile = input.activeProfile.rawValue
         do { try store.save(saveData) }
         catch { saveNotice = "Progress could not be saved: \(error.localizedDescription)" }
     }

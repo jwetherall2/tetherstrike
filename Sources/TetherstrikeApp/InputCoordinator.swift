@@ -2,6 +2,12 @@ import AppKit
 import GameController
 import TetherstrikeCore
 
+enum ActiveInputProfile: String, Equatable, Sendable {
+    case keyboard
+    case mouseKeyboard
+    case extendedGamepad
+}
+
 struct ControllerInputState: Equatable, Sendable {
     var leftStickX: Double = 0
     var dPadX: Double = 0
@@ -49,7 +55,7 @@ final class InputCoordinator: NSObject, ObservableObject {
     private var pendingKeyPresses: Set<UInt16> = []
     private var pendingMousePresses: Set<Int> = []
     @Published private(set) var controllerConnected = false
-    private(set) var controllerWasActive = false
+    private(set) var activeProfile = ActiveInputProfile.keyboard
     var onActiveControllerDisconnect: (() -> Void)?
 
     private var controller: GCController?
@@ -65,11 +71,22 @@ final class InputCoordinator: NSObject, ObservableObject {
 
     deinit { NotificationCenter.default.removeObserver(self) }
 
-    func keyDown(_ code: UInt16) { pressedKeyCodes.insert(code); pendingKeyPresses.insert(code) }
+    func keyDown(_ code: UInt16) {
+        activeProfile = .keyboard
+        pressedKeyCodes.insert(code)
+        pendingKeyPresses.insert(code)
+    }
     func keyUp(_ code: UInt16) { pressedKeyCodes.remove(code) }
-    func mouseDown(_ button: Int) { pressedMouseButtons.insert(button); pendingMousePresses.insert(button) }
+    func mouseDown(_ button: Int) {
+        activeProfile = .mouseKeyboard
+        pressedMouseButtons.insert(button)
+        pendingMousePresses.insert(button)
+    }
     func mouseUp(_ button: Int) { pressedMouseButtons.remove(button) }
-    func mouseMoved(normalizedX: Double) { pointerNormalizedX = min(max(normalizedX, 0), 1) }
+    func mouseMoved(normalizedX: Double) {
+        activeProfile = .mouseKeyboard
+        pointerNormalizedX = min(max(normalizedX, 0), 1)
+    }
     func clearTransientState() {
         pressedKeyCodes.removeAll(); pressedMouseButtons.removeAll()
         pendingKeyPresses.removeAll(); pendingMousePresses.removeAll(); controllerState.consumePendingPresses()
@@ -96,7 +113,7 @@ final class InputCoordinator: NSObject, ObservableObject {
         let selectedAxis: Double
         let pointerTargetX: Double?
         if abs(controllerAxis) > 0.12 {
-            selectedAxis = controllerAxis; pointerTargetX = nil; pointerNormalizedX = nil; controllerWasActive = true
+            selectedAxis = controllerAxis; pointerTargetX = nil; pointerNormalizedX = nil; registerControllerActivity()
         } else if keyboardAxis != 0 {
             selectedAxis = keyboardAxis; pointerTargetX = nil; pointerNormalizedX = nil
         } else if let pointerNormalizedX {
@@ -129,9 +146,10 @@ final class InputCoordinator: NSObject, ObservableObject {
 
     @objc private func controllerDisconnectedNotification(_ note: Notification) {
         guard let disconnected = note.object as? GCController, disconnected === controller else { return }
+        let shouldPrompt = consumeControllerDisconnect()
         disconnectHandlers(from: disconnected)
         controller = nil; controllerConnected = false; controllerState = ControllerInputState()
-        if controllerWasActive { onActiveControllerDisconnect?() }
+        if shouldPrompt { onActiveControllerDisconnect?() }
         if let replacement = GCController.controllers().first(where: { $0.extendedGamepad != nil }) { connect(replacement) }
     }
 
@@ -170,7 +188,7 @@ final class InputCoordinator: NSObject, ObservableObject {
         capture(.rightShoulder, isPressed: pad.rightShoulder.isPressed)
         capture(.menu, isPressed: controller?.physicalInputProfile.buttons[GCInputButtonMenu]?.isPressed == true)
         if abs(controllerState.leftStickX) > 0.12 || abs(controllerState.dPadX) > 0.12 || !controllerState.pressed.isEmpty {
-            controllerWasActive = true
+            registerControllerActivity()
         }
     }
 
@@ -180,6 +198,17 @@ final class InputCoordinator: NSObject, ObservableObject {
 
     private func captureMenu(isPressed: Bool) {
         capture(.menu, isPressed: isPressed)
-        if isPressed { controllerWasActive = true }
+        if isPressed { registerControllerActivity() }
+    }
+
+    func registerControllerActivity() {
+        activeProfile = .extendedGamepad
+    }
+
+    @discardableResult
+    func consumeControllerDisconnect() -> Bool {
+        let wasActive = activeProfile == .extendedGamepad
+        if wasActive { activeProfile = .keyboard }
+        return wasActive
     }
 }
