@@ -42,8 +42,8 @@ public struct InputFrame: Codable, Equatable, Sendable {
         detonateBomb: Bool = false,
         pause: Bool = false
     ) {
-        self.moveAxis = min(max(moveAxis, -1), 1)
-        self.pointerTargetX = pointerTargetX
+        self.moveAxis = moveAxis.isFinite ? min(max(moveAxis, -1), 1) : 0
+        self.pointerTargetX = pointerTargetX.flatMap { $0.isFinite ? $0 : nil }
         self.isFiring = isFiring
         self.deployClaw = deployClaw
         self.launchMissile = launchMissile
@@ -245,6 +245,7 @@ public enum SaveMigrationError: Error, Equatable {
 public enum ProgressValidationError: Error, Equatable {
     case invalidCampaign(Difficulty)
     case invalidScoreTable(Difficulty)
+    case invalidInputProfile(String)
 }
 
 public enum SaveMigrator {
@@ -277,6 +278,10 @@ public enum SaveMigrator {
                   }) else {
                 throw ProgressValidationError.invalidScoreTable(difficulty)
             }
+        }
+        if let profile = save.lastUsedInputProfile,
+           !["keyboard", "mouseKeyboard", "extendedGamepad"].contains(profile) {
+            throw ProgressValidationError.invalidInputProfile(profile)
         }
         return save
     }

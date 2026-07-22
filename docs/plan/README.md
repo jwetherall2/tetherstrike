@@ -1,7 +1,7 @@
 # Tetherstrike planning index
 
 Status: approved for implementation  
-Last updated: 2026-07-22
+Last updated: 2026-07-23
 
 This folder is the source of truth for the native macOS game currently known as **Tetherstrike**. Implementation changes that alter product behavior, content scope, architecture, or release criteria should update the relevant document in the same change.
 
@@ -17,6 +17,7 @@ This folder is the source of truth for the native macOS game currently known as 
 
 - [Gate 0 development readiness](../validation/gate-0.md)
 - [Gates 1–4 implementation and local release qualification](../validation/gates-1-4.md)
+- [Gates 0–4 requirement-by-requirement audit](../validation/requirements-audit.md)
 
 ## Approved concept
 

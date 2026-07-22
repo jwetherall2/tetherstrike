@@ -69,6 +69,64 @@ final class InputBindingTests: XCTestCase {
         XCTAssertTrue(state.pendingPresses.contains(.b))
     }
 
+    func testTransitionClearingSuppressesHeldControllerInputsUntilPhysicalRelease() {
+        var state = ControllerInputState(leftStickX: 0.9)
+        state.capture(.leftStickRight, isPressed: true)
+        state.capture(.a, isPressed: true)
+        state.suppressCurrentInputsUntilRelease()
+
+        XCTAssertEqual(state.value(for: .leftStickRight), 0)
+        XCTAssertEqual(state.value(for: .a), 0)
+        state.capture(.leftStickRight, isPressed: true)
+        state.capture(.a, isPressed: true)
+        XCTAssertEqual(state.value(for: .leftStickRight), 0)
+        XCTAssertEqual(state.value(for: .a), 0)
+
+        state.capture(.leftStickRight, isPressed: false)
+        state.capture(.a, isPressed: false)
+        state.capture(.leftStickRight, isPressed: true)
+        state.capture(.a, isPressed: true)
+        XCTAssertGreaterThan(state.value(for: .leftStickRight), 0.5)
+        XCTAssertEqual(state.value(for: .a), 1)
+    }
+
+    @MainActor
+    func testTransitionClearingSuppressesKeyboardAndMouseRepeatsUntilRelease() {
+        let input = InputCoordinator()
+        let fireCode = KeyboardKey.space.keyCodes.first!
+        input.keyDown(fireCode)
+        input.mouseDown(0)
+        XCTAssertTrue(input.frame(bindings: .defaults).isFiring)
+
+        input.clearTransientState()
+        input.keyDown(fireCode)
+        input.mouseDown(0)
+        XCTAssertFalse(input.frame(bindings: .defaults).isFiring)
+
+        input.keyUp(fireCode)
+        input.mouseUp(0)
+        input.keyDown(fireCode)
+        XCTAssertTrue(input.frame(bindings: .defaults).isFiring)
+    }
+
+    @MainActor
+    func testQuickKeyboardAndMouseTapsRemainLatchedForOneInputFrame() {
+        let input = InputCoordinator()
+        let fireCode = KeyboardKey.space.keyCodes.first!
+        input.keyDown(fireCode)
+        input.keyUp(fireCode)
+        input.mouseDown(1)
+        input.mouseUp(1)
+
+        let latched = input.frame(bindings: .defaults)
+        XCTAssertTrue(latched.isFiring)
+        XCTAssertTrue(latched.deployClaw)
+        input.consumePendingPresses()
+        let released = input.frame(bindings: .defaults)
+        XCTAssertFalse(released.isFiring)
+        XCTAssertFalse(released.deployClaw)
+    }
+
     @MainActor
     func testControllerMenuCommandsTraverseTheCriticalNewCampaignRoute() throws {
         let directory = FileManager.default.temporaryDirectory
@@ -316,6 +374,19 @@ final class InputBindingTests: XCTestCase {
     }
 
     @MainActor
+    func testGameModelRestoresThePersistedActiveInputProfile() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tetherstrike-restored-input-profile-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = SaveStore(directory: directory)
+        try store.save(SaveData(lastUsedInputProfile: ActiveInputProfile.mouseKeyboard.rawValue))
+
+        let model = GameModel(store: store)
+
+        XCTAssertEqual(model.input.activeProfile, .mouseKeyboard)
+    }
+
+    @MainActor
     func testGameModelAppliesMouseTargetInOneFixedStep() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("tetherstrike-pointer-\(UUID().uuidString)", isDirectory: true)
@@ -490,6 +561,33 @@ final class AudioPlaybackIntentTests: XCTestCase {
         XCTAssertFalse(service.playbackIntent.wantsPlayback)
         service.resume()
         XCTAssertTrue(service.playbackIntent.wantsPlayback)
+    }
+
+    @MainActor
+    func testFocusLossPausesAllMusicWithoutAutoResumingGameplay() async throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tetherstrike-focus-audio-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = GameModel(store: SaveStore(directory: directory))
+        XCTAssertTrue(model.audioPlaybackIntent.wantsPlayback)
+
+        NotificationCenter.default.post(name: NSApplication.didResignActiveNotification, object: nil)
+        for _ in 0..<4 { await Task.yield() }
+        XCTAssertFalse(model.audioPlaybackIntent.wantsPlayback)
+        NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: nil)
+        for _ in 0..<4 { await Task.yield() }
+        XCTAssertTrue(model.audioPlaybackIntent.wantsPlayback)
+
+        model.startNewCampaign(.pilot)
+        model.beginBriefedWave()
+        NotificationCenter.default.post(name: NSApplication.didResignActiveNotification, object: nil)
+        for _ in 0..<4 { await Task.yield() }
+        XCTAssertEqual(model.overlay, .paused)
+        XCTAssertFalse(model.audioPlaybackIntent.wantsPlayback)
+        NotificationCenter.default.post(name: NSApplication.didBecomeActiveNotification, object: nil)
+        for _ in 0..<4 { await Task.yield() }
+        XCTAssertEqual(model.overlay, .paused)
+        XCTAssertFalse(model.audioPlaybackIntent.wantsPlayback)
     }
 }
 

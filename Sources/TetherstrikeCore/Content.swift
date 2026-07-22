@@ -31,8 +31,8 @@ public enum CollisionShape: Codable, Hashable, Sendable {
 
     public var hasValidBounds: Bool {
         switch self {
-        case .circle(let radius): radius > 0
-        case .box(let width, let height): width > 0 && height > 0
+        case .circle(let radius): radius.isFinite && radius > 0
+        case .box(let width, let height): width.isFinite && height.isFinite && width > 0 && height > 0
         }
     }
 
@@ -109,15 +109,29 @@ public struct ContentCatalog: Sendable {
     public var formations: Set<String>
     public var paths: Set<String>
     public var patterns: Set<String>
+    var duplicateEnemyIDs: Set<String>
+    var duplicateBossIDs: Set<String>
 
     public init(enemies: [EnemyDefinition], waves: [WaveDefinition], bosses: [BossDefinition]) {
-        self.enemies = Dictionary(uniqueKeysWithValues: enemies.map { ($0.id, $0) })
+        var enemyMap: [String: EnemyDefinition] = [:]
+        var duplicateEnemyIDs: Set<String> = []
+        for enemy in enemies {
+            if enemyMap.updateValue(enemy, forKey: enemy.id) != nil { duplicateEnemyIDs.insert(enemy.id) }
+        }
+        var bossMap: [String: BossDefinition] = [:]
+        var duplicateBossIDs: Set<String> = []
+        for boss in bosses {
+            if bossMap.updateValue(boss, forKey: boss.id) != nil { duplicateBossIDs.insert(boss.id) }
+        }
+        self.enemies = enemyMap
         self.waves = waves.sorted { $0.number < $1.number }
-        self.bosses = Dictionary(uniqueKeysWithValues: bosses.map { ($0.id, $0) })
+        self.bosses = bossMap
         self.backgrounds = Set(Sector.allCases.map(\.rawValue))
         self.formations = ["line", "vee", "diamond", "staggered", "escort", "ring", "cross"]
         self.paths = ["straight", "sine", "diveLeft", "diveRight", "sweep", "orbit"]
         self.patterns = ["direct", "spread", "homing", "burst", "crossfire", "radial"]
+        self.duplicateEnemyIDs = duplicateEnemyIDs
+        self.duplicateBossIDs = duplicateBossIDs
     }
 }
 
@@ -159,6 +173,8 @@ public enum ContentValidator {
         let numbers = catalog.waves.map(\.number)
         if numbers != Array(1...99) { issues.append("Wave identifiers must cover 1...99 exactly") }
         if Set(numbers).count != numbers.count { issues.append("Wave identifiers must be unique") }
+        if !catalog.duplicateEnemyIDs.isEmpty { issues.append("Enemy identifiers must be unique") }
+        if !catalog.duplicateBossIDs.isEmpty { issues.append("Boss identifiers must be unique") }
 
         let standardFamilies = Set(catalog.enemies.values.filter { !$0.isMiniBoss }.map(\.family))
         let miniBossFamilies = Set(catalog.enemies.values.filter(\.isMiniBoss).map(\.family))
@@ -168,7 +184,9 @@ public enum ContentValidator {
 
         for enemy in catalog.enemies.values {
             if !enemy.collisionShape.hasValidBounds { issues.append("Enemy \(enemy.id) has an invalid collision shape") }
-            if enemy.health <= 0 || enemy.movementSpeed <= 0 || enemy.projectileSpeed <= 0 || enemy.fireIntervalTicks < 1 || enemy.score <= 0 || enemy.score > Int.max / 4 {
+            if !enemy.health.isFinite || !enemy.movementSpeed.isFinite || !enemy.projectileSpeed.isFinite
+                || enemy.health <= 0 || enemy.movementSpeed <= 0 || enemy.projectileSpeed <= 0
+                || enemy.fireIntervalTicks < 1 || enemy.score <= 0 || enemy.score > Int.max / 4 {
                 issues.append("Enemy \(enemy.id) has invalid gameplay bounds")
             }
             if enemy.family.isEmpty || enemy.presentationID.isEmpty { issues.append("Enemy \(enemy.id) has incomplete identity metadata") }
@@ -229,11 +247,11 @@ public enum ContentValidator {
         let referencedPatterns = Set(catalog.waves.flatMap { $0.spawnGroups.map(\.weaponPattern) } + catalog.bosses.values.flatMap { $0.phases.map(\.weaponPattern) })
         if referencedPatterns != catalog.patterns { issues.append("Campaign weapon-pattern coverage is incomplete") }
         for boss in catalog.bosses.values {
-            if boss.health <= 0 || boss.collisionRadius <= 0 || boss.score <= 0 || boss.score > Int.max / 4 { issues.append("Boss \(boss.id) has invalid bounds") }
+            if !boss.health.isFinite || !boss.collisionRadius.isFinite || boss.health <= 0 || boss.collisionRadius <= 0 || boss.score <= 0 || boss.score > Int.max / 4 { issues.append("Boss \(boss.id) has invalid bounds") }
             if boss.phases.count < 2 { issues.append("Boss \(boss.id) must have multiple phases") }
             if boss.phases.first?.healthFraction != 1 { issues.append("Boss \(boss.id) must begin at health fraction 1") }
             for (index, phase) in boss.phases.enumerated() {
-                if !(0...1).contains(phase.healthFraction) || phase.fireIntervalTicks < 1 { issues.append("Boss \(boss.id) phase \(index) has invalid bounds") }
+                if !phase.healthFraction.isFinite || !(0...1).contains(phase.healthFraction) || phase.fireIntervalTicks < 1 { issues.append("Boss \(boss.id) phase \(index) has invalid bounds") }
                 if index > 0, phase.healthFraction >= boss.phases[index - 1].healthFraction { issues.append("Boss \(boss.id) phase thresholds must descend") }
                 if !catalog.paths.contains(phase.movement) { issues.append("Boss \(boss.id) phase \(index) references unknown path") }
                 if !catalog.patterns.contains(phase.weaponPattern) { issues.append("Boss \(boss.id) phase \(index) references unknown pattern") }

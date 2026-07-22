@@ -115,7 +115,8 @@ private final class SnapshotRenderer {
         let previousEnemies = Dictionary(uniqueKeysWithValues: (prior?.enemies ?? []).map { ($0.id, $0.position) })
         let previousProjectiles = Dictionary(uniqueKeysWithValues: (prior?.projectiles ?? []).map { ($0.id, $0.position) })
         let previousPickups = Dictionary(uniqueKeysWithValues: (prior?.pickups ?? []).map { ($0.id, $0.position) })
-        player.position = point(snapshot.player.position)
+        let renderedPlayerPosition = interpolated(previous: prior?.player.position, current: snapshot.player.position, alpha: interpolationAlpha)
+        player.position = point(renderedPlayerPosition)
         playerThrust.position = .init(x: player.position.x, y: player.position.y - 27)
         playerThrust.texture = croppedTexture(named: (snapshot.tick / 6).isMultiple(of: 2) ? "player-thrust-1" : "player-thrust-2", bottomFraction: 0.30)
         playerThrust.alpha = snapshot.player.alive ? 0.94 : 0
@@ -128,7 +129,7 @@ private final class SnapshotRenderer {
         renderEnemies(snapshot.enemies, previousPositions: previousEnemies, interpolationAlpha: interpolationAlpha, tick: snapshot.tick)
         renderProjectiles(snapshot.projectiles, previousPositions: previousProjectiles, interpolationAlpha: interpolationAlpha)
         renderPickups(snapshot.pickups, previousPositions: previousPickups, interpolationAlpha: interpolationAlpha)
-        renderClaw(snapshot.claw, previous: prior?.claw, playerX: snapshot.player.position.x, interpolationAlpha: interpolationAlpha)
+        renderClaw(snapshot.claw, previous: prior?.claw, playerX: renderedPlayerPosition.x, interpolationAlpha: interpolationAlpha)
         renderHUD(snapshot.hud)
         previousSnapshot = snapshot
     }

@@ -1,0 +1,126 @@
+# Gates 0–4 requirement audit
+
+Date: 2026-07-23
+
+This is the requirement-by-requirement trace for the approved product specification, technical design, art/content plan, and delivery plan. `Pass` means the repository contains implementation plus deterministic or inspected evidence. `Pass locally` means the credential-free artifact is qualified but is not public-release ready. `External` identifies evidence that cannot be completed on the current host or without release inputs. The qualified commit and artifact checksum remain recorded in `Release/qualification.md`.
+
+## Product, scope, and player experience
+
+| Requirement | Status | Implementation and evidence |
+| --- | --- | --- |
+| Original offline single-player spiritual successor; no copied Galactix expression | Pass | Original fiction, names, code, UI, audio, and 26 reviewed ImageGen groups; resource and release validators reject prohibited legacy filenames and require complete reviewed provenance. No network framework, entitlement, service, telemetry, commerce, or third-party runtime dependency is present. |
+| Native macOS 14+ universal app | Pass locally | SwiftUI/AppKit/SpriteKit app; packaging and `make release-verify` require macOS 14 metadata and both arm64/x86_64 slices. Developer ID distribution remains external. |
+| Fixed 16:10 arena with side-console HUD | Pass | `Arena` is 1440×900, the gameplay canvas uses aspect-fit letterboxing, and presentation/UI tests cover 960×600, 1440×900, tall-window fitting, HUD containment, and Retina fullscreen fixtures. |
+| Five-wave session cadence, wave-49 mid boss, wave-99 final boss | Pass | JSON content, checkpoint rules, and content validation enforce the designed phase-one/phase-two cadence and exact boss identities. Continuous and independent-wave campaign checks reach all transitions. |
+| Install, complete, resume, understand the tether, and encounter no placeholder content | Pass locally / external install | Title-to-ending routes, checkpoint recovery, wave-one interactive tutorial, resource provenance, and exact bundle-content verification pass. Signed/quarantined clean-account installation remains external. |
+| Working title release clearance | External | Final trademark clearance for “Tetherstrike” is still required before publication. |
+
+## Gameplay rules
+
+| Requirement | Status | Implementation and evidence |
+| --- | --- | --- |
+| Horizontal-only movement clamped to the combat arena | Pass | Core keyboard/axis and direct pointer paths clamp to ship-safe arena bounds; unit and app-model tests cover both. |
+| 100 shield; two-second latest-hit delay; 12 points/second regeneration | Pass | Integer-tick implementation and exact boundary/restart tests. |
+| 0.5-second accepted-hit damage gate | Pass | Thirty-tick gate and overlapping-volley regression prevent multiple tier loss. |
+| Zero shield destroys and restores the block checkpoint | Pass | Destruction/retry integration plus clean checkpoint reconstruction test; retry now resets tick, IDs, input edges, pause state, RNG, scratch state, score, and loadout to the same state as a fresh checkpoint launch. |
+| Hits degrade one tier above base and never below base | Pass | Direct tier/base-tier tests. |
+| Unlimited four-tier primary fire | Pass | Single/twin/triple/quad projectile patterns and fire cadence are implemented and exercised. |
+| Inventory missiles seek a valid target | Pass | Edge consumption, no-target preservation, nearest-target selection, and steering tests. |
+| Bomb clears hostile shots, destroys ordinary enemies, and damages bosses/mini-bosses | Pass | Owner filtering and ordinary/mini-boss/boss damage contracts are deterministic. |
+| Four pickup types | Pass | Weighted deterministic drops cover weapon, missile, bomb, and shield; application and inventory caps are tested. |
+| Straight moving tether; first pickup only; max-length retract; non-combat | Pass | Core geometry covers movement while deployed, first capture, delayed pickup application, maximum length, no enemy damage, and no projectile blocking. Tether snapshot verifies presentation. |
+| Pickups rise and expire at the top | Pass | Core update/expiry regression. |
+| Data-defined score, combo, capture/no-hit bonuses, and difficulty multiplier | Pass | Enemy/boss score metadata, combo carry/reset, pickup bonus, no-hit bonus, damage suppression, and all multipliers have exact tests. Overflow saturates safely. |
+| Persist only banked checkpoint score | Pass | Death/quit discard unbanked score; checkpoints bank score and loadout; save integration verifies relaunch. |
+| Hostile shots cannot accumulate indefinitely | Pass | Deterministic eight-second lifetime test and zero-retry continuous campaigns. |
+
+## Campaign and progression
+
+| Requirement | Status | Implementation and evidence |
+| --- | --- | --- |
+| 99 continuous authored waves in six specified sectors | Pass | Content validator requires exactly 1…99 and sector mapping; all references, bounds, finite schedules, and clear conditions pass. |
+| Briefings at 1, 17, 33, 50, 67, and 84 | Pass | Six illustrated cards and connected transition logic; controller route and native fixtures cover entry/exit. |
+| Direct/spread/homing/mixed/mini-boss pressure cadence | Pass | Every declared pattern, formation, path, and enemy is referenced; campaign checks exercise each. |
+| Eight standard families, three rotating mini-boss families, two multi-phase bosses | Pass | Exact family counts, unique presentation IDs, runtime variants, and boss phase traversal are validated. Sector use changes family silhouettes, patterns, paths, formations, and timing rather than recoloring one enemy. |
+| Autosave at designed blocks and immediately after wave 49 | Pass | Checkpoint placement is content-validated; integration and continuous campaign evidence cover all 20 transitions. |
+| Checkpoint fields: next wave, seed, score, tier, missiles, bombs | Pass | Codable `Checkpoint`, semantic bounds, atomic persistence, retry and resume coverage. |
+| Destruction and mid-block quit restore block start | Pass | Core/app/save integration covers both, including exact deterministic reconstruction. |
+| Wave 99 records score/completion and unlocks per-difficulty ending card; no NG+ | Pass | Completion flow, top-ten record, flags, completed-slot preservation, ending, and Scores card are connected and tested. |
+| Rookie/Pilot/Ace exact modifiers with identical content | Pass | Exact 85/75/0.75, 100/100/1.0, and 120/125/1.5 contracts; all three run the same JSON campaign and clear continuously with zero retries. |
+
+## Controls, screens, settings, and accessibility
+
+| Requirement | Status | Implementation and evidence |
+| --- | --- | --- |
+| Default keyboard/mouse/controller mapping | Pass in automation | A/D + arrows, pointer, Space/left click, Shift/right click, X, C, Escape, stick/D-pad, A/X/Y/B/Menu are normalized and covered. Physical controller exercise is external. |
+| Every gameplay action is remappable | Pass | Primary/alternate keyboard and gamepad binding surfaces cover all `GameAction` cases; persistence, legacy migration, sparse recovery, and arbitrary remaps have tests. |
+| Pause and prompt when the active controller disconnects | Pass in automation / external hardware | Last-active-device arbitration and disconnect prompt route are tested; physical disconnect/reconnect remains external. |
+| Pointer maps directly without capture | Pass | Continuous AppKit tracking plus live per-frame cursor sampling, arena mapping, one-step response, and stale-pointer ownership tests. |
+| Menu stick/D-pad selection, A confirm, B cancel, visible highlight | Pass | Edge-latched navigation and complete controller-only campaign-critical screen traversal. |
+| Menu-handled A/B cannot leak into gameplay; unhandled gameplay input remains live | Pass | Source-specific suppression persists until physical release. Transition clearing now applies the same release boundary to held/repeated controller, keyboard, and mouse state while preserving legitimate quick-tap latching. |
+| Disclaimer/reduced-flashing reminder and complete title menu | Pass | Disclaimer, Continue, New Campaign, Scores, Settings, Credits, Quit and legal copy are present; keyboard, pointer, and controller selection routes are covered. |
+| Difficulty, tutorial, briefings, HUD, pause, checkpoint, game over, ending, credits | Pass | All screens/overlays are connected; app/controller tests and native fixtures cover routes and modal input isolation. |
+| Top ten separated by difficulty | Pass | `SaveData.record` sorts/truncates independently; UI picker and completion card are present. |
+| High contrast, reduced flashing, shake 0–100% | Pass | Presentation settings clamp malformed values; snapshots and effects paths cover variants. Essential projectile ownership also uses distinct textures/shapes. |
+| Independent master/music/effects volume | Pass | Separate mixer buses, immediate settings callback, persistence, and exact mixer-level tests. |
+| Windowed/fullscreen and remembered size | Pass in automation | Persisted fullscreen/size, visible-screen fitting, 960×600 minimum, aspect-fit behavior, and fullscreen UI fixture. Current native rerun requires an unlocked automation session. |
+| Essential state conveyed beyond color | Pass | Text HUD, numeric meters/inventory, distinct projectile/pickup artwork, silhouettes, and overlay copy; minimum-size containment and accessibility snapshots pass. |
+| Non-goals remain excluded | Pass | No multiplayer, online services, Game Center, cloud, telemetry, IAP, DLC, editor, App Store path, voice-over, branching narrative, alternate ship, roguelite, or procedural campaign feature is present. |
+
+## Architecture, data, simulation, and rendering
+
+| Requirement | Status | Implementation and evidence |
+| --- | --- | --- |
+| Swift 6 native three-layer architecture | Pass | `TetherstrikeCore` has no UI/audio imports; presentation and app responsibilities match the design. `TetherstrikeAppSupport` is limited to testable app-owned file I/O. |
+| Fixed 60 Hz deterministic simulation and seeded RNG | Pass | Integer ticks, bounded real-time accumulator, finite input/time sanitization, seeded drop/campaign checks, and display-rate equality test. |
+| Snapshot/event data flow; presentation never mutates rules | Pass | Immutable snapshots and one-shot events drive SpriteKit; Core owns all collisions and progression. |
+| Menu command edge latching isolated from gameplay | Pass | Independent menu state and per-source until-release suppression. |
+| Core data contracts and `Sendable` boundaries | Pass | Difficulty/actions/input/content/snapshot/checkpoint/save contracts are typed and Swift 6 strict-concurrency/sanitizer builds pass. |
+| Version-controlled JSON and recoverable load failure | Pass | Three bundled documents; load/validation errors become a dismissible app content notice. |
+| Unique IDs, complete references, safe bounds, finite schedules, boss/checkpoint rules | Pass | Validator now reports duplicate enemy/boss identifiers instead of allowing `Dictionary` construction to trap, rejects non-finite numeric bounds, overflow-checks schedule/drop arithmetic, and retains all prior campaign-reference checks. |
+| Stable collision order and simple circle/AABB primitives | Pass | Monotonic entity IDs preserve array order; collision tests cover stable first-hit behavior and exact AABB edges. |
+| Fixed hostile lifetime and no silently dropped gameplay entities | Pass | Eight-second expiry is authoritative; stress validation asserts all 250 injected projectiles survive normal ticks. |
+| Aspect-fit 1440×900, 960×600 minimum, Retina atlases, next-sector preload | Pass | Scene/window contracts, seven 1×/2× atlases, sector preload calls, tall-window fit, and snapshot/resource checks. |
+| Fixed-step interpolation | Pass | Player, enemies, projectiles, pickups, and tether interpolate with finite/clamped alpha; background/HUD use current authoritative state. |
+| Reduced-flash replacement behavior | Pass | White hit-frame flash becomes an opacity pulse; shake is independently adjustable. |
+| Bounded presentation pools and steady simulation storage | Pass | Sprite-node pools are capped; collision/removal scratch buffers retain capacity, projectile targeting avoids a per-tick dictionary, and ID-ordered snapshots avoid per-frame sorting. Stress timing and memory checks enforce the outcome. |
+
+## Persistence, lifecycle, audio, and integrity
+
+| Requirement | Status | Implementation and evidence |
+| --- | --- | --- |
+| Versioned atomic JSON in Application Support | Pass | Sibling pending write, synchronize, semantic re-decode, atomic replacement, and version migration. |
+| Settings in UserDefaults; saves/scores separate | Pass | Independent storage domains and recovery-isolation test. |
+| Last valid backup and malformed-primary recovery | Pass | Non-destructive backup staging, corruption preservation, interrupted-write recovery, backup-only reconstruction, and read-only fallback checks. |
+| Strict save semantics | Pass | Designed checkpoint, inventory, score, completion, unique score ID, known difficulty, future schema, and now known input-profile validation. |
+| Last-used input profile persists and restores | Pass | Save writes actual active profile; launch restores keyboard/mouse or an available controller profile, with corruption rejected. |
+| No mid-block simulation persistence | Pass | Quit policy writes only the simulation checkpoint. |
+| Music/effects preload/stream and bounded effects voices | Pass | 16-player effects pool, preloaded short buffers, scheduled looping music files, and 26-cue resource validation. |
+| Focus/user pause and audio-device recovery | Pass in automation / partial physical | Focus loss now pauses music on every screen; non-gameplay music resumes on activation, while interrupted gameplay stays paused until explicit resume. Engine recovery preserves intent and avoids duplicate/delayed starts. Live device switching remains manual. |
+| Sleep/wake safety | Pass in automation / partial physical | Sleep pauses, suppresses held inputs until release, resets the scene clock, recovers output, and never auto-resumes gameplay. Physical sleep remains manual. |
+
+## Performance and packaging
+
+| Requirement | Status | Implementation and evidence |
+| --- | --- | --- |
+| 60 Hz at 1440×900 | Pass on Apple M4 / external M1 | Optimized presentation stress enforces <16.67 ms average and <33 ms p99. M1-class-or-slower qualification remains external. |
+| 250 projectiles, no simulation tick above 33 ms | Pass on Apple M4 / external M1 | `TetherstrikeCoreChecks` measures every stress tick and rejects any maximum ≥33 ms. |
+| Steady-state memory below 500 MB | Pass on Apple M4 | Snapshot checker measures resident memory while the live 250-projectile SpriteKit scene is rendering and rejects ≥500 MB. Release qualification also retains native app RSS evidence. |
+| App below 300 MB | Pass locally | Release verifier rejects a bundle at or above 300 MB. |
+| No third-party runtime dependencies or unsafe search paths | Pass | Package manifest and `otool`/`LC_RPATH` verification. |
+| Hardened runtime, minimum entitlements, universal archive | Pass locally | Ad-hoc qualification artifact has runtime flag, empty entitlements, two slices, sealed resources, and exactly one executable. |
+| Exact production resources and closed DMG payload | Pass locally | Byte comparison covers art, audio, icon, atlases, and campaign JSON; mounted DMG contains only app, Applications link, install guide, and background. Mutation fixtures are rejected. |
+| Developer ID app/DMG signing, notary, staple, Gatekeeper | External | Scripts and preflight exist; credentials and accepted notary result are absent. Ad-hoc artifact is deliberately rejected for notarization. |
+| Quarantined clean-account install/update | External | Requires the final signed/notarized downloadable artifact and disposable user account. |
+
+## Gate exits and definition of done
+
+| Gate | Status | Remaining evidence |
+| --- | --- | --- |
+| Gate 0 — readiness | Pass | Native build/target/toolchain/dependency/signing-placeholder requirements are present. |
+| Gate 1 — vertical slice | Pass in automation | Waves 1–5, combat, inputs, checkpoint/relaunch, HUD, tutorial, and stress route pass. Physical gamepad play is included in the external controller matrix. |
+| Gate 2 — complete systems | Pass | 99-wave validation, deterministic reachability, all boss phases, save migration/recovery, scores, remapping, disconnect, and ending. |
+| Gate 3 — content and polish | Pass locally | Production art/audio/UI/accessibility and all-difficulty campaign reachability pass; manual campaign remains Gate 4 evidence. |
+| Gate 4 — automated/local artifact | Pass after candidate qualification | Normal/sanitizer suites, `make check`, Xcode build/analyze/UI build-for-testing, clean archive, release DMG, and mounted verification must be rerun and recorded for each new candidate. |
+| Gate 4 — manual/external | External | Manual no-hook campaign; physical Extended-profile controller; physical lifecycle/audio exercises; M1-class performance; signed/notarized/quarantined installation; trademark clearance. |
+| Public definition of done | Not yet met | Do not publish while any external row above remains pending or blocked. |

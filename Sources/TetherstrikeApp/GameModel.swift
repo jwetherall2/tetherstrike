@@ -43,6 +43,7 @@ final class GameModel: ObservableObject, GameSceneDriver {
 
     var presentationSettings: PresentationSettings { settings.presentation }
     var renderInterpolationAlpha: Double { min(max(accumulator / GameSimulation.fixedTimeStep, 0), 1) }
+    var audioPlaybackIntent: AudioPlaybackIntent { audio.playbackIntent }
 
     init(store: SaveStore? = nil) {
         #if DEBUG
@@ -79,6 +80,7 @@ final class GameModel: ObservableObject, GameSceneDriver {
         } catch {
             saveNotice = "The save could not be read. Progress is unchanged on disk; a new campaign can still be started."
         }
+        input.restoreActiveProfile(named: saveData.lastUsedInputProfile)
         input.onActiveControllerDisconnect = { [weak self] in self?.handleControllerDisconnect() }
         settings.onChange = { [weak self] in
             guard let self else { return }
@@ -320,21 +322,32 @@ final class GameModel: ObservableObject, GameSceneDriver {
         NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.pauseForInterruption() }
         }
+        NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.resumeNonGameplayAudioAfterInterruption() }
+        }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.pauseForInterruption() }
         }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in self?.audio.recoverOutput() }
+            Task { @MainActor in
+                self?.audio.recoverOutput()
+                self?.resumeNonGameplayAudioAfterInterruption()
+            }
         }
     }
 
     private func pauseForInterruption() {
+        audio.pause()
         guard screen == .gameplay, simulation?.status == .playing else { return }
         simulation?.setPaused(true)
         if overlay != .controllerDisconnected, !isCheckpointOverlay { overlay = .paused }
-        audio.pause()
         input.clearTransientState()
         scene.resetClock()
+    }
+
+    private func resumeNonGameplayAudioAfterInterruption() {
+        if screen == .gameplay || (screen == .settings && currentSnapshot != nil) { return }
+        audio.resume()
     }
 
     private func musicName(for sector: Sector) -> String {

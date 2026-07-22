@@ -54,6 +54,19 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(atSixty.snapshot(), atOneTwenty.snapshot())
     }
 
+    func testInputAndRealTimeBoundariesRejectNonFiniteValues() throws {
+        let frame = InputFrame(moveAxis: .nan, pointerTargetX: .infinity)
+        XCTAssertEqual(frame.moveAxis, 0)
+        XCTAssertNil(frame.pointerTargetX)
+        XCTAssertEqual(PlayerState(shield: .nan).shield, 100)
+
+        var game = try GameSimulation(catalog: catalog(), seed: 0xF1A17E)
+        var accumulator = Double.nan
+        XCTAssertEqual(game.advance(realTime: .nan, accumulator: &accumulator, input: .init()), 0)
+        XCTAssertEqual(accumulator, 0)
+        XCTAssertEqual(game.tick, 0)
+    }
+
     func testRealTimeAdvanceReportsWhenInputWasConsumed() throws {
         let content = try catalog()
         var game = try GameSimulation(catalog: content, seed: 0x1A7C)
@@ -158,6 +171,34 @@ final class CoreTests: XCTestCase {
         XCTAssertEqual(game.score, 4_200)
         XCTAssertEqual(game.player.weaponTier, .twin)
         XCTAssertEqual(game.player.inventory, start.inventory)
+    }
+
+    func testCheckpointRestoreMatchesFreshSimulationAndDiscardsStaleEvents() throws {
+        let checkpoint = Checkpoint(
+            nextWave: 11,
+            campaignSeed: 0xC1EA4,
+            bankedScore: 8_400,
+            inventory: .init(missiles: 6, bombs: 4),
+            weaponTier: .triple
+        )
+        let content = try catalog()
+        var restored = try GameSimulation(catalog: content, difficulty: .ace, checkpoint: checkpoint)
+        for _ in 0..<240 { restored.advance(input: .init(moveAxis: -0.7, isFiring: true)) }
+        restored._testInflictDamage(24)
+        restored.setPaused(true)
+
+        restored.restoreCheckpoint()
+        var fresh = try GameSimulation(catalog: content, difficulty: .ace, checkpoint: checkpoint)
+        XCTAssertEqual(restored.snapshot(), fresh.snapshot())
+        XCTAssertEqual(restored.drainEvents(), [.blockRestored(checkpoint)])
+
+        for _ in 0..<360 {
+            let input = InputFrame(moveAxis: 0.35, isFiring: true)
+            restored.advance(input: input)
+            fresh.advance(input: input)
+        }
+        XCTAssertEqual(restored.snapshot(), fresh.snapshot())
+        XCTAssertEqual(restored.drainEvents(), fresh.drainEvents())
     }
 
     func testMissileAndBombConsumeInventoryOnEdges() throws {
@@ -515,6 +556,33 @@ final class CoreTests: XCTestCase {
         }
     }
 
+    func testContentValidationRejectsDuplicateIdentifiersWithoutTrapping() throws {
+        let content = try catalog()
+        let enemies = Array(content.enemies.values)
+        let bosses = Array(content.bosses.values)
+        let duplicateEnemies = ContentCatalog(enemies: enemies + [try XCTUnwrap(enemies.first)], waves: content.waves, bosses: bosses)
+        let duplicateBosses = ContentCatalog(enemies: enemies, waves: content.waves, bosses: bosses + [try XCTUnwrap(bosses.first)])
+
+        XCTAssertThrowsError(try ContentValidator.validate(duplicateEnemies)) { error in
+            XCTAssertTrue(String(describing: error).contains("Enemy identifiers must be unique"))
+        }
+        XCTAssertThrowsError(try ContentValidator.validate(duplicateBosses)) { error in
+            XCTAssertTrue(String(describing: error).contains("Boss identifiers must be unique"))
+        }
+    }
+
+    func testContentValidationRejectsNonFiniteGameplayBounds() throws {
+        let content = try catalog()
+        var enemies = Array(content.enemies.values)
+        enemies[0].health = .infinity
+        enemies[1].collisionShape = .box(width: .infinity, height: 20)
+        var bosses = Array(content.bosses.values)
+        bosses[0].collisionRadius = .infinity
+        bosses[1].phases[1].healthFraction = .nan
+
+        XCTAssertThrowsError(try ContentValidator.validate(ContentCatalog(enemies: enemies, waves: content.waves, bosses: bosses)))
+    }
+
     func testContentValidationRejectsOverflowingSchedulesWeightsAndScores() throws {
         var scheduleContent = try catalog()
         var wave = scheduleContent.waves[0]
@@ -667,6 +735,11 @@ final class CoreTests: XCTestCase {
         let invalidSchema = Data("{\"schemaVersion\":0,\"campaigns\":{},\"scores\":{}}".utf8)
         XCTAssertThrowsError(try SaveMigrator.decodeAndMigrate(invalidSchema)) { error in
             XCTAssertEqual(error as? SaveMigrationError, .invalidSchema(0))
+        }
+
+        let invalidProfile = Data("{\"schemaVersion\":2,\"campaigns\":{},\"scores\":{},\"lastUsedInputProfile\":\"flightStick\"}".utf8)
+        XCTAssertThrowsError(try SaveMigrator.decodeAndMigrate(invalidProfile)) { error in
+            XCTAssertEqual(error as? ProgressValidationError, .invalidInputProfile("flightStick"))
         }
     }
 

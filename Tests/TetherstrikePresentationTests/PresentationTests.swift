@@ -20,6 +20,7 @@ final class PresentationTests: XCTestCase {
         XCTAssertEqual(PresentationInterpolation.scalar(previous: 10, current: 20, alpha: -1), 10)
         XCTAssertEqual(PresentationInterpolation.scalar(previous: 10, current: 20, alpha: 0.25), 12.5)
         XCTAssertEqual(PresentationInterpolation.scalar(previous: 10, current: 20, alpha: 2), 20)
+        XCTAssertEqual(PresentationInterpolation.scalar(previous: 10, current: 20, alpha: .nan), 20)
         XCTAssertEqual(
             PresentationInterpolation.vector(previous: .init(x: 0, y: 20), current: .init(x: 100, y: 40), alpha: 0.5),
             .init(x: 50, y: 30)

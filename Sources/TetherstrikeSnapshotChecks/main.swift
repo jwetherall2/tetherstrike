@@ -1,4 +1,5 @@
 import AppKit
+import Darwin
 import Foundation
 import SpriteKit
 @_spi(Testing) import TetherstrikeCore
@@ -6,6 +7,20 @@ import TetherstrikePresentation
 
 struct SnapshotFailure: Error, CustomStringConvertible {
     let description: String
+}
+
+func residentMemoryBytes() throws -> UInt64 {
+    var info = mach_task_basic_info()
+    var count = mach_msg_type_number_t(MemoryLayout<mach_task_basic_info_data_t>.size / MemoryLayout<natural_t>.size)
+    let result = withUnsafeMutablePointer(to: &info) { pointer in
+        pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) {
+            task_info(mach_task_self_, task_flavor_t(MACH_TASK_BASIC_INFO), $0, &count)
+        }
+    }
+    guard result == KERN_SUCCESS else {
+        throw SnapshotFailure(description: "could not read the presentation process memory footprint")
+    }
+    return info.resident_size
 }
 
 @MainActor
@@ -69,7 +84,7 @@ func measurePresentationUpdates(
     driver: StaticDriver,
     warmupFrames: Int = 30,
     measuredFrames: Int = 600
-) throws -> (averageMilliseconds: Double, percentile99Milliseconds: Double, maximumMilliseconds: Double) {
+) throws -> (averageMilliseconds: Double, percentile99Milliseconds: Double, maximumMilliseconds: Double, residentBytes: UInt64) {
     let view = SKView(frame: .init(origin: .zero, size: size))
     view.preferredFramesPerSecond = 60
     let scene = TetherstrikeScene()
@@ -91,7 +106,8 @@ func measurePresentationUpdates(
     return (
         durations.reduce(0, +) / Double(durations.count),
         sorted[percentileIndex],
-        sorted.last ?? 0
+        sorted.last ?? 0,
+        try residentMemoryBytes()
     )
 }
 
@@ -105,14 +121,20 @@ func runSnapshotChecks() throws {
     for _ in 0..<160 { normal.advance(input: .init(moveAxis: 0.3, isFiring: true)) }
     _ = normal.drainEvents()
     let normalDriver = StaticDriver(snapshot: normal.snapshot())
-    let normalTime = try writeSnapshot(name: "hud-1440x900", size: .init(width: 1_440, height: 900), driver: normalDriver, output: output)
-    _ = try writeSnapshot(name: "hud-960x600", size: .init(width: 960, height: 600), driver: normalDriver, output: output)
+    let normalTime = try autoreleasepool {
+        try writeSnapshot(name: "hud-1440x900", size: .init(width: 1_440, height: 900), driver: normalDriver, output: output)
+    }
+    _ = try autoreleasepool {
+        try writeSnapshot(name: "hud-960x600", size: .init(width: 960, height: 600), driver: normalDriver, output: output)
+    }
 
     var accessible = normal
     accessible._testInflictDamage(25)
     let hitEvents = accessible.drainEvents()
     let accessibleDriver = StaticDriver(snapshot: accessible.snapshot(), settings: .init(highContrastProjectiles: true, reducedFlashing: true, screenShake: 0), events: hitEvents)
-    _ = try writeSnapshot(name: "accessibility-960x600", size: .init(width: 960, height: 600), driver: accessibleDriver, output: output)
+    _ = try autoreleasepool {
+        try writeSnapshot(name: "accessibility-960x600", size: .init(width: 960, height: 600), driver: accessibleDriver, output: output)
+    }
 
     var tether = try GameSimulation(catalog: catalog, difficulty: .pilot, seed: 0xC1A0)
     tether._testInsertPickup(.weapon, at: .init(x: tether.player.position.x + 130, y: Arena.playerY + 280))
@@ -121,14 +143,18 @@ func runSnapshotChecks() throws {
     let tetherEvents = tether.drainEvents()
     guard tether.claw.isActive else { throw SnapshotFailure(description: "tether snapshot has no active tether") }
     let tetherDriver = StaticDriver(snapshot: tether.snapshot(), events: tetherEvents)
-    _ = try writeSnapshot(name: "tether-960x600", size: .init(width: 960, height: 600), driver: tetherDriver, output: output)
+    _ = try autoreleasepool {
+        try writeSnapshot(name: "tether-960x600", size: .init(width: 960, height: 600), driver: tetherDriver, output: output)
+    }
 
     var boss = try GameSimulation(catalog: catalog, difficulty: .ace, checkpoint: .init(nextWave: 49, campaignSeed: 0xB055, inventory: .init(missiles: 9, bombs: 5), weaponTier: .quad))
     for _ in 0..<100 { boss.advance(input: .init()) }
     _ = boss.drainEvents()
     guard boss.snapshot().hud.bossHealthFraction != nil else { throw SnapshotFailure(description: "boss snapshot has no boss") }
     let bossDriver = StaticDriver(snapshot: boss.snapshot())
-    _ = try writeSnapshot(name: "boss-1440x900", size: .init(width: 1_440, height: 900), driver: bossDriver, output: output)
+    _ = try autoreleasepool {
+        try writeSnapshot(name: "boss-1440x900", size: .init(width: 1_440, height: 900), driver: bossDriver, output: output)
+    }
 
     var stress = try GameSimulation(catalog: catalog, difficulty: .ace, seed: 0x250)
     for index in 0..<250 {
@@ -136,12 +162,16 @@ func runSnapshotChecks() throws {
     }
     guard stress.projectiles.count == 250 else { throw SnapshotFailure(description: "stress snapshot does not contain 250 projectiles") }
     let stressDriver = StaticDriver(snapshot: stress.snapshot(), settings: .init(highContrastProjectiles: true))
-    let stressTime = try writeSnapshot(name: "stress-250-1440x900", size: .init(width: 1_440, height: 900), driver: stressDriver, output: output)
+    let stressTime = try autoreleasepool {
+        try writeSnapshot(name: "stress-250-1440x900", size: .init(width: 1_440, height: 900), driver: stressDriver, output: output)
+    }
     let presentationDriver = StaticDriver(snapshot: stress.snapshot(), settings: .init(highContrastProjectiles: true))
-    let presentationTiming = try measurePresentationUpdates(
-        size: .init(width: 1_440, height: 900),
-        driver: presentationDriver
-    )
+    let presentationTiming = try autoreleasepool {
+        try measurePresentationUpdates(
+            size: .init(width: 1_440, height: 900),
+            driver: presentationDriver
+        )
+    }
     // GPU-to-CPU texture readback is intentionally not the presentation-frame metric;
     // the core verifier separately enforces the 33 ms simulation budget.
     if stressTime > 500 { throw SnapshotFailure(description: String(format: "250-projectile raster readback appears stalled: %.2f ms", stressTime)) }
@@ -151,8 +181,12 @@ func runSnapshotChecks() throws {
     if presentationTiming.percentile99Milliseconds >= 33 {
         throw SnapshotFailure(description: String(format: "250-projectile presentation update p99 exceeded 33 ms: %.2f ms", presentationTiming.percentile99Milliseconds))
     }
+    let residentBytes = presentationTiming.residentBytes
+    if residentBytes >= 500 * 1_024 * 1_024 {
+        throw SnapshotFailure(description: String(format: "presentation qualification exceeded the 500 MB steady-state memory target: %.1f MB", Double(residentBytes) / 1_048_576))
+    }
 
-    print(String(format: "PASS: six SpriteKit snapshots at 960×600/1440×900; normal %.2f ms, 250-projectile readback %.2f ms; presentation update %.3f ms average, %.3f ms p99, %.3f ms maximum", normalTime, stressTime, presentationTiming.averageMilliseconds, presentationTiming.percentile99Milliseconds, presentationTiming.maximumMilliseconds))
+    print(String(format: "PASS: six SpriteKit snapshots at 960×600/1440×900; normal %.2f ms, 250-projectile readback %.2f ms; presentation update %.3f ms average, %.3f ms p99, %.3f ms maximum; %.1f MB resident memory", normalTime, stressTime, presentationTiming.averageMilliseconds, presentationTiming.percentile99Milliseconds, presentationTiming.maximumMilliseconds, Double(residentBytes) / 1_048_576))
     print("Snapshots: \(output.path)")
 }
 

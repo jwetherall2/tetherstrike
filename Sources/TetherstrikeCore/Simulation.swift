@@ -19,7 +19,7 @@ public struct PlayerState: Codable, Equatable, Sendable {
         alive: Bool = true
     ) {
         self.position = position
-        self.shield = min(max(shield, 0), 100)
+        self.shield = shield.isFinite ? min(max(shield, 0), 100) : 100
         self.weaponTier = weaponTier
         self.inventory = inventory
         self.lastHitTick = lastHitTick
@@ -158,6 +158,8 @@ public struct GameSimulation: Sendable {
     private var waveTookDamage = false
     private var rechargingLastTick = false
     private var pendingEvents: [GameEvent] = []
+    private var removedProjectileIDs: [EntityID] = []
+    private var destroyedEnemyScratch: [EnemyState] = []
 
     public init(catalog: ContentCatalog, difficulty: Difficulty = .pilot, seed: UInt64 = 0x544554484552, checkpoint: Checkpoint? = nil) throws {
         try ContentValidator.validate(catalog)
@@ -200,7 +202,9 @@ public struct GameSimulation: Sendable {
 
     @discardableResult
     public mutating func advance(realTime: TimeInterval, accumulator: inout TimeInterval, input: InputFrame, maxSteps: Int = 8) -> Int {
-        accumulator += min(max(realTime, 0), 0.25)
+        if !accumulator.isFinite || accumulator < 0 { accumulator = 0 }
+        let boundedRealTime = realTime.isFinite ? min(max(realTime, 0), 0.25) : 0
+        accumulator += boundedRealTime
         var steps = 0
         while accumulator >= Self.fixedTimeStep && steps < maxSteps {
             advance(input: input)
@@ -221,9 +225,9 @@ public struct GameSimulation: Sendable {
         return GameSnapshot(
             tick: tick,
             player: player,
-            enemies: enemies.sorted { $0.id < $1.id },
-            projectiles: projectiles.sorted { $0.id < $1.id },
-            pickups: pickups.sorted { $0.id < $1.id },
+            enemies: enemies,
+            projectiles: projectiles,
+            pickups: pickups,
             claw: claw,
             hud: HUDSnapshot(
                 shield: player.shield,
@@ -243,13 +247,23 @@ public struct GameSimulation: Sendable {
     }
 
     public mutating func restoreCheckpoint() {
+        tick = 0
         currentWave = checkpoint.nextWave
         score = checkpoint.bankedScore
         bankedScore = checkpoint.bankedScore
         player = PlayerState(weaponTier: checkpoint.weaponTier, inventory: checkpoint.inventory)
         rng = SeededGenerator(seed: checkpoint.campaignSeed ^ UInt64(checkpoint.nextWave))
+        nextEntityID = 1
+        lastPrimaryTick = -10_000
+        lastMissileInput = false
+        lastBombInput = false
+        lastClawInput = false
+        lastPauseInput = false
+        rechargingLastTick = false
         resetWaveState()
+        paused = false
         status = .playing
+        pendingEvents.removeAll(keepingCapacity: true)
         pendingEvents.append(.blockRestored(checkpoint))
     }
 
@@ -489,9 +503,10 @@ public struct GameSimulation: Sendable {
     }
 
     private mutating func updateProjectiles() {
-        let enemyMap = Dictionary(uniqueKeysWithValues: enemies.map { ($0.id, $0.position) })
         for index in projectiles.indices {
-            if projectiles[index].kind == .missile, let targetID = projectiles[index].targetID, let target = enemyMap[targetID] {
+            if projectiles[index].kind == .missile,
+               let targetID = projectiles[index].targetID,
+               let target = enemies.first(where: { $0.id == targetID })?.position {
                 let desired = normalized(target - projectiles[index].position) * 540
                 projectiles[index].velocity = projectiles[index].velocity * 0.84 + desired * 0.16
             } else if projectiles[index].kind == .homingHostile {
@@ -508,12 +523,11 @@ public struct GameSimulation: Sendable {
     }
 
     private mutating func resolveCollisions() {
-        var removedProjectiles = Set<EntityID>()
-        var enemyDamage: [EntityID: Double] = [:]
+        removedProjectileIDs.removeAll(keepingCapacity: true)
 
-        for projectile in projectiles.sorted(by: { $0.id < $1.id }) where projectile.owner == .player {
-            guard !removedProjectiles.contains(projectile.id) else { continue }
-            for enemy in enemies.sorted(by: { $0.id < $1.id }) {
+        for projectile in projectiles where projectile.owner == .player {
+            for enemyIndex in enemies.indices {
+                let enemy = enemies[enemyIndex]
                 let projectileCircle = Circle(center: projectile.position, radius: projectile.radius)
                 let intersects: Bool
                 if let bossID = enemy.bossID, let radius = catalog.bosses[bossID]?.collisionRadius {
@@ -524,29 +538,28 @@ public struct GameSimulation: Sendable {
                     intersects = projectileCircle.intersects(.init(center: enemy.position, radius: 24))
                 }
                 if intersects {
-                    enemyDamage[enemy.id, default: 0] += projectile.damage
-                    removedProjectiles.insert(projectile.id)
+                    enemies[enemyIndex].health -= projectile.damage
+                    removedProjectileIDs.append(projectile.id)
                     break
                 }
             }
         }
 
-        for index in enemies.indices { enemies[index].health -= enemyDamage[enemies[index].id, default: 0] }
-        projectiles.removeAll { removedProjectiles.contains($0.id) }
+        projectiles.removeAll { removedProjectileIDs.contains($0.id) }
         resolveDestroyedEnemies()
 
         let playerCircle = Circle(center: player.position, radius: 23)
-        for projectile in projectiles.sorted(by: { $0.id < $1.id }) where projectile.owner == .enemy {
+        for projectile in projectiles where projectile.owner == .enemy {
             if playerCircle.intersects(.init(center: projectile.position, radius: projectile.radius)) {
-                removedProjectiles.insert(projectile.id)
+                removedProjectileIDs.append(projectile.id)
                 takeDamage(projectile.damage)
             }
         }
-        projectiles.removeAll { removedProjectiles.contains($0.id) }
+        projectiles.removeAll { removedProjectileIDs.contains($0.id) }
 
         guard claw.phase == .extending, claw.capturedKind == nil else { return }
         let head = Circle(center: .init(x: player.position.x, y: claw.headY), radius: 22)
-        if let pickup = pickups.sorted(by: { $0.id < $1.id }).first(where: { head.intersects(.init(center: $0.position, radius: 18)) }) {
+        if let pickup = pickups.first(where: { head.intersects(.init(center: $0.position, radius: 18)) }) {
             pickups.removeAll { $0.id == pickup.id }
             claw.capturedKind = pickup.kind
             claw.phase = .retracting
@@ -555,10 +568,12 @@ public struct GameSimulation: Sendable {
     }
 
     private mutating func resolveDestroyedEnemies() {
-        let destroyed = enemies.filter { $0.health <= 0 }.sorted { $0.id < $1.id }
-        guard !destroyed.isEmpty else { return }
-        let destroyedIDs = Set(destroyed.map(\.id))
-        for enemy in destroyed {
+        destroyedEnemyScratch.removeAll(keepingCapacity: true)
+        for enemy in enemies where enemy.health <= 0 { destroyedEnemyScratch.append(enemy) }
+        guard !destroyedEnemyScratch.isEmpty else { return }
+        var destroyedIndex = 0
+        while destroyedIndex < destroyedEnemyScratch.count {
+            let enemy = destroyedEnemyScratch[destroyedIndex]
             combo += 1
             let definition = catalog.enemies[enemy.definitionID]
             let base = enemy.bossID.flatMap { catalog.bosses[$0]?.score } ?? definition?.score ?? 500
@@ -570,8 +585,10 @@ public struct GameSimulation: Sendable {
                 pickups.append(PickupState(id: takeID(), kind: kind, position: enemy.position))
                 pendingEvents.append(.pickupSpawned(kind))
             }
+            destroyedIndex += 1
         }
-        enemies.removeAll { destroyedIDs.contains($0.id) }
+        enemies.removeAll { $0.health <= 0 }
+        destroyedEnemyScratch.removeAll(keepingCapacity: true)
     }
 
     private mutating func takeDamage(_ amount: Double) {

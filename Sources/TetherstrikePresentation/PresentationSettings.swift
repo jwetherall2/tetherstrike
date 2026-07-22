@@ -19,7 +19,7 @@ public enum TetherstrikePresentationModule {
 
 enum PresentationInterpolation {
     static func scalar(previous: Double, current: Double, alpha: Double) -> Double {
-        let alpha = min(max(alpha, 0), 1)
+        let alpha = alpha.isFinite ? min(max(alpha, 0), 1) : 1
         return previous + (current - previous) * alpha
     }
 

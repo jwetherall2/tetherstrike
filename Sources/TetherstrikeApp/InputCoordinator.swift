@@ -101,6 +101,11 @@ struct ControllerInputState: Equatable, Sendable {
         pendingPresses.remove(source)
     }
 
+    mutating func suppressCurrentInputsUntilRelease() {
+        suppressedUntilRelease.formUnion(pressed)
+        pendingPresses.removeAll(keepingCapacity: true)
+    }
+
     mutating func consumePendingPresses() { pendingPresses.removeAll(keepingCapacity: true) }
 }
 
@@ -111,6 +116,8 @@ final class InputCoordinator: NSObject, ObservableObject {
     private(set) var pointerNormalizedX: Double?
     private var pendingKeyPresses: Set<UInt16> = []
     private var pendingMousePresses: Set<Int> = []
+    private var suppressedKeyCodesUntilRelease: Set<UInt16> = []
+    private var suppressedMouseButtonsUntilRelease: Set<Int> = []
     private var sampledPointerNormalizedX: Double?
     @Published private(set) var controllerConnected = false
     let menuCommands = PassthroughSubject<ControllerMenuCommand, Never>()
@@ -134,25 +141,37 @@ final class InputCoordinator: NSObject, ObservableObject {
 
     func keyDown(_ code: UInt16) {
         activeProfile = .keyboard
+        guard !suppressedKeyCodesUntilRelease.contains(code) else { return }
         pressedKeyCodes.insert(code)
         pendingKeyPresses.insert(code)
     }
-    func keyUp(_ code: UInt16) { pressedKeyCodes.remove(code) }
+    func keyUp(_ code: UInt16) {
+        pressedKeyCodes.remove(code)
+        if suppressedKeyCodesUntilRelease.remove(code) != nil { pendingKeyPresses.remove(code) }
+    }
     func mouseDown(_ button: Int) {
         activeProfile = .mouseKeyboard
+        guard !suppressedMouseButtonsUntilRelease.contains(button) else { return }
         pressedMouseButtons.insert(button)
         pendingMousePresses.insert(button)
     }
-    func mouseUp(_ button: Int) { pressedMouseButtons.remove(button) }
+    func mouseUp(_ button: Int) {
+        pressedMouseButtons.remove(button)
+        if suppressedMouseButtonsUntilRelease.remove(button) != nil { pendingMousePresses.remove(button) }
+    }
     func mouseMoved(normalizedX: Double) {
+        guard normalizedX.isFinite else { return }
         activeProfile = .mouseKeyboard
         let normalizedX = min(max(normalizedX, 0), 1)
         sampledPointerNormalizedX = normalizedX
         pointerNormalizedX = normalizedX
     }
     func clearTransientState() {
+        suppressedKeyCodesUntilRelease.formUnion(pressedKeyCodes)
+        suppressedMouseButtonsUntilRelease.formUnion(pressedMouseButtons)
         pressedKeyCodes.removeAll(); pressedMouseButtons.removeAll()
-        pendingKeyPresses.removeAll(); pendingMousePresses.removeAll(); controllerState.consumePendingPresses()
+        pendingKeyPresses.removeAll(); pendingMousePresses.removeAll()
+        controllerState.suppressCurrentInputsUntilRelease()
         pointerNormalizedX = nil
     }
 
@@ -289,7 +308,7 @@ final class InputCoordinator: NSObject, ObservableObject {
     }
 
     private func refreshPointerLocation() {
-        guard let sampledX = pointerLocationProvider?() else { return }
+        guard let sampledX = pointerLocationProvider?(), sampledX.isFinite else { return }
         let normalizedX = min(max(sampledX, 0), 1)
         defer { sampledPointerNormalizedX = normalizedX }
         guard let previous = sampledPointerNormalizedX else { return }
@@ -303,5 +322,11 @@ final class InputCoordinator: NSObject, ObservableObject {
         let wasActive = activeProfile == .extendedGamepad
         if wasActive { activeProfile = .keyboard }
         return wasActive
+    }
+
+    func restoreActiveProfile(named name: String?) {
+        guard let name, let restored = ActiveInputProfile(rawValue: name) else { return }
+        guard restored != .extendedGamepad || controllerConnected else { return }
+        activeProfile = restored
     }
 }
