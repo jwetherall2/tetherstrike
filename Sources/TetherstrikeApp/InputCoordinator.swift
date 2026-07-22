@@ -59,7 +59,7 @@ final class InputCoordinator: NSObject, ObservableObject {
         super.init()
         NotificationCenter.default.addObserver(self, selector: #selector(controllerConnectedNotification(_:)), name: .GCControllerDidConnect, object: nil)
         NotificationCenter.default.addObserver(self, selector: #selector(controllerDisconnectedNotification(_:)), name: .GCControllerDidDisconnect, object: nil)
-        if let existing = GCController.controllers().first { connect(existing) }
+        if let existing = GCController.controllers().first(where: { $0.extendedGamepad != nil }) { connect(existing) }
         GCController.startWirelessControllerDiscovery(completionHandler: nil)
     }
 
@@ -131,7 +131,7 @@ final class InputCoordinator: NSObject, ObservableObject {
         guard let disconnected = note.object as? GCController, disconnected === controller else { return }
         controller = nil; controllerConnected = false; controllerState = ControllerInputState()
         if controllerWasActive { onActiveControllerDisconnect?() }
-        if let replacement = GCController.controllers().first { connect(replacement) }
+        if let replacement = GCController.controllers().first(where: { $0.extendedGamepad != nil }) { connect(replacement) }
     }
 
     private func connect(_ newController: GCController) {

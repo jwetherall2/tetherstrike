@@ -38,6 +38,23 @@ final class InputBindingTests: XCTestCase {
         XCTAssertTrue(decoded.gamepadAlternates.isEmpty)
     }
 
+    func testSparseBindingsRestoreEveryMissingPrimaryAction() throws {
+        let sparse = SparseBindings(
+            keyboard: [.fire: .z],
+            keyboardAlternates: [:],
+            gamepad: [.fire: .rightShoulder],
+            gamepadAlternates: [:]
+        )
+        let decoded = try JSONDecoder().decode(InputBindings.self, from: JSONEncoder().encode(sparse))
+
+        XCTAssertEqual(decoded.keyboard[.fire], .z)
+        XCTAssertEqual(decoded.gamepad[.fire], .rightShoulder)
+        for action in GameAction.allCases {
+            XCTAssertNotNil(decoded.keyboard[action], "missing keyboard primary for \(action)")
+            XCTAssertNotNil(decoded.gamepad[action], "missing gamepad primary for \(action)")
+        }
+    }
+
     func testControllerBindingRoundTripPreservesAlternates() throws {
         var bindings = InputBindings.defaults
         bindings.gamepad[.claw] = .leftShoulder
@@ -144,4 +161,11 @@ private struct LegacyBindings: Encodable {
     let keyboard: [GameAction: KeyboardKey]
     let keyboardAlternates: [GameAction: KeyboardKey]
     let gamepad: [GameAction: GamepadButton]
+}
+
+private struct SparseBindings: Encodable {
+    let keyboard: [GameAction: KeyboardKey]
+    let keyboardAlternates: [GameAction: KeyboardKey]
+    let gamepad: [GameAction: GamepadButton]
+    let gamepadAlternates: [GameAction: GamepadButton]
 }

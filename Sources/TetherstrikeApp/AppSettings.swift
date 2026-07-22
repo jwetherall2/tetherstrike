@@ -82,6 +82,10 @@ struct InputBindings: Codable, Equatable, Sendable {
         } else {
             gamepadAlternates = [:]
         }
+        for action in GameAction.allCases {
+            if keyboard[action] == nil { keyboard[action] = Self.defaultKeyboard[action] }
+            if gamepad[action] == nil { gamepad[action] = Self.defaultGamepad[action] }
+        }
     }
 
     private static let legacyDefaultGamepad: [GameAction: GamepadButton] = [
@@ -95,10 +99,16 @@ struct InputBindings: Codable, Equatable, Sendable {
     private static let defaultGamepadAlternates: [GameAction: GamepadButton] = [
         .moveLeft: .dPadLeft, .moveRight: .dPadRight,
     ]
+    private static let defaultKeyboard: [GameAction: KeyboardKey] = [
+        .moveLeft: .a, .moveRight: .d, .fire: .space, .claw: .leftShift, .missile: .x, .bomb: .c, .pause: .escape,
+    ]
+    private static let defaultKeyboardAlternates: [GameAction: KeyboardKey] = [
+        .moveLeft: .leftArrow, .moveRight: .rightArrow,
+    ]
 
     static let defaults = InputBindings(
-        keyboard: [.moveLeft: .a, .moveRight: .d, .fire: .space, .claw: .leftShift, .missile: .x, .bomb: .c, .pause: .escape],
-        keyboardAlternates: [.moveLeft: .leftArrow, .moveRight: .rightArrow],
+        keyboard: defaultKeyboard,
+        keyboardAlternates: defaultKeyboardAlternates,
         gamepad: defaultGamepad,
         gamepadAlternates: defaultGamepadAlternates
     )
