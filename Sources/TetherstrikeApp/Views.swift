@@ -42,25 +42,109 @@ private struct DisclaimerView: View {
     }
 }
 
+private enum TitleMenuItem: CaseIterable, Hashable {
+    case continueCampaign, newCampaign, scores, settings, credits, quit
+
+    var accessibilityIdentifier: String {
+        switch self {
+        case .continueCampaign: "title-menu-continue"
+        case .newCampaign: "title-menu-new-campaign"
+        case .scores: "title-menu-scores"
+        case .settings: "title-menu-settings"
+        case .credits: "title-menu-credits"
+        case .quit: "title-menu-quit"
+        }
+    }
+}
+
 private struct TitleView: View {
     @ObservedObject var model: GameModel
+    @State private var selectedItem: TitleMenuItem = .newCampaign
+    @FocusState private var menuFocused: Bool
+
     var body: some View {
         ZStack {
             ProjectArtwork(name: "opening").ignoresSafeArea().overlay(.black.opacity(0.48))
             VStack(spacing: 22) {
-            Spacer()
-            Text("TETHERSTRIKE").font(.system(size: 68, weight: .black, design: .monospaced)).foregroundStyle(.cyan).shadow(color: .purple, radius: 18)
-            Text("RECLAIM THE LAST VECTOR").font(.headline).tracking(5).foregroundStyle(.orange)
-            Spacer().frame(height: 20)
-            if model.canContinue { MenuButton("Continue", model: model) { model.continueCampaign() } }
-            MenuButton("New Campaign", model: model) { model.screen = .newCampaign }
-            MenuButton("Scores", model: model) { model.screen = .scores }
-            MenuButton("Settings", model: model) { model.screen = .settings }
-            MenuButton("Credits", model: model) { model.screen = .credits }
-            MenuButton("Quit", model: model) { NSApplication.shared.terminate(nil) }
-            Spacer()
-            Text("Version 1.0.0 • Offline single-player").font(.caption).foregroundStyle(.secondary)
+                Spacer()
+                Text("TETHERSTRIKE").font(.system(size: 68, weight: .black, design: .monospaced)).foregroundStyle(.cyan).shadow(color: .purple, radius: 18)
+                Text("RECLAIM THE LAST VECTOR").font(.headline).tracking(5).foregroundStyle(.orange)
+                Spacer().frame(height: 20)
+                if model.canContinue { titleButton("Continue", item: .continueCampaign) }
+                titleButton("New Campaign", item: .newCampaign)
+                titleButton("Scores", item: .scores)
+                titleButton("Settings", item: .settings)
+                titleButton("Credits", item: .credits)
+                titleButton("Quit", item: .quit)
+                Spacer()
+                Text("↑/↓ Select  •  Return/Space Confirm").font(.caption.bold()).foregroundStyle(.white.opacity(0.78))
+                Text("Version 1.0.0 • Offline single-player").font(.caption).foregroundStyle(.secondary)
             }.padding(32)
+        }
+        .focusable()
+        .focused($menuFocused)
+        .onAppear {
+            selectedItem = availableItems.first ?? .newCampaign
+            DispatchQueue.main.async { menuFocused = true }
+        }
+        .onChange(of: model.canContinue) { _, _ in
+            if !availableItems.contains(selectedItem) { selectedItem = availableItems.first ?? .newCampaign }
+        }
+        .onMoveCommand { direction in
+            switch direction {
+            case .up, .left: moveSelection(by: -1)
+            case .down, .right: moveSelection(by: 1)
+            default: break
+            }
+        }
+        .onKeyPress(.return) {
+            activate(selectedItem)
+            return .handled
+        }
+        .onKeyPress(.space) {
+            activate(selectedItem)
+            return .handled
+        }
+    }
+
+    private var availableItems: [TitleMenuItem] {
+        TitleMenuItem.allCases.filter { $0 != .continueCampaign || model.canContinue }
+    }
+
+    private func titleButton(_ title: String, item: TitleMenuItem) -> some View {
+        MenuButton(
+            title: title,
+            accessibilityIdentifier: item.accessibilityIdentifier,
+            isSelected: selectedItem == item,
+            onSelect: { select(item) },
+            action: { activate(item) }
+        )
+    }
+
+    private func select(_ item: TitleMenuItem) {
+        guard selectedItem != item else { return }
+        selectedItem = item
+        menuFocused = true
+        model.playMenuMove()
+    }
+
+    private func moveSelection(by offset: Int) {
+        let items = availableItems
+        guard !items.isEmpty else { return }
+        let current = items.firstIndex(of: selectedItem) ?? 0
+        select(items[(current + offset + items.count) % items.count])
+    }
+
+    private func activate(_ item: TitleMenuItem) {
+        guard availableItems.contains(item) else { return }
+        model.playMenuSelect()
+        switch item {
+        case .continueCampaign: model.continueCampaign()
+        case .newCampaign: model.screen = .newCampaign
+        case .scores: model.screen = .scores
+        case .settings: model.screen = .settings
+        case .credits: model.screen = .credits
+        case .quit: NSApplication.shared.terminate(nil)
         }
     }
 }
@@ -294,12 +378,43 @@ private struct Panel<Content: View>: View {
 }
 
 private struct MenuButton: View {
-    let title: String; let model: GameModel; let action: () -> Void
-    init(_ title: String, model: GameModel, action: @escaping () -> Void) { self.title = title; self.model = model; self.action = action }
+    let title: String
+    let accessibilityIdentifier: String
+    let isSelected: Bool
+    let onSelect: () -> Void
+    let action: () -> Void
+
     var body: some View {
-        Button(title) { model.playMenuSelect(); action() }
-            .buttonStyle(.borderedProminent).controlSize(.large).frame(width: 250)
-            .onHover { if $0 { model.playMenuMove() } }
+        Button(title, action: action)
+            .buttonStyle(TitleMenuButtonStyle(highlighted: isSelected))
+            .accessibilityIdentifier(accessibilityIdentifier)
+            .accessibilityValue(isSelected ? "Selected" : "Not selected")
+            .onHover { hovering in
+                if hovering { onSelect() }
+            }
+    }
+}
+
+private struct TitleMenuButtonStyle: ButtonStyle {
+    let highlighted: Bool
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.headline.weight(.semibold))
+            .foregroundStyle(highlighted ? Color(red: 0.01, green: 0.05, blue: 0.12) : .white)
+            .padding(.horizontal, 24)
+            .frame(width: 250)
+            .frame(minHeight: 44)
+            .background(
+                Capsule().fill(highlighted ? .white : .cyan.opacity(configuration.isPressed ? 0.62 : 0.86))
+            )
+            .overlay(
+                Capsule().stroke(highlighted ? .cyan : .white.opacity(0.18), lineWidth: highlighted ? 3 : 1)
+            )
+            .shadow(color: highlighted ? .cyan.opacity(0.75) : .clear, radius: 12)
+            .scaleEffect(configuration.isPressed ? 0.98 : (highlighted ? 1.04 : 1))
+            .animation(.easeOut(duration: 0.12), value: highlighted)
+            .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
     }
 }
 

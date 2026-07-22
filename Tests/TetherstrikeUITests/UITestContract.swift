@@ -18,9 +18,17 @@ final class UITestContract: XCTestCase {
         XCTAssertTrue(continueButton.waitForExistence(timeout: 20))
         attach(app, name: "disclaimer-1440x900")
         continueButton.click()
-        XCTAssertTrue(app.buttons["New Campaign"].waitForExistence(timeout: 10))
+        let newCampaign = app.buttons["title-menu-new-campaign"]
+        let scores = app.buttons["title-menu-scores"]
+        XCTAssertTrue(newCampaign.waitForExistence(timeout: 10))
+        XCTAssertTrue(scores.waitForExistence(timeout: 10))
+        XCTAssertTrue(waitForSelection(newCampaign))
         attach(app, name: "title-1440x900")
-        app.buttons["New Campaign"].click()
+        scores.hover()
+        XCTAssertTrue(waitForSelection(scores))
+        app.typeKey(.upArrow, modifierFlags: [])
+        XCTAssertTrue(waitForSelection(newCampaign))
+        app.typeKey(.return, modifierFlags: [])
         let rookie = app.buttons["difficulty-rookie"]
         XCTAssertTrue(rookie.waitForExistence(timeout: 10))
         rookie.click()
@@ -120,5 +128,11 @@ final class UITestContract: XCTestCase {
     @MainActor
     private func hudText(in app: XCUIApplication, containing text: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    @MainActor
+    private func waitForSelection(_ element: XCUIElement, timeout: TimeInterval = 5) -> Bool {
+        let expectation = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Selected"), object: element)
+        return XCTWaiter.wait(for: [expectation], timeout: timeout) == .completed
     }
 }
