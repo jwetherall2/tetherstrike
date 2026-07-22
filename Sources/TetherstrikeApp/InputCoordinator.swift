@@ -3,6 +3,12 @@ import Combine
 import GameController
 import TetherstrikeCore
 
+// GameController posts connection objects from framework-owned queues. The wrapper
+// only transports the immutable reference; every read and mutation occurs on MainActor.
+private struct SendableControllerReference: @unchecked Sendable {
+    let value: GCController
+}
+
 enum ActiveInputProfile: String, Equatable, Sendable {
     case keyboard
     case mouseKeyboard
@@ -222,20 +228,28 @@ final class InputCoordinator: NSObject, ObservableObject {
         controllerState.consumePendingPresses()
     }
 
-    @objc private func controllerConnectedNotification(_ note: Notification) {
+    @objc nonisolated func controllerConnectedNotification(_ note: Notification) {
         guard let controller = note.object as? GCController else { return }
-        connect(controller)
+        let reference = SendableControllerReference(value: controller)
+        Task { @MainActor [weak self] in
+            self?.connect(reference.value)
+        }
     }
 
-    @objc private func controllerDisconnectedNotification(_ note: Notification) {
-        guard let disconnected = note.object as? GCController, disconnected === controller else { return }
-        let shouldPrompt = consumeControllerDisconnect()
-        disconnectHandlers(from: disconnected)
-        controller = nil; controllerConnected = false
-        controllerState = ControllerInputState()
-        controllerMenuState = ControllerMenuState()
-        if shouldPrompt { onActiveControllerDisconnect?() }
-        if let replacement = GCController.controllers().first(where: { $0.extendedGamepad != nil }) { connect(replacement) }
+    @objc nonisolated func controllerDisconnectedNotification(_ note: Notification) {
+        guard let disconnected = note.object as? GCController else { return }
+        let reference = SendableControllerReference(value: disconnected)
+        Task { @MainActor [weak self] in
+            let disconnected = reference.value
+            guard let self, disconnected === controller else { return }
+            let shouldPrompt = consumeControllerDisconnect()
+            disconnectHandlers(from: disconnected)
+            controller = nil; controllerConnected = false
+            controllerState = ControllerInputState()
+            controllerMenuState = ControllerMenuState()
+            if shouldPrompt { onActiveControllerDisconnect?() }
+            if let replacement = GCController.controllers().first(where: { $0.extendedGamepad != nil }) { connect(replacement) }
+        }
     }
 
     private func connect(_ newController: GCController) {

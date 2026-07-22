@@ -125,7 +125,11 @@ final class AudioService: NSObject {
         }
     }
 
-    @objc private func engineConfigurationChanged(_ notification: Notification) { recoverOutput() }
+    @objc nonisolated func engineConfigurationChanged(_ notification: Notification) {
+        Task { @MainActor [weak self] in
+            self?.recoverOutput()
+        }
+    }
 
     private var outputIsReady: Bool { engine.isRunning && engine.outputNode.lastRenderTime != nil }
 

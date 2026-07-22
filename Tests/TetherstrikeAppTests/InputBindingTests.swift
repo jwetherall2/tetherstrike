@@ -353,6 +353,19 @@ final class InputBindingTests: XCTestCase {
     }
 
     @MainActor
+    func testControllerNotificationsCanArriveOffMainActor() async {
+        let input = InputCoordinator()
+
+        await Task.detached {
+            input.controllerConnectedNotification(Notification(name: Notification.Name("test-connect")))
+            input.controllerDisconnectedNotification(Notification(name: Notification.Name("test-disconnect")))
+        }.value
+        for _ in 0..<4 { await Task.yield() }
+
+        XCTAssertFalse(input.controllerConnected)
+    }
+
+    @MainActor
     func testCampaignSaveRecordsTheLastActiveInputProfile() throws {
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("tetherstrike-input-profile-\(UUID().uuidString)", isDirectory: true)
@@ -561,6 +574,23 @@ final class AudioPlaybackIntentTests: XCTestCase {
         XCTAssertFalse(service.playbackIntent.wantsPlayback)
         service.resume()
         XCTAssertTrue(service.playbackIntent.wantsPlayback)
+    }
+
+    @MainActor
+    func testAudioEngineConfigurationChangeCanArriveOffMainActor() async {
+        let service = AudioService()
+        service.playMusic("combat-one")
+        service.pause()
+
+        await Task.detached {
+            service.engineConfigurationChanged(
+                Notification(name: .AVAudioEngineConfigurationChange)
+            )
+        }.value
+        for _ in 0..<4 { await Task.yield() }
+
+        XCTAssertEqual(service.playbackIntent.track, "combat-one")
+        XCTAssertFalse(service.playbackIntent.wantsPlayback)
     }
 
     @MainActor
