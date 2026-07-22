@@ -125,6 +125,13 @@ final class InputBindingTests: XCTestCase {
         XCTAssertEqual(quickDPadTap.value(for: .moveLeft, bindings: .defaults), 1)
         quickDPadTap.consumePendingPresses()
         XCTAssertEqual(quickDPadTap.value(for: .moveLeft, bindings: .defaults), 0)
+
+        var menuTap = ControllerInputState()
+        menuTap.capture(.menu, isPressed: true)
+        menuTap.capture(.menu, isPressed: false)
+        XCTAssertTrue(menuTap.isPressed(.pause, bindings: .defaults), "a quick Menu press should latch Pause")
+        menuTap.consumePendingPresses()
+        XCTAssertFalse(menuTap.isPressed(.pause, bindings: .defaults))
     }
 
     private var legacyDefaultGamepad: [GameAction: GamepadButton] {

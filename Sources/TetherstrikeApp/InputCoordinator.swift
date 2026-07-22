@@ -129,6 +129,7 @@ final class InputCoordinator: NSObject, ObservableObject {
 
     @objc private func controllerDisconnectedNotification(_ note: Notification) {
         guard let disconnected = note.object as? GCController, disconnected === controller else { return }
+        disconnectHandlers(from: disconnected)
         controller = nil; controllerConnected = false; controllerState = ControllerInputState()
         if controllerWasActive { onActiveControllerDisconnect?() }
         if let replacement = GCController.controllers().first(where: { $0.extendedGamepad != nil }) { connect(replacement) }
@@ -136,12 +137,22 @@ final class InputCoordinator: NSObject, ObservableObject {
 
     private func connect(_ newController: GCController) {
         guard let pad = newController.extendedGamepad else { return }
+        if let controller, controller !== newController { disconnectHandlers(from: controller) }
         controller = newController
         controllerConnected = true
         pad.valueChangedHandler = { [weak self] gamepad, _ in
             Task { @MainActor in self?.capture(gamepad) }
         }
+        newController.physicalInputProfile.valueDidChangeHandler = { [weak self] profile, _ in
+            let menuPressed = profile.buttons[GCInputButtonMenu]?.isPressed == true
+            Task { @MainActor in self?.captureMenu(isPressed: menuPressed) }
+        }
         capture(pad)
+    }
+
+    private func disconnectHandlers(from controller: GCController) {
+        controller.extendedGamepad?.valueChangedHandler = nil
+        controller.physicalInputProfile.valueDidChangeHandler = nil
     }
 
     private func capture(_ pad: GCExtendedGamepad) {
@@ -165,5 +176,10 @@ final class InputCoordinator: NSObject, ObservableObject {
 
     private func capture(_ button: GamepadButton, isPressed: Bool) {
         controllerState.capture(button, isPressed: isPressed)
+    }
+
+    private func captureMenu(isPressed: Bool) {
+        capture(.menu, isPressed: isPressed)
+        if isPressed { controllerWasActive = true }
     }
 }
