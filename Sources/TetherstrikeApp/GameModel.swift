@@ -304,20 +304,23 @@ final class GameModel: ObservableObject, GameSceneDriver {
 
     private func observeApplicationLifecycle() {
         NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in
-                guard let self, self.screen == .gameplay else { return }
-                self.simulation?.setPaused(true); self.overlay = .paused; self.audio.pause()
-            }
+            Task { @MainActor in self?.pauseForInterruption() }
         }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { [weak self] _ in
-            Task { @MainActor in
-                guard let self, self.screen == .gameplay else { return }
-                self.simulation?.setPaused(true); self.overlay = .paused; self.audio.pause()
-            }
+            Task { @MainActor in self?.pauseForInterruption() }
         }
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
             Task { @MainActor in self?.audio.recoverOutput() }
         }
+    }
+
+    private func pauseForInterruption() {
+        guard screen == .gameplay, simulation?.status == .playing else { return }
+        simulation?.setPaused(true)
+        if overlay != .controllerDisconnected, !isCheckpointOverlay { overlay = .paused }
+        audio.pause()
+        input.clearTransientState()
+        scene.resetClock()
     }
 
     private func musicName(for sector: Sector) -> String {

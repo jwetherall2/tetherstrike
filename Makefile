@@ -1,3 +1,5 @@
+UI_DERIVED_DATA_PATH ?= /tmp/tetherstrike-xcode-ui-$(shell id -u)
+
 .PHONY: build check quick-check integration-check resource-check snapshot-check xcode-test ui-test run regenerate-content texture-atlases release-app release-dmg qualification-report notarize-release
 
 build:
@@ -27,7 +29,7 @@ xcode-test:
 	$(MAKE) ui-test
 
 ui-test:
-	xcodebuild -quiet -project Tetherstrike.xcodeproj -scheme Tetherstrike-UI -destination 'platform=macOS,arch=arm64' -derivedDataPath '$(CURDIR)/.build/xcode-ui' test
+	xcodebuild -quiet -project Tetherstrike.xcodeproj -scheme Tetherstrike-UI -destination 'platform=macOS,arch=arm64' -derivedDataPath '$(UI_DERIVED_DATA_PATH)' test
 
 run:
 	swift run Tetherstrike

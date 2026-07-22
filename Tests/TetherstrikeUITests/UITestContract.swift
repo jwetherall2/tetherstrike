@@ -53,6 +53,14 @@ final class UITestContract: XCTestCase {
         app.typeKey("c", modifierFlags: [])
         XCTAssertTrue(hudText(in: app, containing: "BOMBS  1").waitForExistence(timeout: 10))
         attach(app, name: "hud-keyboard-ordnance")
+
+        XCUIApplication(bundleIdentifier: "com.apple.finder").activate()
+        app.activate()
+        XCTAssertTrue(app.staticTexts["PAUSED"].waitForExistence(timeout: 10))
+        attach(app, name: "focus-loss-pause")
+        app.buttons["Resume"].click()
+        XCTAssertTrue(app.staticTexts["PAUSED"].waitForNonExistence(timeout: 10))
+
         app.typeKey(.escape, modifierFlags: [])
         XCTAssertTrue(app.staticTexts["PAUSED"].waitForExistence(timeout: 10))
         attach(app, name: "pause-overlay")

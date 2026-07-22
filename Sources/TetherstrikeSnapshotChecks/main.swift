@@ -64,6 +64,38 @@ func writeSnapshot(name: String, size: CGSize, driver: StaticDriver, output: URL
 }
 
 @MainActor
+func measurePresentationUpdates(
+    size: CGSize,
+    driver: StaticDriver,
+    warmupFrames: Int = 30,
+    measuredFrames: Int = 600
+) throws -> (averageMilliseconds: Double, percentile99Milliseconds: Double, maximumMilliseconds: Double) {
+    let view = SKView(frame: .init(origin: .zero, size: size))
+    view.preferredFramesPerSecond = 60
+    let scene = TetherstrikeScene()
+    scene.driver = driver
+    view.presentScene(scene)
+    scene.update(0)
+    for frame in 1...warmupFrames { scene.update(Double(frame) / 60) }
+
+    var durations: [Double] = []
+    durations.reserveCapacity(measuredFrames)
+    for frame in 1...measuredFrames {
+        let start = Date.timeIntervalSinceReferenceDate
+        scene.update(Double(warmupFrames + frame) / 60)
+        durations.append((Date.timeIntervalSinceReferenceDate - start) * 1_000)
+    }
+    guard !durations.isEmpty else { throw SnapshotFailure(description: "presentation timing produced no samples") }
+    let sorted = durations.sorted()
+    let percentileIndex = min(sorted.count - 1, Int((Double(sorted.count) * 0.99).rounded(.up)) - 1)
+    return (
+        durations.reduce(0, +) / Double(durations.count),
+        sorted[percentileIndex],
+        sorted.last ?? 0
+    )
+}
+
+@MainActor
 func runSnapshotChecks() throws {
     let catalog = try ContentLoader.bundled()
     let output = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("dist/snapshots", isDirectory: true)
@@ -105,11 +137,22 @@ func runSnapshotChecks() throws {
     guard stress.projectiles.count == 250 else { throw SnapshotFailure(description: "stress snapshot does not contain 250 projectiles") }
     let stressDriver = StaticDriver(snapshot: stress.snapshot(), settings: .init(highContrastProjectiles: true))
     let stressTime = try writeSnapshot(name: "stress-250-1440x900", size: .init(width: 1_440, height: 900), driver: stressDriver, output: output)
+    let presentationDriver = StaticDriver(snapshot: stress.snapshot(), settings: .init(highContrastProjectiles: true))
+    let presentationTiming = try measurePresentationUpdates(
+        size: .init(width: 1_440, height: 900),
+        driver: presentationDriver
+    )
     // GPU-to-CPU texture readback is intentionally not the presentation-frame metric;
     // the core verifier separately enforces the 33 ms simulation budget.
     if stressTime > 500 { throw SnapshotFailure(description: String(format: "250-projectile raster readback appears stalled: %.2f ms", stressTime)) }
+    if presentationTiming.averageMilliseconds >= 16.67 {
+        throw SnapshotFailure(description: String(format: "250-projectile presentation updates cannot sustain 60 Hz: %.2f ms average", presentationTiming.averageMilliseconds))
+    }
+    if presentationTiming.percentile99Milliseconds >= 33 {
+        throw SnapshotFailure(description: String(format: "250-projectile presentation update p99 exceeded 33 ms: %.2f ms", presentationTiming.percentile99Milliseconds))
+    }
 
-    print(String(format: "PASS: six SpriteKit snapshots at 960×600/1440×900; normal %.2f ms, 250-projectile %.2f ms", normalTime, stressTime))
+    print(String(format: "PASS: six SpriteKit snapshots at 960×600/1440×900; normal %.2f ms, 250-projectile readback %.2f ms; presentation update %.3f ms average, %.3f ms p99, %.3f ms maximum", normalTime, stressTime, presentationTiming.averageMilliseconds, presentationTiming.percentile99Milliseconds, presentationTiming.maximumMilliseconds))
     print("Snapshots: \(output.path)")
 }
 
