@@ -13,6 +13,11 @@ This folder is the source of truth for the native macOS game currently known as 
 - [Delivery plan](delivery-plan.md) — implementation gates, validation matrix, release prerequisites, and definition of done.
 - [Decision log](decision-log.md) — settled product and engineering decisions with their rationale.
 
+## Validation records
+
+- [Gate 0 development readiness](../validation/gate-0.md)
+- [Gates 1–4 implementation and local release qualification](../validation/gates-1-4.md)
+
 ## Approved concept
 
 ![Approved gameplay concept](assets/gameplay-concept.png)
@@ -32,4 +37,3 @@ The first complete release is a universal macOS 14+ app distributed in a Develop
 - [SpriteKit — Apple Developer Documentation](https://developer.apple.com/documentation/SpriteKit)
 - [Game Controller — Apple Developer Documentation](https://developer.apple.com/documentation/gamecontroller)
 - [Notarizing macOS software — Apple Developer Documentation](https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution)
-

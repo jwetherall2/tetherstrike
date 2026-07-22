@@ -2,26 +2,26 @@
 
 Version: 1.0.0 (build 1)
 
-Unsigned release-candidate code commit: `2205e9a70c0ca2ba97911803c88423b7863b7fb0`
-Unsigned DMG SHA-256: `e892a154b4d7d6372ad1e86c53f017336abd3afc088bdedcdcc5f3cf76b93360`
+Local release-candidate code commit: `10c735a6a6c439463c0aa6756517853db34cf04c`
+Local DMG SHA-256: `19344fd3d79adb886f14bdf5c6913508975eed87730c44c609bebe52a0efd24c`
 
-The checksum above identifies the locally verified unsigned candidate only. Developer ID signing and notarization alter the artifact; record the final public checksum after those steps.
+The checksum above identifies the locally verified ad-hoc-signed candidate only. Developer ID signing and notarization alter the artifact; record the final public checksum after those steps.
 
 ## Automated checks
 
 | Check | Status | Evidence |
 | --- | --- | --- |
-| Clean-checkout Swift 6 debug/release build | Pass | Fresh `git archive` of candidate `2205e9a`: `make check` and universal `make release-app` pass; the Xcode 26.6 native Release build and analysis also pass without signing secrets; the checked-in native UI target compiles for testing in its privacy-isolated `/tmp` Derived Data path |
+| Clean-checkout Swift 6 debug/release build | Pass | Fresh `git archive` of candidate `10c735a`: `make check`, universal `make release-dmg`, and `make release-verify` pass; the Xcode 26.6 native Release build and analysis also pass without signing secrets; the checked-in native UI target compiles for testing in its privacy-isolated `/tmp` Derived Data path |
 | Xcode Release analysis | Pass | `xcodebuild analyze` completes successfully for the native Release scheme with no analyzer findings. |
 | Core/content/campaign | Pass | `make check`: waves 1–99 on Rookie, Pilot, Ace; all boss phases; overflowing spawn schedules, drop weights, content scores, and runtime score awards are safely rejected or saturated |
 | Persistence integration | Pass | New, pause, death, retry, checkpoint, quit/resume, validated interrupted-write promotion, malformed/read-only recovery, semantic and structural corruption rejection, designed-checkpoint enforcement, duplicate score-ID rejection, unknown-difficulty rejection, backup-only startup reconstruction, malformed-primary replacement without backup poisoning, completion-slot preservation, scores |
 | Resource qualification | Pass | 26 approved ImageGen groups with prompts, source assets, taxonomy, and six-category review records; 128 runtime PNGs, seven compiled 1×/2× Retina atlases, 26 audio cues, 127.8 MB; enemy, mini-boss, and boss rendering metadata flows from validated content definitions |
 | Snapshot qualification | Pass | Six SpriteKit HUD/tether/boss/accessibility/stress rasters plus native title, all six briefings, focus-loss pause, checkpoint, ending, settings, save notices, and 3840×1620 fullscreen attachments generated and visually inspected |
 | 250-projectile simulation/presentation stress | Pass on Apple M4 development host | Clean optimized run: 0.005 ms maximum simulation tick; 0.607 ms average, 1.763 ms p99, and 2.795 ms maximum SpriteKit synchronization update across 600 measured frames; M1-class hardware result remains required |
-| Runtime footprint | Pass on Apple M4 development host | Native checkpoint fixture and unsigned Release launch measured approximately 70 MB RSS, below the 500 MB target |
-| Universal binary | Pass | 135 MB app; `lipo` reports `x86_64 arm64`. The packaged x86_64 executable launches under Rosetta with no loader or resource error output. |
+| Runtime footprint | Pass on Apple M4 development host | Native checkpoint fixture and ad-hoc-signed Release launch measured approximately 70 MB RSS, below the 500 MB target |
+| Universal binary | Pass | 135 MB sealed app; `lipo` reports `x86_64 arm64`. Both arm64 and packaged x86_64 executables remain running after startup, with no loader or resource error output. |
 | Runtime dependency and search-path audit | Pass | SwiftPM reports no external dependencies; `otool` reports only Apple system libraries/frameworks, `/usr/lib/swift`, and the bundle-local loader path. Packaging removes and rejects Xcode developer-directory `LC_RPATH` entries. |
-| Unsigned DMG construction/integrity | Pass | 127 MB UDZO image; `hdiutil verify` passed, the image mounts read-only with the app, Applications link, install guide, and production background, and both packaged executable slices launch without loader/resource errors |
+| Local DMG construction/integrity | Pass | Ad-hoc-signed 127 MB UDZO image; `make release-verify` validates the app and DMG seals, hardened-runtime flag, macOS 14 target, both architectures, dependency/search paths, sub-300 MB size, image checksum, read-only mount, mounted-app seal, Applications link, install guide, and production background |
 | Full XCTest/UI suite | Headless pass; native rerun pending unlocked GUI session | 55 SwiftPM tests pass (4 interaction journeys skipped in the headless runner by design), including continuous AppKit mouse-move delivery, a real `GameModel` one-fixed-step mouse response, direct pointer tracking, stale-pointer device handoff, modal gameplay-input gating, sparse binding repair, exclusive remapped pause controls, latched Game Controller Menu presses, relaunch window-size persistence, content-driven presentation metadata, overflow handling, and strict save validation. The prior `856b6ff` candidate passed 5/5 native macOS UI tests with zero skips or failures; the current candidate rerun cannot activate any application while the macOS login session is locked, and the unchanged prior commit reproduces the same XCTest activation failure in that session. |
 | Memory and concurrency sanitizers | Pass | All 55 Swift tests pass independently with AddressSanitizer and ThreadSanitizer, including the continuous-mouse and real app-level pointer response paths. AddressSanitizer also clears all 99 waves on Rookie, Pilot, and Ace plus the complete persistence integration journey; no sanitizer findings were reported. |
 
@@ -46,7 +46,8 @@ The checksum above identifies the locally verified unsigned candidate only. Deve
 
 | Step | Status | Evidence |
 | --- | --- | --- |
-| Developer ID app signature/hardened runtime | Blocked | `security find-identity -p codesigning` reports zero valid identities on this host |
+| Hardened runtime and bundle sealing | Pass locally | Credential-free packaging applies and verifies an ad-hoc app signature with `flags=0x10002(adhoc,runtime)`, an empty entitlement set, sealed resources, and a valid ad-hoc DMG signature; notarization preflight rejects this qualification signature before upload |
+| Developer ID app signature | Blocked | `security find-identity -p codesigning` reports zero valid identities on this host |
 | Signed DMG | Blocked | No Developer ID signing identity is installed |
 | Notary submission and staple | Blocked | Apple credentials/profile not supplied |
 | Gatekeeper assessment | Blocked | Requires notarized artifact |

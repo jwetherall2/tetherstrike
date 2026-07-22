@@ -1,0 +1,53 @@
+# Gates 1–4 validation record
+
+Date: 2026-07-22
+
+Qualified code candidate: `10c735a6a6c439463c0aa6756517853db34cf04c`
+
+Host: Mac16,10 (Apple M4), macOS 26.5.2
+
+Toolchain: Xcode 26.6 (build 17F113), Swift 6.3.3
+
+## Gate 1 — Five-wave vertical slice
+
+| Requirement | Result | Evidence |
+| --- | --- | --- |
+| Complete five-wave play path | Pass | The native title, campaign creation, briefing, gameplay, pause, death/retry, checkpoint, and title-return routes are connected without debug controls. Waves 1–5 are part of the same validated data-driven campaign used for all 99 waves. |
+| Core combat and HUD | Pass | Fixed-step movement, shield delay/regeneration, three primary tiers, missiles, bombs, claw collection, pickups, scoring, pause, tutorial prompts, and the complete SpriteKit HUD are covered by unit, presentation, snapshot, and integration checks. |
+| Keyboard, mouse, and controller normalization | Pass in automation | Keyboard bindings and remapping, continuous AppKit mouse tracking, fixed-step pointer response, controller state normalization, pause latching, device handoff, disconnect handling, and gameplay-input modal gating are covered by the 55-test suite. |
+| Checkpoint persistence | Pass | Death/retry, relaunch, designed block-start checkpoints, interrupted writes, backup recovery, corruption rejection, and score preservation pass integration coverage. |
+| Slice performance | Pass on development host | The optimized stress fixture remains below the 60 FPS frame budget on the Apple M4 qualification host. |
+
+## Gate 2 — Complete campaign systems
+
+| Requirement | Result | Evidence |
+| --- | --- | --- |
+| Complete authored campaign | Pass | Content validation accepts 99 continuous wave identifiers, six sector transitions, eight standard enemy families, three mini-boss families, and two major bosses; references, schedules, bounds, drop tables, checkpoint placement, and completion links are valid. |
+| Deterministic campaign reachability | Pass | `TetherstrikeCoreChecks --campaign` clears waves 1–99 on Rookie, Pilot, and Ace with no checkpoint retries. |
+| Boss progression | Pass | Automated checks enter every phase of the wave-49 and wave-99 bosses, defeat both, and validate the resulting checkpoint or ending state. |
+| Complete progression systems | Pass | Difficulty modifiers, formation paths, fire patterns, combo/score rules, weapon degradation, completion state, local scores, save migration/recovery, remapping, controller disconnect handling, and ending flow have automated coverage. |
+
+## Gate 3 — Final content and polish
+
+| Requirement | Result | Evidence |
+| --- | --- | --- |
+| Original production artwork | Pass | The asset audit validates 26 approved ImageGen groups, 26 preserved source assets, preserved prompts for every group, six-category review records, 128 runtime PNGs, and seven compiled 1×/2× Retina atlases. No Galactix artwork is present. |
+| Final presentation | Pass | Opening/title presentation, six briefings, checkpoint/ending flows, production HUD/UI, app icon, credits, legal notices, 26 original audio cues, and content-driven enemy/boss rendering metadata are integrated. |
+| Accessibility and display behavior | Pass in automation | High-contrast projectiles, reduced flashing, screen-shake control, audio mixing, keyboard remapping, readable 960×600 layouts, window-size persistence, fullscreen transitions, and accessibility snapshot variants pass automated checks. |
+| No production placeholders or broken assets | Pass | Resource, naming, reference, alpha, audio, artwork-provenance, and snapshot validators pass in `make check`; runtime content totals 127.8 MB. |
+
+## Gate 4 — Release qualification
+
+| Requirement | Result | Evidence |
+| --- | --- | --- |
+| Unit, content, integration, and snapshot validation | Pass | `swift test` passes 55 tests with zero failures; `make check` passes campaign, boss, persistence, art, audio, alpha, snapshot, dependency, and presentation checks. |
+| Memory and concurrency sanitizers | Pass | All 55 tests pass independently under AddressSanitizer and ThreadSanitizer. AddressSanitizer also clears the full three-difficulty campaign and persistence integration journey. |
+| Xcode native build | Pass | Release build and static analysis pass without signing secrets. The native UI test bundle compiles for testing. |
+| Clean-source reproducibility | Pass | A fresh `git archive` of the qualified candidate passes `make check`, `make release-dmg`, and `make release-verify`. |
+| Universal hardened release artifact | Pass locally | The 135 MB macOS 14+ app contains `arm64` and `x86_64`, uses only approved system dependencies/search paths, has sealed resources and an ad-hoc signature with `flags=0x10002(adhoc,runtime)`, and both slices remain running after startup. |
+| DMG construction and integrity | Pass locally | `make release-verify` validates the ad-hoc app and DMG signatures, hardened runtime, architecture, dependency/search paths, size, image integrity, read-only mounted layout, mounted-app seal, Applications link, install guide, and production background. The local DMG SHA-256 is `19344fd3d79adb886f14bdf5c6913508975eed87730c44c609bebe52a0efd24c`. |
+| Stress performance | Pass on development host | A 250-projectile optimized fixture recorded a 0.005 ms maximum simulation tick and a 2.795 ms maximum SpriteKit synchronization update across 600 measured frames on Apple M4. |
+
+## Public release inputs
+
+Developer ID signing, notarization/stapling, Gatekeeper verification of a quarantined download, clean-account installation, physical Extended-profile controller validation, M1-class hardware qualification, and the recorded manual campaign remain external release-handoff activities. The credential-free notarization preflight deliberately rejects the local ad-hoc artifact before upload.
