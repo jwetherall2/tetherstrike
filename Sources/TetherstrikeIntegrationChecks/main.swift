@@ -82,6 +82,31 @@ func runIntegrationChecks() throws {
     let malformedData = try Data(contentsOf: malformedStore.primaryURL)
     try require(malformedData == Data("{".utf8), "malformed primary was overwritten")
 
+    var replacement = SaveData()
+    replacement.campaigns[.ace] = CampaignSlot(checkpoint: .init(nextWave: 11, campaignSeed: 0xC0FFEE, bankedScore: 12_345))
+    try malformedStore.save(replacement)
+    let replacedPrimary = loadedSave(from: try malformedStore.load())
+    try require(replacedPrimary == replacement, "valid save did not replace malformed primary")
+    let preservedMalformedData = try Data(contentsOf: malformedStore.corruptURL)
+    try require(preservedMalformedData == Data("{".utf8), "malformed primary was not preserved separately")
+    let backupVerificationDirectory = directory.appendingPathComponent("backup-verification", isDirectory: true)
+    try manager.createDirectory(at: backupVerificationDirectory, withIntermediateDirectories: true)
+    let replacementBackup = SaveStore(directory: backupVerificationDirectory)
+    try manager.copyItem(at: malformedStore.backupURL, to: replacementBackup.primaryURL)
+    let backupAfterReplacement = loadedSave(from: try replacementBackup.load())
+    try require(backupAfterReplacement == replacement, "backup was poisoned while replacing malformed primary")
+
+    let readOnlyWriteDirectory = directory.appendingPathComponent("read-only-write", isDirectory: true)
+    try manager.createDirectory(at: readOnlyWriteDirectory, withIntermediateDirectories: true)
+    try manager.setAttributes([.posixPermissions: 0o500], ofItemAtPath: readOnlyWriteDirectory.path)
+    do {
+        try SaveStore(directory: readOnlyWriteDirectory).save(replacement)
+        throw IntegrationFailure(description: "read-only directory accepted a save")
+    } catch let error as IntegrationFailure {
+        throw error
+    } catch { }
+    try manager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: readOnlyWriteDirectory.path)
+
     let catalog = try ContentLoader.bundled()
     let newCheckpoint = Checkpoint(campaignSeed: 0xCAFE)
     var newGame = try GameSimulation(catalog: catalog, difficulty: .pilot, checkpoint: newCheckpoint)
@@ -137,7 +162,7 @@ func runIntegrationChecks() throws {
     )
     try require(newlyCompleted.completed, "completed simulation was not stored as completed")
 
-    print("PASS: new game, pause, death, retry, checkpoint, quit, resume, malformed/read-only save recovery, completion, and score recording")
+    print("PASS: new game, pause, death, retry, checkpoint, quit, resume, malformed/read-only save recovery and replacement, completion, and score recording")
 }
 
 extension Optional {

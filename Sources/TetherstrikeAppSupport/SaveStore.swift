@@ -24,6 +24,7 @@ public struct SaveStore: Sendable {
     public let directory: URL
     public var primaryURL: URL { directory.appendingPathComponent("save.json") }
     public var backupURL: URL { directory.appendingPathComponent("save.backup.json") }
+    public var corruptURL: URL { directory.appendingPathComponent("save.corrupt.json") }
     private var temporaryURL: URL { directory.appendingPathComponent("save.pending.json") }
 
     public init(directory: URL? = nil) {
@@ -42,7 +43,6 @@ public struct SaveStore: Sendable {
         } catch {
             guard manager.fileExists(atPath: backupURL.path) else { throw error }
             let backup = try decode(Data(contentsOf: backupURL))
-            let corruptURL = directory.appendingPathComponent("save.corrupt.json")
             do {
                 try? manager.removeItem(at: corruptURL)
                 try manager.moveItem(at: primaryURL, to: corruptURL)
@@ -71,9 +71,20 @@ public struct SaveStore: Sendable {
 
         _ = try decode(Data(contentsOf: temporaryURL))
         if manager.fileExists(atPath: primaryURL.path) {
-            try? manager.removeItem(at: backupURL)
-            try manager.copyItem(at: primaryURL, to: backupURL)
-            _ = try manager.replaceItemAt(primaryURL, withItemAt: temporaryURL)
+            let existingData = try Data(contentsOf: primaryURL)
+            if (try? decode(existingData)) != nil {
+                try? manager.removeItem(at: backupURL)
+                try manager.copyItem(at: primaryURL, to: backupURL)
+                _ = try manager.replaceItemAt(primaryURL, withItemAt: temporaryURL)
+            } else {
+                // Preserve an unreadable primary before atomically replacing it, and never
+                // rotate malformed bytes into the recovery backup.
+                try? manager.removeItem(at: corruptURL)
+                try manager.copyItem(at: primaryURL, to: corruptURL)
+                _ = try manager.replaceItemAt(primaryURL, withItemAt: temporaryURL)
+                try? manager.removeItem(at: backupURL)
+                try manager.copyItem(at: primaryURL, to: backupURL)
+            }
         } else {
             try manager.moveItem(at: temporaryURL, to: primaryURL)
             try manager.copyItem(at: primaryURL, to: backupURL)

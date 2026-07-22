@@ -143,7 +143,101 @@ final class UITestContract: XCTestCase {
     }
 
     @MainActor
-    private func application(saveName: String) throws -> XCUIApplication {
+    func testNativeSaveRecoveryMigrationAndReadOnlyWarnings() throws {
+        try requireNativeUITestTarget()
+        continueAfterFailure = false
+        let manager = FileManager.default
+        var temporaryDirectories: [URL] = []
+        var launchedApplications: [XCUIApplication] = []
+        defer {
+            for application in launchedApplications.reversed() where application.state != .notRunning {
+                application.terminate()
+            }
+            for directory in temporaryDirectories {
+                try? manager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: directory.path)
+                try? manager.removeItem(at: directory)
+            }
+        }
+
+        let recoveryDirectory = temporarySaveDirectory(named: "backup-recovery")
+        temporaryDirectories.append(recoveryDirectory)
+        try manager.createDirectory(at: recoveryDirectory, withIntermediateDirectories: true)
+        var backupSave = SaveData()
+        backupSave.campaigns[.pilot] = CampaignSlot(
+            checkpoint: .init(nextWave: 6, campaignSeed: 0xBAC0, bankedScore: 9_000, inventory: .init(missiles: 4, bombs: 3), weaponTier: .twin)
+        )
+        try Data("not-json".utf8).write(to: recoveryDirectory.appendingPathComponent("save.json"))
+        try encodedSave(backupSave).write(to: recoveryDirectory.appendingPathComponent("save.backup.json"))
+        let recoveryApp = try application(saveName: "backup-recovery", saveDirectory: recoveryDirectory)
+        launchedApplications.append(recoveryApp)
+        recoveryApp.launch()
+        recoveryApp.activate()
+        XCTAssertTrue(recoveryApp.staticTexts["Save Notice"].waitForExistence(timeout: 20))
+        XCTAssertTrue(manager.fileExists(atPath: recoveryDirectory.appendingPathComponent("save.corrupt.json").path))
+        XCTAssertEqual(
+            try Data(contentsOf: recoveryDirectory.appendingPathComponent("save.json")),
+            try Data(contentsOf: recoveryDirectory.appendingPathComponent("save.backup.json"))
+        )
+        attach(recoveryApp, name: "save-backup-recovery-notice")
+        terminateAndWait(recoveryApp)
+
+        let malformedDirectory = temporarySaveDirectory(named: "malformed-primary")
+        temporaryDirectories.append(malformedDirectory)
+        try manager.createDirectory(at: malformedDirectory, withIntermediateDirectories: true)
+        let malformedBytes = Data("{".utf8)
+        try malformedBytes.write(to: malformedDirectory.appendingPathComponent("save.json"))
+        let malformedApp = try application(saveName: "malformed-primary", saveDirectory: malformedDirectory)
+        launchedApplications.append(malformedApp)
+        malformedApp.launch()
+        malformedApp.activate()
+        XCTAssertTrue(malformedApp.staticTexts["Save Notice"].waitForExistence(timeout: 20))
+        XCTAssertEqual(try Data(contentsOf: malformedDirectory.appendingPathComponent("save.json")), malformedBytes)
+        attach(malformedApp, name: "save-malformed-primary-notice")
+        terminateAndWait(malformedApp)
+
+        let migrationDirectory = temporarySaveDirectory(named: "migration")
+        temporaryDirectories.append(migrationDirectory)
+        try manager.createDirectory(at: migrationDirectory, withIntermediateDirectories: true)
+        var legacy = SaveData(schemaVersion: 1)
+        legacy.campaigns[.pilot] = CampaignSlot(checkpoint: .init(nextWave: 6, campaignSeed: 0x1E6A_C7))
+        try encodedSave(legacy).write(to: migrationDirectory.appendingPathComponent("save.json"))
+        let migrationApp = try application(saveName: "migration", saveDirectory: migrationDirectory)
+        launchedApplications.append(migrationApp)
+        migrationApp.launch()
+        migrationApp.activate()
+        XCTAssertTrue(migrationApp.buttons["Continue"].waitForExistence(timeout: 20))
+        migrationApp.buttons["Continue"].click()
+        XCTAssertTrue(migrationApp.buttons["title-menu-new-campaign"].waitForExistence(timeout: 10))
+        migrationApp.buttons["title-menu-new-campaign"].click()
+        migrationApp.buttons["difficulty-rookie"].click()
+        XCTAssertTrue(migrationApp.buttons["Begin"].waitForExistence(timeout: 10))
+        terminateAndWait(migrationApp)
+        let migratedObject = try JSONSerialization.jsonObject(with: Data(contentsOf: migrationDirectory.appendingPathComponent("save.json"))) as? [String: Any]
+        XCTAssertEqual(migratedObject?["schemaVersion"] as? Int, SaveData.currentSchemaVersion)
+
+        let readOnlyDirectory = temporarySaveDirectory(named: "read-only")
+        temporaryDirectories.append(readOnlyDirectory)
+        try manager.createDirectory(at: readOnlyDirectory, withIntermediateDirectories: true)
+        let readOnlySeed = try encodedSave(SaveData())
+        try readOnlySeed.write(to: readOnlyDirectory.appendingPathComponent("save.json"))
+        try manager.setAttributes([.posixPermissions: 0o500], ofItemAtPath: readOnlyDirectory.path)
+        let readOnlyApp = try application(saveName: "read-only", saveDirectory: readOnlyDirectory)
+        launchedApplications.append(readOnlyApp)
+        readOnlyApp.launch()
+        readOnlyApp.activate()
+        XCTAssertTrue(readOnlyApp.buttons["Continue"].waitForExistence(timeout: 20))
+        readOnlyApp.buttons["Continue"].click()
+        readOnlyApp.buttons["title-menu-new-campaign"].click()
+        readOnlyApp.buttons["difficulty-rookie"].click()
+        XCTAssertTrue(readOnlyApp.staticTexts["Save Notice"].waitForExistence(timeout: 10))
+        XCTAssertEqual(try Data(contentsOf: readOnlyDirectory.appendingPathComponent("save.json")), readOnlySeed)
+        attach(readOnlyApp, name: "save-read-only-warning")
+        try manager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: readOnlyDirectory.path)
+        terminateAndWait(readOnlyApp)
+    }
+
+    @MainActor
+    private func application(saveName: String, saveDirectory: URL? = nil) throws -> XCUIApplication {
         let app: XCUIApplication
 #if TETHERSTRIKE_XCODE_UI_TESTS
         let productsDirectory = Bundle(for: UITestContract.self).bundleURL
@@ -166,9 +260,26 @@ final class UITestContract: XCTestCase {
             "-highContrastProjectiles", "NO",
             "-reducedFlashing", "NO",
         ]
-        let sandboxName = "TetherstrikeUI-\(saveName)-\(UUID().uuidString)"
-        app.launchEnvironment["TETHERSTRIKE_SAVE_DIRECTORY"] = FileManager.default.temporaryDirectory.appendingPathComponent(sandboxName, isDirectory: true).path
+        let directory = saveDirectory ?? temporarySaveDirectory(named: saveName)
+        app.launchEnvironment["TETHERSTRIKE_SAVE_DIRECTORY"] = directory.path
         return app
+    }
+
+    private func temporarySaveDirectory(named name: String) -> URL {
+        FileManager.default.temporaryDirectory.appendingPathComponent("TetherstrikeUI-\(name)-\(UUID().uuidString)", isDirectory: true)
+    }
+
+    private func encodedSave(_ save: SaveData) throws -> Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
+        encoder.dateEncodingStrategy = .iso8601
+        return try encoder.encode(save)
+    }
+
+    @MainActor
+    private func terminateAndWait(_ app: XCUIApplication) {
+        app.terminate()
+        _ = app.wait(for: .notRunning, timeout: 10)
     }
 
     private func requireNativeUITestTarget() throws {
