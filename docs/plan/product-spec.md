@@ -113,6 +113,8 @@ All difficulties use identical waves, bosses, story content, and drops.
 - Every major screen uses the same authored command-interface grammar: atmospheric backdrop, eyebrow and heading, bordered console surfaces, concise telemetry chips, explicit state lights, and one visually dominant next action.
 - Gameplay side rails are functional cockpit consoles rather than decoration. The left prioritizes vessel health, primary/tether state, and banked-versus-exposed score; the right prioritizes mission progress, live threats/combo, and ordnance. Contextual edge pulses and callouts communicate changes without duplicating the arena.
 - Impact, shield recharge/damage, missile, bomb, tether capture, pickup, wave-clear, and boss-phase feedback must remain brief, reduced-flash aware, and subordinate to projectile/enemy readability.
+- Score changes acknowledge exact value and chain state inside the telemetry rail rather than over the combat arena. Screen transitions animate only a non-interactive wash over the newly selected screen, never overlapping two command subscribers, and use shorter/dimmer timing when reduced flashing is enabled.
+- Pointer, keyboard, and controller activation of each primary journey action uses the same concise confirmation sound; navigation changes use the established move cue without sounding continuously during sliders.
 
 ## Accessibility and settings
 
