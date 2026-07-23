@@ -27,6 +27,25 @@ final class PresentationTests: XCTestCase {
         )
     }
 
+    func testCheckpointLedgerReportsExposureAndRelayProximity() {
+        XCTAssertEqual(
+            CheckpointLedgerPresentation.note(wave: 84, score: 1_000, bankedScore: 1_000),
+            "✓ NO SCORE EXPOSED"
+        )
+        XCTAssertEqual(
+            CheckpointLedgerPresentation.note(wave: 81, score: 1_475, bankedScore: 1_000),
+            "△ RELAY IN 4 WAVES"
+        )
+        XCTAssertEqual(
+            CheckpointLedgerPresentation.note(wave: 84, score: 1_475, bankedScore: 1_000),
+            "△ BANKS ON CLEAR"
+        )
+        XCTAssertEqual(
+            CheckpointLedgerPresentation.note(wave: 99, score: 1_475, bankedScore: 1_000),
+            "◇ FINAL SCORE PENDING"
+        )
+    }
+
     @MainActor
     func testEssentialHUDLabelsStayInsideConsoleFrames() throws {
         var game = try GameSimulation(catalog: ContentLoader.bundled(), difficulty: .pilot, seed: 0x48_55_44)
@@ -94,7 +113,7 @@ final class PresentationTests: XCTestCase {
         XCTAssertEqual(try label("combo", in: scene).text, "COMBO  ×3")
         XCTAssertEqual(try label("comboState", in: scene).text, "CHAIN ACTIVE")
         XCTAssertEqual(try label("sectorProgress", in: scene).text, "SECTOR NODE  1 / 16")
-        XCTAssertEqual(try label("ledgerNote", in: scene).text, "△ BANKS AT NEXT RELAY")
+        XCTAssertEqual(try label("ledgerNote", in: scene).text, "△ BANKS ON CLEAR")
         XCTAssertEqual(try label("inbound", in: scene).text, "INBOUND FIRE  0")
     }
 

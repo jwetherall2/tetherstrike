@@ -25,6 +25,17 @@ enum PrimaryWeaponFeedback {
     }
 }
 
+enum CheckpointLedgerPresentation {
+    static func note(wave: Int, score: Int, bankedScore: Int) -> String {
+        guard score > bankedScore else { return "✓ NO SCORE EXPOSED" }
+        guard let nextRelayWave = Checkpoint.designedStartWaves.filter({ $0 > wave }).min() else {
+            return "◇ FINAL SCORE PENDING"
+        }
+        let wavesRemaining = nextRelayWave - wave
+        return wavesRemaining == 1 ? "△ BANKS ON CLEAR" : "△ RELAY IN \(wavesRemaining) WAVES"
+    }
+}
+
 @MainActor
 public final class TetherstrikeScene: SKScene {
     public weak var driver: (any GameSceneDriver)?
@@ -371,7 +382,14 @@ private final class SnapshotRenderer {
         case .lastVector: 99
         }
         labels["sectorProgress"]?.text = "SECTOR NODE  \(data.wave - sectorStart + 1) / \(sectorEnd - sectorStart + 1)"
-        labels["ledgerNote"]?.text = data.score == data.bankedScore ? "✓ NO SCORE EXPOSED" : "△ BANKS AT NEXT RELAY"
+        labels["ledgerNote"]?.text = CheckpointLedgerPresentation.note(
+            wave: data.wave,
+            score: data.score,
+            bankedScore: data.bankedScore
+        )
+        labels["ledgerNote"]?.fontColor = data.score > data.bankedScore
+            ? .systemYellow.withAlphaComponent(0.78)
+            : .cyan.withAlphaComponent(0.62)
         labels["comboState"]?.text = data.combo > 1 ? "CHAIN ACTIVE" : "CHAIN STABLE"
 
         for (index, pip) in weaponTierPips.enumerated() {
