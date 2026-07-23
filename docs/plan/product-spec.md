@@ -128,7 +128,7 @@ All difficulties use identical waves, bosses, story content, and drops.
 - Remappable actions, high-contrast projectile mode, reduced flashing, and screen-shake intensity from off to full.
 - Separate master, music, and effects volume controls.
 - Windowed/fullscreen selection and remembered window size.
-- At the 960×600 minimum, scrollable configuration surfaces must identify that keyboard and gamepad bindings continue below the immediately visible system controls.
+- At the 960×600 minimum and larger 16:10 sizes, scrollable configuration surfaces must use a persistent non-color heading cue to identify the keyboard/gamepad binding deck below the immediately visible system controls; the cue must not obscure interactive rows.
 - All essential state is conveyed by shape, symbol, number, or text as well as color; this includes shield condition/recharge, tether travel/state, difficulty threat, score exposure, sector progress, combo state, and ordnance stock.
 
 ## Explicit non-goals for version 1
