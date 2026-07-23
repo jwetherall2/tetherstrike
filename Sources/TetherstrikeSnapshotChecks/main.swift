@@ -273,7 +273,14 @@ func runSnapshotChecks() throws {
     _ = try autoreleasepool {
         try writeSnapshot(name: "boss-1440x900", size: .init(width: 1_440, height: 900), driver: bossDriver, output: output)
     }
-    let phaseChangeDriver = StaticDriver(snapshot: boss.snapshot(), events: [.bossPhaseChanged(id: "snapshot-boss", phase: 1)])
+    var phaseChangeSnapshot = boss.snapshot()
+    guard let phaseBossIndex = phaseChangeSnapshot.enemies.firstIndex(where: { $0.bossID != nil }) else {
+        throw SnapshotFailure(description: "boss phase snapshot has no boss")
+    }
+    phaseChangeSnapshot.enemies[phaseBossIndex].bossPhase = 1
+    phaseChangeSnapshot.enemies[phaseBossIndex].health = phaseChangeSnapshot.enemies[phaseBossIndex].maxHealth * 0.48
+    phaseChangeSnapshot.hud.bossHealthFraction = 0.48
+    let phaseChangeDriver = StaticDriver(snapshot: phaseChangeSnapshot, events: [.bossPhaseChanged(id: "snapshot-boss", phase: 1)])
     _ = try autoreleasepool {
         try writeSnapshot(name: "boss-phase-960x600", size: .init(width: 960, height: 600), driver: phaseChangeDriver, output: output)
     }

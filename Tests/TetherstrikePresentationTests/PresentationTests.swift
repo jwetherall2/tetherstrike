@@ -47,6 +47,36 @@ final class PresentationTests: XCTestCase {
     }
 
     @MainActor
+    func testBossStatusKeepsAuthoritativePhaseVisible() throws {
+        var game = try GameSimulation(
+            catalog: ContentLoader.bundled(),
+            difficulty: .ace,
+            checkpoint: .init(nextWave: 49, campaignSeed: 0x42_4F_53_53)
+        )
+        for _ in 0..<100 { game.advance(input: .init()) }
+        var snapshot = game.snapshot()
+        let bossIndex = try XCTUnwrap(snapshot.enemies.firstIndex(where: { $0.bossID != nil }))
+        snapshot.enemies[bossIndex].bossPhase = 1
+        snapshot.hud.bossHealthFraction = 0.48
+
+        XCTAssertEqual(BossStatusPresentation.label(for: snapshot), "BOSS  PHASE 2  48%")
+        XCTAssertEqual(BossStatusPresentation.label(for: try GameSimulation(catalog: ContentLoader.bundled()).snapshot()), "")
+
+        let driver = HUDLayoutDriver(snapshot: snapshot)
+        let view = SKView(frame: .init(x: 0, y: 0, width: 960, height: 600))
+        let scene = TetherstrikeScene()
+        scene.driver = driver
+        view.presentScene(scene)
+        scene.update(0)
+        let bossLabel = try label("boss", in: scene)
+        XCTAssertEqual(bossLabel.text, "BOSS  PHASE 2  48%")
+        XCTAssertTrue(
+            CGRect(x: Arena.minX, y: Arena.minY, width: Arena.maxX - Arena.minX, height: Arena.maxY - Arena.minY)
+                .contains(bossLabel.calculateAccumulatedFrame())
+        )
+    }
+
+    @MainActor
     func testEssentialHUDLabelsStayInsideConsoleFrames() throws {
         var game = try GameSimulation(catalog: ContentLoader.bundled(), difficulty: .pilot, seed: 0x48_55_44)
         for _ in 0..<40 { game.advance(input: .init(isFiring: true)) }

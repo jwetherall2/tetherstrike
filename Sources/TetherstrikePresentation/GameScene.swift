@@ -36,6 +36,15 @@ enum CheckpointLedgerPresentation {
     }
 }
 
+enum BossStatusPresentation {
+    static func label(for snapshot: GameSnapshot) -> String {
+        guard let healthFraction = snapshot.hud.bossHealthFraction else { return "" }
+        let phase = max(0, snapshot.enemies.first(where: { $0.bossID != nil })?.bossPhase ?? 0) + 1
+        let healthPercent = Int((min(max(healthFraction, 0), 1) * 100).rounded(.down))
+        return "BOSS  PHASE \(phase)  \(healthPercent)%"
+    }
+}
+
 @MainActor
 public final class TetherstrikeScene: SKScene {
     public weak var driver: (any GameSceneDriver)?
@@ -329,7 +338,7 @@ private final class SnapshotRenderer {
         labels["missiles"]?.text = "MISSILES  \(data.missiles)"
         labels["bombs"]?.text = "BOMBS  \(data.bombs)"
         labels["combo"]?.text = "COMBO  ×\(max(data.combo, 1))"
-        labels["boss"]?.text = data.bossHealthFraction.map { "BOSS  \(Int($0 * 100))%" } ?? ""
+        labels["boss"]?.text = BossStatusPresentation.label(for: snapshot)
         let isRecharging = data.shield < 100 && snapshot.player.lastHitTick.map { snapshot.tick - $0 >= 120 } == true
         let shieldStatus: String
         let shieldStatusColor: SKColor
