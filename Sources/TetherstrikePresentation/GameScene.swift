@@ -153,6 +153,8 @@ private final class SnapshotRenderer {
             events,
             tick: snapshot.tick,
             tetherHeadPosition: .init(x: renderedPlayerPosition.x, y: renderedClawHeadY),
+            previousSnapshot: prior,
+            currentSnapshot: snapshot,
             scene: scene
         )
         player.texture = texture(named: snapshot.tick <= hitUntilTick ? "player-hit" : "player-tier-\(snapshot.player.weaponTier.rawValue)")
@@ -413,7 +415,14 @@ private final class SnapshotRenderer {
         }
     }
 
-    private func consume(_ events: [GameEvent], tick: Int, tetherHeadPosition: CGPoint, scene: SKScene) {
+    private func consume(
+        _ events: [GameEvent],
+        tick: Int,
+        tetherHeadPosition: CGPoint,
+        previousSnapshot: GameSnapshot?,
+        currentSnapshot: GameSnapshot,
+        scene: SKScene
+    ) {
         for event in events {
             switch event {
             case .primaryFired(let tier):
@@ -449,7 +458,7 @@ private final class SnapshotRenderer {
                 pulseRail(leftAlertEdge, color: .cyan)
                 makeTetherCaptureFeedback(kind: kind, at: tetherHeadPosition)
             case .pickupCollected(let kind):
-                makePlayerCallout("+ \(kind.rawValue.uppercased())", color: .systemGreen)
+                makePickupFeedback(kind: kind, previous: previousSnapshot, current: currentSnapshot)
             case .enemyDestroyed(let id, let presentationID):
                 if let position = enemyNodes[id]?.position {
                     makeDestructionSprite(named: "\(presentationID)-destroy", at: position, size: enemyNodes[id]?.size ?? .init(width: 72, height: 72))
@@ -917,6 +926,62 @@ private final class SnapshotRenderer {
         }
     }
 
+    private func makePickupFeedback(kind: PickupKind, previous: GameSnapshot?, current: GameSnapshot) {
+        let message: String
+        let position: CGPoint
+        let emphasizedLabel: String
+        let rail: SKShapeNode
+        switch kind {
+        case .weapon:
+            let delta = previous.map { max(0, current.hud.weaponTier.rawValue - $0.hud.weaponTier.rawValue) }
+            message = delta.map { $0 > 0 ? "PRIMARY +\($0)" : "PRIMARY MAX" } ?? "PRIMARY UPDATED"
+            position = .init(x: 117, y: 510)
+            emphasizedLabel = "weapon"
+            rail = leftAlertEdge
+        case .shield:
+            let delta = previous.map { max(0, Int((current.hud.shield - $0.hud.shield).rounded())) }
+            message = delta.map { $0 > 0 ? "SHIELD +\($0)" : "SHIELD FULL" } ?? "SHIELD RESTORED"
+            position = .init(x: 117, y: 790)
+            emphasizedLabel = "shield"
+            rail = leftAlertEdge
+        case .missile:
+            let delta = previous.map { max(0, current.hud.missiles - $0.hud.missiles) }
+            message = delta.map { $0 > 0 ? "MISSILES +\($0)" : "MISSILES FULL" } ?? "MISSILES LOADED"
+            position = .init(x: 1_323, y: 285)
+            emphasizedLabel = "missiles"
+            rail = rightAlertEdge
+        case .bomb:
+            let delta = previous.map { max(0, current.hud.bombs - $0.hud.bombs) }
+            message = delta.map { $0 > 0 ? "BOMBS +\($0)" : "BOMBS FULL" } ?? "BOMBS LOADED"
+            position = .init(x: 1_323, y: 285)
+            emphasizedLabel = "bombs"
+            rail = rightAlertEdge
+        }
+
+        pulseRail(rail, color: .systemGreen)
+        hud.childNode(withName: "hud-pickup-feedback")?.removeFromParent()
+        let label = SKLabelNode(fontNamed: "Menlo-Bold")
+        label.name = "hud-pickup-feedback"
+        label.text = message
+        label.fontSize = 11
+        label.fontColor = settings.highContrastProjectiles ? .white : .systemGreen
+        label.horizontalAlignmentMode = .center
+        label.verticalAlignmentMode = .center
+        label.position = position
+        label.zPosition = 94
+        label.alpha = settings.reducedFlashing ? 0.68 : 1
+        hud.addChild(label)
+        if settings.reducedFlashing {
+            label.run(.sequence([.wait(forDuration: 0.28), .fadeOut(withDuration: 0.32), .removeFromParent()]))
+        } else {
+            labels[emphasizedLabel]?.run(.sequence([.scale(to: 1.08, duration: 0.07), .scale(to: 1, duration: 0.14)]))
+            label.run(.sequence([
+                .group([.moveBy(x: 0, y: 4, duration: 0.6), .sequence([.wait(forDuration: 0.24), .fadeOut(withDuration: 0.36)])]),
+                .removeFromParent(),
+            ]))
+        }
+    }
+
     private func makeImpactSpark(at position: CGPoint, boss: Bool) {
         let reduced = settings.reducedFlashing
         let ring = SKShapeNode(circleOfRadius: boss ? 11 : 7)
@@ -954,29 +1019,6 @@ private final class SnapshotRenderer {
                 .removeFromParent()
             ]))
         }
-    }
-
-    private func makePlayerCallout(_ text: String, color: SKColor) {
-        makeArenaCallout(text, color: color, x: player.position.x, y: player.position.y + 72, compact: true)
-    }
-
-    private func makeArenaCallout(_ text: String, color: SKColor, x: CGFloat = 720, y: CGFloat, compact: Bool = false) {
-        let label = SKLabelNode(fontNamed: "Menlo-Bold")
-        label.name = "arena-callout"
-        label.text = text
-        label.fontSize = compact ? 13 : 24
-        label.fontColor = color
-        label.horizontalAlignmentMode = .center
-        label.verticalAlignmentMode = .center
-        label.position = .init(x: x, y: y)
-        label.zPosition = 92
-        effects.addChild(label)
-        let rise: CGFloat = compact ? 18 : 28
-        let duration = compact ? 0.65 : 0.9
-        label.run(.sequence([
-            .group([.moveBy(x: 0, y: rise, duration: duration), .sequence([.wait(forDuration: duration * 0.45), .fadeOut(withDuration: duration * 0.55)])]),
-            .removeFromParent()
-        ]))
     }
 
     private func makeMajorAnnouncement(

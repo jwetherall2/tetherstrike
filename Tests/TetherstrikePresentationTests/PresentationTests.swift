@@ -426,6 +426,71 @@ final class PresentationTests: XCTestCase {
     }
 
     @MainActor
+    func testPickupApplicationReportsExactDeltaInOwningConsole() throws {
+        let game = try GameSimulation(catalog: ContentLoader.bundled(), difficulty: .pilot, seed: 0x50_49_43_4B)
+        var missileBefore = game.snapshot()
+        missileBefore.player.inventory.missiles = 1
+        missileBefore.hud.missiles = 1
+        var missileAfter = missileBefore
+        missileAfter.player.inventory.missiles = 3
+        missileAfter.hud.missiles = 3
+        let missileDriver = HUDLayoutDriver(snapshot: missileBefore)
+        let missileView = SKView(frame: .init(x: 0, y: 0, width: 960, height: 600))
+        let missileScene = TetherstrikeScene()
+        missileScene.driver = missileDriver
+        missileView.presentScene(missileScene)
+        missileScene.update(0)
+        missileDriver.currentSnapshot = missileAfter
+        missileDriver.events = [.pickupCollected(.missile)]
+        missileScene.update(1.0 / 60.0)
+
+        let missileFeedback = try XCTUnwrap(missileScene.childNode(withName: "//hud-pickup-feedback") as? SKLabelNode)
+        XCTAssertEqual(missileFeedback.text, "MISSILES +2")
+        XCTAssertTrue(missileFeedback.hasActions())
+        XCTAssertTrue(CGRect(x: 1_238, y: 70, width: 170, height: 270).contains(missileFeedback.calculateAccumulatedFrame()))
+        XCTAssertTrue(try label("missiles", in: missileScene).hasActions())
+        XCTAssertTrue(try XCTUnwrap(missileScene.childNode(withName: "//hud-right-alert-edge")).hasActions())
+        XCTAssertFalse(missileScene["//arena-callout"].compactMap { $0 as? SKLabelNode }.contains { $0.text == "+ MISSILE" })
+
+        var shieldBefore = game.snapshot()
+        shieldBefore.player.shield = 50
+        shieldBefore.hud.shield = 50
+        var shieldAfter = shieldBefore
+        shieldAfter.player.shield = 85
+        shieldAfter.hud.shield = 85
+        let shieldDriver = HUDLayoutDriver(snapshot: shieldBefore)
+        shieldDriver.presentationSettings = .init(highContrastProjectiles: true, reducedFlashing: true, screenShake: 0)
+        let shieldView = SKView(frame: .init(x: 0, y: 0, width: 960, height: 600))
+        let shieldScene = TetherstrikeScene()
+        shieldScene.driver = shieldDriver
+        shieldView.presentScene(shieldScene)
+        shieldScene.update(0)
+        shieldDriver.currentSnapshot = shieldAfter
+        shieldDriver.events = [.pickupCollected(.shield)]
+        shieldScene.update(1.0 / 60.0)
+
+        let shieldFeedback = try XCTUnwrap(shieldScene.childNode(withName: "//hud-pickup-feedback") as? SKLabelNode)
+        XCTAssertEqual(shieldFeedback.text, "SHIELD +35")
+        XCTAssertLessThanOrEqual(shieldFeedback.alpha, 0.681)
+        XCTAssertTrue(CGRect(x: 32, y: 678, width: 170, height: 164).contains(shieldFeedback.calculateAccumulatedFrame()))
+        XCTAssertFalse(try label("shield", in: shieldScene).hasActions())
+        XCTAssertTrue(try XCTUnwrap(shieldScene.childNode(withName: "//hud-left-alert-edge")).hasActions())
+
+        var weaponBefore = game.snapshot()
+        weaponBefore.player.weaponTier = .quad
+        weaponBefore.hud.weaponTier = .quad
+        let weaponDriver = HUDLayoutDriver(snapshot: weaponBefore)
+        let weaponView = SKView(frame: .init(x: 0, y: 0, width: 960, height: 600))
+        let weaponScene = TetherstrikeScene()
+        weaponScene.driver = weaponDriver
+        weaponView.presentScene(weaponScene)
+        weaponScene.update(0)
+        weaponDriver.events = [.pickupCollected(.weapon)]
+        weaponScene.update(1.0 / 60.0)
+        XCTAssertEqual((weaponScene.childNode(withName: "//hud-pickup-feedback") as? SKLabelNode)?.text, "PRIMARY MAX")
+    }
+
+    @MainActor
     private func label(_ key: String, in scene: SKScene) throws -> SKLabelNode {
         try XCTUnwrap(scene.childNode(withName: "//hud-label-\(key)") as? SKLabelNode)
     }
