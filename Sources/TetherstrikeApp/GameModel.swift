@@ -12,6 +12,15 @@ enum GameOverlay: Equatable {
     case tutorial(Int), paused, controllerDisconnected, checkpoint(Checkpoint), gameOver
 }
 
+struct ContinueCampaignSummary: Equatable {
+    let difficulty: Difficulty
+    let nextWave: Int
+
+    var titleValue: String {
+        "\(difficulty.displayName.uppercased()) / W\(String(format: "%02d", nextWave))"
+    }
+}
+
 enum GameplayInputPolicy {
     static func allowsInput(while overlay: GameOverlay?) -> Bool {
         guard let overlay else { return true }
@@ -245,7 +254,13 @@ final class GameModel: ObservableObject, GameSceneDriver {
     }
 
     func scores(for difficulty: Difficulty) -> [HighScore] { saveData.scores[difficulty, default: []] }
-    var canContinue: Bool { saveData.campaigns.values.contains { !$0.completed } }
+    var continueSummary: ContinueCampaignSummary? {
+        guard let difficulty = Difficulty.allCases.first(where: { saveData.campaigns[$0]?.completed == false }),
+              let slot = saveData.campaigns[difficulty]
+        else { return nil }
+        return ContinueCampaignSummary(difficulty: difficulty, nextWave: slot.checkpoint.nextWave)
+    }
+    var canContinue: Bool { continueSummary != nil }
     func playMenuMove() { audio.playEffect("menu-move") }
     func playMenuSelect() { audio.playEffect("menu-select") }
     func confirmMenuAction(_ action: () -> Void) {

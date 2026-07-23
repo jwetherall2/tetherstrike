@@ -188,7 +188,7 @@ private struct DisclaimerView: View {
     }
 }
 
-private enum TitleMenuItem: CaseIterable, Hashable {
+enum TitleMenuItem: CaseIterable, Hashable {
     case continueCampaign, newCampaign, scores, settings, credits, quit
 
     var accessibilityIdentifier: String {
@@ -203,10 +203,21 @@ private enum TitleMenuItem: CaseIterable, Hashable {
     }
 }
 
+enum TitleMenuSelectionPolicy {
+    static func initialItem(canContinue: Bool) -> TitleMenuItem {
+        canContinue ? .continueCampaign : .newCampaign
+    }
+}
+
 private struct TitleView: View {
     @ObservedObject var model: GameModel
     @State private var selectedItem: TitleMenuItem = .newCampaign
     @FocusState private var menuFocused: Bool
+
+    init(model: GameModel) {
+        self.model = model
+        _selectedItem = State(initialValue: TitleMenuSelectionPolicy.initialItem(canContinue: model.canContinue))
+    }
 
     var body: some View {
         GeometryReader { proxy in
@@ -247,6 +258,9 @@ private struct TitleView: View {
                         HStack(spacing: 10) {
                             TelemetryChip(label: "CAMPAIGN", value: "99 WAVES")
                             TelemetryChip(label: "STATUS", value: model.canContinue ? "SAVE READY" : "NEW SIGNAL")
+                            if let summary = model.continueSummary {
+                                TelemetryChip(label: "RESUME", value: summary.titleValue)
+                            }
                         }
                     }
                     .frame(maxWidth: 560, alignment: .leading)
@@ -294,7 +308,7 @@ private struct TitleView: View {
         .focusable()
         .focused($menuFocused)
         .onAppear {
-            selectedItem = availableItems.first ?? .newCampaign
+            selectedItem = TitleMenuSelectionPolicy.initialItem(canContinue: model.canContinue)
             DispatchQueue.main.async { menuFocused = true }
         }
         .onChange(of: model.canContinue) { _, _ in

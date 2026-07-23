@@ -41,6 +41,22 @@ final class JourneyPresentationTests: XCTestCase {
         XCTAssertNil(InterfaceMotion.ambientSweepDuration(reducedFlashing: true, systemReducedMotion: true))
     }
 
+    @MainActor
+    func testReturningTitlePrioritizesAndDescribesTheActiveCheckpoint() {
+        let saveDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tetherstrike-returning-title-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: saveDirectory) }
+        let model = GameModel(store: SaveStore(directory: saveDirectory))
+        model.saveData.campaigns[.pilot] = CampaignSlot(
+            checkpoint: Checkpoint(nextWave: 17, campaignSeed: 0x43_4F_4E_54)
+        )
+
+        XCTAssertEqual(model.continueSummary, ContinueCampaignSummary(difficulty: .pilot, nextWave: 17))
+        XCTAssertEqual(model.continueSummary?.titleValue, "PILOT / W17")
+        XCTAssertEqual(TitleMenuSelectionPolicy.initialItem(canContinue: model.canContinue), .continueCampaign)
+        XCTAssertEqual(TitleMenuSelectionPolicy.initialItem(canContinue: false), .newCampaign)
+    }
+
     func testOutcomeTracesCommunicatePersistenceAndRecoveryWithoutColor() {
         XCTAssertEqual(
             OverlayOutcomeTrace.checkpoint(nextWave: 6).map(\.label),
@@ -65,8 +81,20 @@ final class JourneyPresentationTests: XCTestCase {
         model.screen = .title
         try capture(name: "title-960x600", model: model, size: .init(width: 960, height: 600))
         try capture(name: "title-1440x900", model: model, size: .init(width: 1_440, height: 900))
+        model.saveData.campaigns[.pilot] = CampaignSlot(
+            checkpoint: Checkpoint(
+                nextWave: 17,
+                campaignSeed: 0x43_4F_4E_54,
+                bankedScore: 234_500,
+                inventory: .init(missiles: 5, bombs: 2),
+                weaponTier: .triple
+            )
+        )
+        try capture(name: "title-continue-960x600", model: model, size: .init(width: 960, height: 600))
+        model.saveData.campaigns.removeAll()
         model.screen = .newCampaign
         try capture(name: "difficulty-960x600", model: model, size: .init(width: 960, height: 600))
+        try capture(name: "difficulty-1440x900", model: model, size: .init(width: 1_440, height: 900))
 
         model.saveData.scores[.pilot] = [
             HighScore(id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, score: 987_650, wave: 99, completed: true, date: Date(timeIntervalSince1970: 1)),
@@ -75,6 +103,7 @@ final class JourneyPresentationTests: XCTestCase {
         model.saveData.completionFlags.insert(.pilot)
         model.screen = .scores
         try capture(name: "scores-960x600", model: model, size: .init(width: 960, height: 600))
+        try capture(name: "scores-1440x900", model: model, size: .init(width: 1_440, height: 900))
         model.screen = .settings
         try capture(name: "settings-960x600", model: model, size: .init(width: 960, height: 600))
         try capture(name: "settings-1440x900", model: model, size: .init(width: 1_440, height: 900))
