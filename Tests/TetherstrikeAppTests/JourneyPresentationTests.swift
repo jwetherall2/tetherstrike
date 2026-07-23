@@ -275,6 +275,7 @@ final class JourneyPresentationTests: XCTestCase {
             )
         )
         try capture(name: "title-continue-960x600", model: model, size: .init(width: 960, height: 600))
+        try capture(name: "title-continue-1440x900", model: model, size: .init(width: 1_440, height: 900))
         model.saveData.campaigns.removeAll()
         model.screen = .newCampaign
         try capture(name: "difficulty-960x600", model: model, size: .init(width: 960, height: 600))
