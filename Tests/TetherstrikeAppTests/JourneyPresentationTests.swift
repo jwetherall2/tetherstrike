@@ -1,0 +1,73 @@
+import AppKit
+import SwiftUI
+import XCTest
+import TetherstrikeAppSupport
+import TetherstrikeCore
+@testable import TetherstrikeApp
+
+final class JourneyPresentationTests: XCTestCase {
+    @MainActor
+    func testMajorJourneyScreensRenderAtMinimumSize() throws {
+        let saveDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tetherstrike-journey-snapshots-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: saveDirectory) }
+        let model = GameModel(store: SaveStore(directory: saveDirectory))
+        let host = NSHostingView(rootView: RootView(model: model))
+        host.wantsLayer = true
+
+        try capture(name: "disclaimer-960x600", host: host, size: .init(width: 960, height: 600))
+        model.screen = .title
+        try capture(name: "title-960x600", host: host, size: .init(width: 960, height: 600))
+        try capture(name: "title-1440x900", host: host, size: .init(width: 1_440, height: 900))
+        model.screen = .newCampaign
+        try capture(name: "difficulty-960x600", host: host, size: .init(width: 960, height: 600))
+
+        model.saveData.scores[.pilot] = [
+            HighScore(id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, score: 987_650, wave: 99, completed: true, date: Date(timeIntervalSince1970: 1)),
+            HighScore(id: UUID(uuidString: "00000000-0000-0000-0000-000000000002")!, score: 412_300, wave: 64, completed: false, date: Date(timeIntervalSince1970: 2)),
+        ]
+        model.saveData.completionFlags.insert(.pilot)
+        model.screen = .scores
+        try capture(name: "scores-960x600", host: host, size: .init(width: 960, height: 600))
+        model.screen = .settings
+        try capture(name: "settings-960x600", host: host, size: .init(width: 960, height: 600))
+        model.screen = .credits
+        try capture(name: "credits-960x600", host: host, size: .init(width: 960, height: 600))
+        model.screen = .briefing(.frontierAlarm)
+        try capture(name: "briefing-960x600", host: host, size: .init(width: 960, height: 600))
+
+        model.startNewCampaign(.pilot)
+        model.beginBriefedWave()
+        try capture(name: "tutorial-960x600", host: host, size: .init(width: 960, height: 600))
+        model.overlay = .paused
+        try capture(name: "pause-960x600", host: host, size: .init(width: 960, height: 600))
+        model.overlay = .checkpoint(.init(nextWave: 6, campaignSeed: 0xC011, bankedScore: 123_400, inventory: .init(missiles: 4, bombs: 3), weaponTier: .twin))
+        try capture(name: "checkpoint-960x600", host: host, size: .init(width: 960, height: 600))
+        model.overlay = .gameOver
+        try capture(name: "game-over-960x600", host: host, size: .init(width: 960, height: 600))
+        model.screen = .ending(.pilot, 987_650)
+        model.overlay = nil
+        try capture(name: "ending-960x600", host: host, size: .init(width: 960, height: 600))
+    }
+
+    @MainActor
+    private func capture(name: String, host: NSHostingView<RootView>, size: NSSize) throws {
+        host.frame = .init(origin: .zero, size: size)
+        host.layoutSubtreeIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(0.03))
+        host.layoutSubtreeIfNeeded()
+
+        let bounds = host.bounds
+        let bitmap = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: bounds), "Could not allocate \(name)")
+        host.cacheDisplay(in: bounds, to: bitmap)
+        let png = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]), "Could not encode \(name)")
+        XCTAssertEqual(bitmap.pixelsWide, Int(size.width), "\(name) width")
+        XCTAssertEqual(bitmap.pixelsHigh, Int(size.height), "\(name) height")
+        XCTAssertGreaterThan(png.count, 30_000, "\(name) appears blank or incomplete")
+
+        guard let outputPath = ProcessInfo.processInfo.environment["TETHERSTRIKE_APP_SNAPSHOT_OUTPUT"] else { return }
+        let output = URL(fileURLWithPath: outputPath, isDirectory: true)
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        try png.write(to: output.appendingPathComponent("\(name).png"), options: .atomic)
+    }
+}

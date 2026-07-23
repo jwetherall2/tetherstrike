@@ -6,18 +6,19 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(red: 0.015, green: 0.02, blue: 0.08), Color(red: 0.06, green: 0.015, blue: 0.09)], startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea()
-            switch model.screen {
-            case .disclaimer: DisclaimerView(model: model)
-            case .title: TitleView(model: model)
-            case .newCampaign: DifficultyView(model: model)
-            case .scores: ScoresView(model: model)
-            case .settings: SettingsView(model: model)
-            case .credits: CreditsView(model: model)
-            case .briefing(let sector): BriefingView(model: model, sector: sector)
-            case .gameplay: GameplayView(model: model)
-            case .ending(let difficulty, let score): EndingView(model: model, difficulty: difficulty, score: score)
+            InterfaceBackdrop(artwork: backdropArtwork)
+            Group {
+                switch model.screen {
+                case .disclaimer: DisclaimerView(model: model)
+                case .title: TitleView(model: model)
+                case .newCampaign: DifficultyView(model: model)
+                case .scores: ScoresView(model: model)
+                case .settings: SettingsView(model: model)
+                case .credits: CreditsView(model: model)
+                case .briefing(let sector): BriefingView(model: model, sector: sector)
+                case .gameplay: GameplayView(model: model)
+                case .ending(let difficulty, let score): EndingView(model: model, difficulty: difficulty, score: score)
+                }
             }
             if let error = model.startupError { NoticeOverlay(title: "Content Error", message: error, input: model.input, dismiss: { model.startupError = nil }) }
             else if let notice = model.saveNotice { NoticeOverlay(title: "Save Notice", message: notice, input: model.input, dismiss: { model.saveNotice = nil }) }
@@ -26,18 +27,24 @@ struct RootView: View {
         .foregroundStyle(.white)
         .tint(.cyan)
     }
+
+    private var backdropArtwork: String? {
+        switch model.screen {
+        case .title, .disclaimer, .newCampaign, .scores, .settings, .credits: "opening"
+        case .ending: "ending"
+        case .briefing, .gameplay: nil
+        }
+    }
 }
 
 private struct DisclaimerView: View {
     @ObservedObject var model: GameModel
     var body: some View {
-        Panel(title: "Before Launch") {
-            ProjectArtwork(name: "opening").frame(width: 560, height: 250).clipShape(RoundedRectangle(cornerRadius: 16))
-            Text("Tetherstrike contains rapid motion, flashing effects, and screen shake. You can reduce flashing, disable shake, and enable high-contrast projectiles in Settings at any time.")
-                .multilineTextAlignment(.center).frame(maxWidth: 580)
-            Text("Tetherstrike is an original work and is not affiliated with any earlier arcade shooter or its rights holders.")
-                .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 580)
-            Button("Continue") { model.acceptDisclaimer() }.keyboardShortcut(.defaultAction)
+        Panel(title: "Before Launch", eyebrow: "FLIGHT SAFETY / FIRST RUN") {
+            HStack(spacing: 24) {
+                launchArtwork.frame(width: 360, height: 270)
+                launchCopy.frame(maxWidth: 400)
+            }
         }
         .onReceive(model.input.menuCommands) { command in
             guard model.startupError == nil, model.saveNotice == nil else { return }
@@ -45,6 +52,35 @@ private struct DisclaimerView: View {
                 model.input.consumeMenuCommand(command)
                 model.acceptDisclaimer()
             }
+        }
+    }
+
+    private var launchArtwork: some View {
+        ProjectArtwork(name: "opening")
+            .clipShape(RoundedRectangle(cornerRadius: 18))
+            .overlay(alignment: .topLeading) {
+                TelemetryChip(label: "VISUAL SYSTEM", value: "NEO-RETRO / 01")
+                    .padding(14)
+            }
+            .overlay(RoundedRectangle(cornerRadius: 18).stroke(.cyan.opacity(0.45), lineWidth: 1))
+    }
+
+    private var launchCopy: some View {
+        VStack(alignment: .leading, spacing: 16) {
+            Label("Motion & flash advisory", systemImage: "waveform.path.ecg")
+                .font(.headline)
+                .foregroundStyle(.orange)
+            Text("Tetherstrike contains rapid motion, flashing effects, and screen shake. You can reduce flashing, disable shake, and enable high-contrast projectiles in Settings at any time.")
+                .foregroundStyle(.white.opacity(0.88))
+            Text("Original work • Offline only • No network services")
+                .font(.caption.monospaced().weight(.semibold))
+                .foregroundStyle(.cyan.opacity(0.82))
+            Text("Tetherstrike is an original work and is not affiliated with any earlier arcade shooter or its rights holders.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+            Button("Continue") { model.acceptDisclaimer() }
+                .buttonStyle(CommandButtonStyle(prominent: true))
+                .keyboardShortcut(.defaultAction)
         }
     }
 }
@@ -70,23 +106,87 @@ private struct TitleView: View {
     @FocusState private var menuFocused: Bool
 
     var body: some View {
-        ZStack {
-            ProjectArtwork(name: "opening").ignoresSafeArea().overlay(.black.opacity(0.48))
-            VStack(spacing: 22) {
-                Spacer()
-                Text("TETHERSTRIKE").font(.system(size: 68, weight: .black, design: .monospaced)).foregroundStyle(.cyan).shadow(color: .purple, radius: 18)
-                Text("RECLAIM THE LAST VECTOR").font(.headline).tracking(5).foregroundStyle(.orange)
-                Spacer().frame(height: 20)
-                if model.canContinue { titleButton("Continue", item: .continueCampaign) }
-                titleButton("New Campaign", item: .newCampaign)
-                titleButton("Scores", item: .scores)
-                titleButton("Settings", item: .settings)
-                titleButton("Credits", item: .credits)
-                titleButton("Quit", item: .quit)
-                Spacer()
-                Text("↑/↓ or D-Pad Select  •  Return/Space or A Confirm").font(.caption.bold()).foregroundStyle(.white.opacity(0.78))
-                Text("Version 1.0.0 • Offline single-player").font(.caption).foregroundStyle(.secondary)
-            }.padding(32)
+        GeometryReader { proxy in
+            VStack(spacing: 0) {
+                HStack(alignment: .center, spacing: max(36, proxy.size.width * 0.055)) {
+                    VStack(alignment: .leading, spacing: 18) {
+                        HStack(spacing: 8) {
+                            StatusLight(color: .green)
+                            Text("FRONTIER RELAY ONLINE")
+                            Text("//")
+                                .foregroundStyle(.secondary)
+                            Text("FLIGHT DECK 07")
+                        }
+                        .font(.caption.monospaced().weight(.bold))
+                        .foregroundStyle(.cyan.opacity(0.9))
+
+                        Text("TETHER\nSTRIKE")
+                            .font(.system(size: min(82, proxy.size.width * 0.066), weight: .black, design: .monospaced))
+                            .tracking(-3)
+                            .foregroundStyle(
+                                LinearGradient(colors: [.white, .cyan], startPoint: .top, endPoint: .bottom)
+                            )
+                            .shadow(color: .cyan.opacity(0.55), radius: 18)
+                            .minimumScaleFactor(0.72)
+                            .lineSpacing(-12)
+                        Rectangle()
+                            .fill(LinearGradient(colors: [.orange, .orange.opacity(0)], startPoint: .leading, endPoint: .trailing))
+                            .frame(maxWidth: 410, minHeight: 2, maxHeight: 2)
+                        Text("RECLAIM THE LAST VECTOR")
+                            .font(.headline.monospaced().weight(.heavy))
+                            .tracking(4)
+                            .foregroundStyle(.orange)
+                            .minimumScaleFactor(0.8)
+                        Text("Fixed-lane interceptor command")
+                            .font(.callout)
+                            .foregroundStyle(.white.opacity(0.68))
+
+                        HStack(spacing: 10) {
+                            TelemetryChip(label: "CAMPAIGN", value: "99 WAVES")
+                            TelemetryChip(label: "STATUS", value: model.canContinue ? "SAVE READY" : "NEW SIGNAL")
+                        }
+                    }
+                    .frame(maxWidth: 560, alignment: .leading)
+
+                    VStack(spacing: 10) {
+                        HStack {
+                            Text("COMMAND INDEX")
+                            Spacer()
+                            Text(String(format: "%02d", availableItems.count))
+                        }
+                        .font(.caption.monospaced().weight(.bold))
+                        .foregroundStyle(.white.opacity(0.6))
+                        .padding(.bottom, 6)
+                        if model.canContinue { titleButton("Continue Campaign", item: .continueCampaign) }
+                        titleButton("New Campaign", item: .newCampaign)
+                        titleButton("Score Archive", item: .scores)
+                        titleButton("Systems Settings", item: .settings)
+                        titleButton("Credits & Legal", item: .credits)
+                        titleButton("Quit to Desktop", item: .quit)
+                    }
+                    .padding(22)
+                    .background(ConsoleSurface(accent: .cyan))
+                    .frame(width: min(340, proxy.size.width * 0.34))
+                }
+                .frame(maxWidth: 1_160, maxHeight: .infinity)
+                .padding(.horizontal, max(38, proxy.size.width * 0.06))
+                .padding(.top, 30)
+
+                HStack {
+                    Text("↑/↓ OR D-PAD  SELECT")
+                    Text("•")
+                    Text("RETURN / SPACE OR A  CONFIRM")
+                    Spacer()
+                    Text("V1.0.0")
+                    Text("OFFLINE / SINGLE PILOT")
+                }
+                .font(.caption2.monospaced().weight(.bold))
+                .foregroundStyle(.white.opacity(0.67))
+                .padding(.horizontal, 34)
+                .frame(height: 42)
+                .background(.black.opacity(0.55))
+                .overlay(alignment: .top) { Rectangle().fill(.cyan.opacity(0.28)).frame(height: 1) }
+            }
         }
         .focusable()
         .focused($menuFocused)
@@ -172,14 +272,24 @@ private struct DifficultyView: View {
     @State private var selection = Difficulty.pilot
     @FocusState private var menuFocused: Bool
     var body: some View {
-        Panel(title: "Select Difficulty") {
+        Panel(title: "Select Difficulty", eyebrow: "CAMPAIGN CONFIGURATION / THREAT MODEL") {
+            Text("All three threat models contain the complete 99-wave campaign. Only projectile velocity, incoming damage, and score yield change.")
+                .font(.callout)
+                .foregroundStyle(.white.opacity(0.72))
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 760)
             HStack(spacing: 22) {
-                DifficultyCard(name: "Rookie", detail: "Slower fire • 75% damage • 0.75× score", color: .green, isSelected: selection == .rookie, onSelect: { select(.rookie) }) { start(.rookie) }
-                DifficultyCard(name: "Pilot", detail: "Standard threat • 1.00× score", color: .cyan, isSelected: selection == .pilot, onSelect: { select(.pilot) }) { start(.pilot) }
-                DifficultyCard(name: "Ace", detail: "Faster fire • 125% damage • 1.50× score", color: .orange, isSelected: selection == .ace, onSelect: { select(.ace) }) { start(.ace) }
+                DifficultyCard(name: "Rookie", code: "THREAT 01", detail: "85% shot speed\n75% damage\n0.75× score", level: 1, color: .green, isSelected: selection == .rookie, onSelect: { select(.rookie) }) { start(.rookie) }
+                DifficultyCard(name: "Pilot", code: "THREAT 02", detail: "100% shot speed\n100% damage\n1.00× score", level: 2, color: .cyan, isSelected: selection == .pilot, onSelect: { select(.pilot) }) { start(.pilot) }
+                DifficultyCard(name: "Ace", code: "THREAT 03", detail: "120% shot speed\n125% damage\n1.50× score", level: 3, color: .orange, isSelected: selection == .ace, onSelect: { select(.ace) }) { start(.ace) }
             }
-            Button("Back") { model.screen = .title }
-            Text("←/→ or D-Pad Select  •  Return/Space or A Confirm  •  B Back").font(.caption).foregroundStyle(.secondary)
+            HStack(spacing: 14) {
+                Button("Back") { model.screen = .title }
+                    .buttonStyle(CommandButtonStyle())
+                Text("←/→ OR D-PAD SELECT  •  RETURN / A CONFIRM  •  B BACK")
+                    .font(.caption2.monospaced().weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
         }
         .focusable()
         .focused($menuFocused)
@@ -228,18 +338,70 @@ private struct BriefingView: View {
     @ObservedObject var model: GameModel
     let sector: Sector
     var body: some View {
-        HStack(spacing: 48) {
-            ProjectArtwork(name: briefingArtwork)
-                .frame(width: 420, height: 420)
+        GeometryReader { proxy in
+            HStack(spacing: max(28, proxy.size.width * 0.04)) {
+                ZStack(alignment: .bottomLeading) {
+                    ProjectArtwork(name: briefingArtwork)
+                    LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .center, endPoint: .bottom)
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("LONG-RANGE SENSOR PLATE")
+                        Text(sectorCode)
+                            .foregroundStyle(.white)
+                    }
+                    .font(.caption2.monospaced().weight(.bold))
+                    .foregroundStyle(.cyan)
+                    .padding(18)
+                }
+                .frame(width: min(500, proxy.size.width * 0.43), height: min(520, proxy.size.height - 80))
                 .clipShape(RoundedRectangle(cornerRadius: 24))
-            VStack(alignment: .leading, spacing: 18) {
-                Text("SECTOR BRIEFING").font(.caption).tracking(5).foregroundStyle(.cyan)
-                Text(sector.title).font(.system(size: 44, weight: .bold, design: .rounded))
-                Text(briefingText).font(.title3).foregroundStyle(.secondary).frame(maxWidth: 430, alignment: .leading)
-                Text("The tether retrieves rising salvage. Commit only when the lane is clear.").font(.headline).foregroundStyle(.orange)
-                HStack { Button("Begin") { model.beginBriefedWave() }.keyboardShortcut(.defaultAction); Button("Return to Title") { model.quitToTitle() } }
+                .overlay(RoundedRectangle(cornerRadius: 24).stroke(.cyan.opacity(0.5), lineWidth: 1.5))
+                .shadow(color: .cyan.opacity(0.12), radius: 24)
+
+                VStack(alignment: .leading, spacing: 18) {
+                    HStack(spacing: 9) {
+                        StatusLight(color: .orange)
+                        Text("SECTOR BRIEFING")
+                        Text("// \(waveRange)")
+                            .foregroundStyle(.white.opacity(0.46))
+                    }
+                    .font(.caption.monospaced().weight(.bold))
+                    .tracking(3)
+                    .foregroundStyle(.cyan)
+                    Text(sector.title)
+                        .font(.system(size: min(48, proxy.size.width * 0.045), weight: .heavy, design: .rounded))
+                        .minimumScaleFactor(0.8)
+                    GlowDivider(color: .orange)
+                    Text(briefingText)
+                        .font(.title3)
+                        .foregroundStyle(.white.opacity(0.82))
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    ConsoleSection(title: "TACTICAL DIRECTIVE", icon: "scope", accent: .orange) {
+                        Text("The tether retrieves rising salvage. Commit only when the lane is clear.")
+                            .font(.headline)
+                            .foregroundStyle(.orange)
+                        Text(tacticalNote)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    HStack(spacing: 12) {
+                        Button("Begin") { model.beginBriefedWave() }
+                            .buttonStyle(CommandButtonStyle(prominent: true))
+                            .keyboardShortcut(.defaultAction)
+                        Button("Return to Title") { model.quitToTitle() }
+                            .buttonStyle(CommandButtonStyle())
+                    }
+                }
+                .frame(maxWidth: 470, alignment: .leading)
+                .padding(28)
+                .background(ConsoleSurface(accent: .cyan))
             }
-        }.padding(50)
+            .frame(maxWidth: 1_120, maxHeight: .infinity)
+            .padding(.horizontal, 40)
+            .padding(.vertical, 32)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
         .onReceive(model.input.menuCommands) { command in
             guard model.startupError == nil, model.saveNotice == nil else { return }
             if command == .confirm {
@@ -269,6 +431,36 @@ private struct BriefingView: View {
         case .enemyInterior: "The gate collapses behind you. Reinforced bodies converge through the station’s living conduits."
         case .furnaceReach: "Heat blooms across every sensor. Escort wings are feeding a weapon core ahead."
         case .lastVector: "One firing solution remains. Break the final formations and sever the Vector Heart."
+        }
+    }
+    private var waveRange: String {
+        switch sector {
+        case .frontierAlarm: "WAVES 01–16"
+        case .shatteredRelay: "WAVES 17–32"
+        case .umbraGate: "WAVES 33–49"
+        case .enemyInterior: "WAVES 50–66"
+        case .furnaceReach: "WAVES 67–83"
+        case .lastVector: "WAVES 84–99"
+        }
+    }
+    private var sectorCode: String {
+        switch sector {
+        case .frontierAlarm: "RELAY F-01 / FRONTIER PERIMETER"
+        case .shatteredRelay: "RELAY S-17 / DEBRIS CORRIDOR"
+        case .umbraGate: "UMBRA APERTURE / REGENT SIGNATURE"
+        case .enemyInterior: "INNER CONDUIT / SIGNAL DEPTH"
+        case .furnaceReach: "THERMAL CORE / ESCORT SCREEN"
+        case .lastVector: "FINAL VECTOR / HEART LOCK"
+        }
+    }
+    private var tacticalNote: String {
+        switch sector {
+        case .frontierAlarm: "Calibrate movement, primary fire, and retrieval timing before the formation begins to adapt."
+        case .shatteredRelay: "Spread fire closes safe lanes quickly; recover salvage between volleys, not during them."
+        case .umbraGate: "Homing pressure punishes a static lane. Preserve ordnance for the Regent encounter."
+        case .enemyInterior: "Reinforced hulls demand sustained fire and disciplined weapon-tier protection."
+        case .furnaceReach: "Escort formations create crossfire. Bombs can reset a saturated projectile field."
+        case .lastVector: "Every system is live. Bank nothing beyond the final checkpoint; finish the firing solution."
         }
     }
 }
@@ -302,22 +494,81 @@ private struct GameOverlayView: View {
     let overlay: GameOverlay
     @State private var selectedAction = 0
     var body: some View {
-        VStack(spacing: 16) {
-            switch overlay {
-            case .tutorial(let step):
-                Text(["MOVE", "FIRE", "DEPLOY TETHER"][step]).font(.system(size: 28, weight: .black, design: .monospaced)).foregroundStyle(.cyan)
-                Text(["Use A/D, arrows, pointer, stick, or D-pad.", "Press Space, left-click, or A.", "Press Shift, right-click, or X beneath rising salvage."][step])
-                Text("Combat begins after the systems check.").font(.caption).foregroundStyle(.secondary)
-            case .paused:
-                Text("PAUSED").font(.largeTitle.bold()); overlayButton("Resume", index: 0) { model.resumeAfterPause() }; overlayButton("Settings", index: 1) { model.screen = .settings }; overlayButton("Return to Title", index: 2) { model.quitToTitle() }
-            case .controllerDisconnected:
-                Text("CONTROLLER DISCONNECTED").font(.title.bold()).foregroundStyle(.orange); Text("Reconnect an Extended-profile controller or continue with keyboard and mouse."); overlayButton("Continue", index: 0) { model.resumeAfterPause() }
-            case .checkpoint(let checkpoint):
-                Text("CHECKPOINT BANKED").font(.largeTitle.bold()).foregroundStyle(.cyan); Text("Wave \(checkpoint.nextWave) • Score \(checkpoint.bankedScore)"); overlayButton("Continue", index: 0) { model.dismissCheckpoint() }; overlayButton("Return to Title", index: 1) { model.quitToTitle() }
-            case .gameOver:
-                Text("SIGNAL LOST").font(.largeTitle.bold()).foregroundStyle(.pink); Text("Unbanked score has been discarded."); overlayButton("Retry Block", index: 0) { model.retryBlock() }; overlayButton("Return to Title", index: 1) { model.quitToTitle() }
+        ZStack {
+            if !isTutorial {
+                Color.black.opacity(0.54).ignoresSafeArea()
+                    .transition(.opacity)
             }
-        }.multilineTextAlignment(.center).padding(32).frame(maxWidth: 540).background(.black.opacity(0.88), in: RoundedRectangle(cornerRadius: 20)).overlay(RoundedRectangle(cornerRadius: 20).stroke(.cyan.opacity(0.7), lineWidth: 2))
+            VStack {
+                if isTutorial { Spacer() }
+                VStack(spacing: 17) {
+                    HStack(spacing: 8) {
+                        StatusLight(color: overlayAccent)
+                        Text(overlayEyebrow)
+                    }
+                    .font(.caption2.monospaced().weight(.bold))
+                    .tracking(2)
+                    .foregroundStyle(.white.opacity(0.62))
+                    switch overlay {
+                    case .tutorial(let step):
+                        HStack(alignment: .center, spacing: 18) {
+                            Text(String(format: "%02d", step + 1))
+                                .font(.system(size: 40, weight: .black, design: .monospaced))
+                                .foregroundStyle(.orange)
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(["MOVE", "FIRE", "DEPLOY TETHER"][step])
+                                    .font(.system(size: 26, weight: .black, design: .monospaced))
+                                    .foregroundStyle(.cyan)
+                                Text(["Use A/D, arrows, pointer, stick, or D-pad.", "Press Space, left-click, or A.", "Press Shift, right-click, or X beneath rising salvage."][step])
+                                    .font(.callout.weight(.medium))
+                                Text("Combat begins after the systems check.")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    case .paused:
+                        overlayTitle("PAUSED", subtitle: "Simulation held • weapons safe")
+                        overlayButton("Resume", index: 0) { model.resumeAfterPause() }
+                        overlayButton("Settings", index: 1) { model.screen = .settings }
+                        overlayButton("Return to Title", index: 2) { model.quitToTitle() }
+                    case .controllerDisconnected:
+                        overlayTitle("CONTROLLER DISCONNECTED", subtitle: "Input link interrupted")
+                        Text("Reconnect an Extended-profile controller or continue with keyboard and mouse.")
+                            .foregroundStyle(.white.opacity(0.74))
+                        overlayButton("Continue with Active Input", index: 0) { model.resumeAfterPause() }
+                    case .checkpoint(let checkpoint):
+                        overlayTitle("CHECKPOINT BANKED", subtitle: "Relay checksum verified")
+                        HStack(spacing: 10) {
+                            OverlayMetric(label: "NEXT WAVE", value: "\(checkpoint.nextWave)")
+                            OverlayMetric(label: "BANKED", value: formatted(checkpoint.bankedScore))
+                            OverlayMetric(label: "PRIMARY", value: "T\(checkpoint.weaponTier.rawValue)")
+                            OverlayMetric(label: "ORDNANCE", value: "\(checkpoint.inventory.missiles)M / \(checkpoint.inventory.bombs)B")
+                        }
+                        overlayButton("Continue Sortie", index: 0) { model.dismissCheckpoint() }
+                        overlayButton("Return to Title", index: 1) { model.quitToTitle() }
+                    case .gameOver:
+                        overlayTitle("SIGNAL LOST", subtitle: "Interceptor telemetry ended")
+                        HStack(spacing: 10) {
+                            OverlayMetric(label: "BANKED", value: formatted(model.currentSnapshot?.hud.bankedScore ?? 0))
+                            OverlayMetric(label: "AT RISK", value: formatted(max(0, (model.currentSnapshot?.hud.score ?? 0) - (model.currentSnapshot?.hud.bankedScore ?? 0))))
+                        }
+                        Text("Unbanked score has been discarded. Your last relay checkpoint remains intact.")
+                            .foregroundStyle(.white.opacity(0.72))
+                        overlayButton("Retry Block", index: 0) { model.retryBlock() }
+                        overlayButton("Return to Title", index: 1) { model.quitToTitle() }
+                    }
+                }
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 30)
+                .padding(.vertical, isTutorial ? 20 : 28)
+                .frame(maxWidth: isTutorial ? 570 : 620)
+                .background(ConsoleSurface(accent: overlayAccent, opacity: 0.94))
+                .shadow(color: overlayAccent.opacity(0.2), radius: 30)
+                if isTutorial { Spacer().frame(height: 34) }
+            }
+            .padding(24)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onChange(of: overlay) { _, _ in selectedAction = 0 }
         .onReceive(model.input.menuCommands) { command in
             guard model.startupError == nil, model.saveNotice == nil, actionCount > 0 else { return }
@@ -333,6 +584,35 @@ private struct GameOverlayView: View {
             }
         }
     }
+    private var isTutorial: Bool { if case .tutorial = overlay { true } else { false } }
+    private var overlayAccent: Color {
+        switch overlay {
+        case .tutorial, .checkpoint: .cyan
+        case .paused: .cyan
+        case .controllerDisconnected: .orange
+        case .gameOver: .pink
+        }
+    }
+    private var overlayEyebrow: String {
+        switch overlay {
+        case .tutorial: "PILOT ORIENTATION / SYSTEMS CHECK"
+        case .paused: "FLIGHT STATE / MANUAL HOLD"
+        case .controllerDisconnected: "INPUT BUS / LINK FAILURE"
+        case .checkpoint: "RELAY STATE / PERSISTED"
+        case .gameOver: "VESSEL STATE / OFFLINE"
+        }
+    }
+    @ViewBuilder private func overlayTitle(_ title: String, subtitle: String) -> some View {
+        Text(title)
+            .font(.system(size: 34, weight: .black, design: .monospaced))
+            .foregroundStyle(overlayAccent)
+            .minimumScaleFactor(0.72)
+        Text(subtitle.uppercased())
+            .font(.caption.monospaced().weight(.bold))
+            .tracking(2)
+            .foregroundStyle(.white.opacity(0.55))
+    }
+    private func formatted(_ score: Int) -> String { String(format: "%09lld", Int64(score)) }
     private var actionCount: Int {
         switch overlay { case .tutorial: 0; case .paused: 3; case .controllerDisconnected: 1; case .checkpoint, .gameOver: 2 }
     }
@@ -368,24 +648,49 @@ private struct ScoresView: View {
     @ObservedObject var model: GameModel
     @State private var difficulty = Difficulty.pilot
     var body: some View {
-        Panel(title: "Local Scores") {
-            Picker("Difficulty", selection: $difficulty) { ForEach(Difficulty.allCases, id: \.self) { Text($0.displayName).tag($0) } }.pickerStyle(.segmented).frame(width: 420)
-            Grid(alignment: .leading, horizontalSpacing: 28, verticalSpacing: 10) {
-                GridRow { Text("#"); Text("SCORE"); Text("WAVE"); Text("RESULT") }.font(.caption).foregroundStyle(.cyan)
+        Panel(title: "Score Archive", eyebrow: "LOCAL TELEMETRY / OFFLINE RECORDS") {
+            Picker("Difficulty", selection: $difficulty) { ForEach(Difficulty.allCases, id: \.self) { Text($0.displayName.uppercased()).tag($0) } }
+                .pickerStyle(.segmented)
+                .frame(maxWidth: 520)
+            Grid(alignment: .leading, horizontalSpacing: 34, verticalSpacing: 0) {
+                GridRow { Text("RANK"); Text("SCORE"); Text("WAVE"); Text("RESULT") }
+                    .font(.caption2.monospaced().weight(.bold))
+                    .foregroundStyle(.cyan)
+                    .padding(.vertical, 10)
                 ForEach(Array(model.scores(for: difficulty).enumerated()), id: \.element.id) { index, score in
-                    GridRow { Text("\(index + 1)"); Text("\(score.score)").monospacedDigit(); Text("\(score.wave)"); Text(score.completed ? "Complete" : "Lost") }
+                    GridRow {
+                        Text(String(format: "%02d", index + 1)).foregroundStyle(.white.opacity(0.54))
+                        Text(String(format: "%09lld", Int64(score.score))).foregroundStyle(.cyan)
+                        Text(String(format: "%02d / 99", score.wave))
+                        Label(score.completed ? "COMPLETE" : "SIGNAL LOST", systemImage: score.completed ? "checkmark.seal.fill" : "waveform.path.ecg.rectangle")
+                            .foregroundStyle(score.completed ? .green : .orange)
+                    }
+                    .font(.callout.monospaced().weight(.semibold))
+                    .padding(.vertical, 9)
                 }
-                if model.scores(for: difficulty).isEmpty { GridRow { Text("No banked scores yet.").foregroundStyle(.secondary).gridCellColumns(4) } }
+                if model.scores(for: difficulty).isEmpty {
+                    GridRow {
+                        VStack(spacing: 8) {
+                            Image(systemName: "waveform.slash").font(.title2).foregroundStyle(.cyan.opacity(0.55))
+                            Text("No banked scores yet.").foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(24)
+                        .gridCellColumns(4)
+                    }
+                }
             }
+            .padding(.horizontal, 20)
+            .background(ConsoleSurface(accent: .cyan, opacity: 0.72))
             if model.saveData.completionFlags.contains(difficulty) {
-                GroupBox("Ending Card Unlocked") {
+                ConsoleSection(title: "Ending Card Unlocked", icon: "sparkles", accent: .orange) {
                     HStack(spacing: 20) {
                         ProjectArtwork(name: "ending")
                             .frame(width: 220, height: 110)
                             .clipShape(RoundedRectangle(cornerRadius: 12))
                         VStack(alignment: .leading, spacing: 8) {
                             Text("\(difficulty.displayName): The Last Vector")
-                                .font(.headline)
+                                .font(.headline.monospaced())
                                 .foregroundStyle(.orange)
                             Text(endingCardText)
                                 .font(.callout)
@@ -395,7 +700,8 @@ private struct ScoresView: View {
                 }
                 .accessibilityIdentifier("ending-card-\(difficulty.rawValue)")
             }
-            Button("Back") { model.screen = .title }
+            Button("Return to Title") { model.screen = .title }
+                .buttonStyle(CommandButtonStyle())
         }
         .onReceive(model.input.menuCommands) { command in
             guard model.startupError == nil, model.saveNotice == nil else { return }
@@ -422,25 +728,43 @@ private struct SettingsView: View {
     init(model: GameModel) { self.model = model; self.settings = model.settings }
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                Text("Settings").font(.largeTitle.bold())
-                GroupBox("Accessibility") {
-                    Toggle("High-contrast projectiles", isOn: $settings.highContrastProjectiles)
-                    Toggle("Reduced flashing", isOn: $settings.reducedFlashing)
-                    LabeledContent("Screen shake") { Slider(value: $settings.screenShake, in: 0...1).frame(width: 280); Text("\(Int(settings.screenShake * 100))%") }
+            VStack(alignment: .leading, spacing: 20) {
+                ScreenHeading(eyebrow: "VESSEL CONFIGURATION / LOCAL PROFILE", title: "Systems Settings", detail: "Changes apply immediately and persist between sorties.")
+
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 390), spacing: 18, alignment: .top)], alignment: .leading, spacing: 18) {
+                    ConsoleSection(title: "ACCESSIBILITY", icon: "eye", accent: .cyan) {
+                        Toggle("High-contrast projectiles", isOn: $settings.highContrastProjectiles)
+                        Toggle("Reduced flashing", isOn: $settings.reducedFlashing)
+                        LabeledContent("Screen shake") {
+                            Slider(value: $settings.screenShake, in: 0...1).frame(maxWidth: 220)
+                            Text("\(Int(settings.screenShake * 100))%").monospacedDigit().frame(width: 42)
+                        }
+                    }
+                    ConsoleSection(title: "AUDIO MIX", icon: "speaker.wave.2", accent: .orange) {
+                        VolumeRow(name: "Master", value: $settings.masterVolume)
+                        VolumeRow(name: "Music", value: $settings.musicVolume)
+                        VolumeRow(name: "Effects", value: $settings.effectsVolume)
+                    }
+                    ConsoleSection(title: "DISPLAY", icon: "rectangle.inset.filled", accent: .cyan) {
+                        Toggle("Fullscreen", isOn: $settings.fullscreen)
+                        Text("Window size and fullscreen choice are remembered between launches.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    ConsoleSection(title: "INPUT LINK", icon: "gamecontroller", accent: model.input.controllerConnected ? .green : .orange) {
+                        Label(
+                            model.input.controllerConnected ? "Extended-profile controller connected" : "No Extended-profile controller connected",
+                            systemImage: model.input.controllerConnected ? "checkmark.circle.fill" : "exclamationmark.circle"
+                        )
+                        .font(.callout.weight(.semibold))
+                        .foregroundStyle(model.input.controllerConnected ? .green : .secondary)
+                        Text("Keyboard and mouse remain available at all times.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
-                GroupBox("Audio") {
-                    VolumeRow(name: "Master", value: $settings.masterVolume)
-                    VolumeRow(name: "Music", value: $settings.musicVolume)
-                    VolumeRow(name: "Effects", value: $settings.effectsVolume)
-                }
-                GroupBox("Display") {
-                    Toggle("Fullscreen", isOn: $settings.fullscreen)
-                    Text("Window size and fullscreen choice are remembered between launches.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-                GroupBox("Keyboard bindings") {
+
+                ConsoleSection(title: "KEYBOARD BINDINGS", icon: "keyboard", accent: .cyan) {
                     ForEach(GameAction.allCases, id: \.self) { action in
                         LabeledContent(actionLabel(action)) {
                             HStack {
@@ -455,8 +779,9 @@ private struct SettingsView: View {
                         }
                     }
                     Button("Restore Defaults") { settings.resetBindings() }
+                        .buttonStyle(CommandButtonStyle())
                 }
-                GroupBox("Gamepad bindings") {
+                ConsoleSection(title: "GAMEPAD BINDINGS", icon: "gamecontroller.fill", accent: .orange) {
                     ForEach(GameAction.allCases, id: \.self) { action in
                         LabeledContent(actionLabel(action)) {
                             HStack {
@@ -474,10 +799,20 @@ private struct SettingsView: View {
                             }
                         }
                     }
-                    Text(model.input.controllerConnected ? "Extended-profile controller connected" : "No Extended-profile controller connected").font(.caption).foregroundStyle(model.input.controllerConnected ? .green : .secondary)
                 }
-                HStack { Button("Back") { model.screen = model.currentSnapshot == nil ? .title : .gameplay }; Spacer() }
-            }.frame(maxWidth: 720).padding(40)
+                HStack {
+                    Button(model.currentSnapshot == nil ? "Return to Title" : "Return to Sortie") { model.screen = model.currentSnapshot == nil ? .title : .gameplay }
+                        .buttonStyle(CommandButtonStyle(prominent: true))
+                    Spacer()
+                    Text("SETTINGS STORE / VERIFIED")
+                        .font(.caption2.monospaced().weight(.bold))
+                        .foregroundStyle(.green.opacity(0.75))
+                }
+            }
+            .frame(maxWidth: 1_020)
+            .padding(.horizontal, 38)
+            .padding(.vertical, 30)
+            .frame(maxWidth: .infinity)
         }
         .onReceive(model.input.menuCommands) { command in
             guard model.startupError == nil, model.saveNotice == nil else { return }
@@ -504,13 +839,37 @@ private struct SettingsView: View {
 private struct CreditsView: View {
     @ObservedObject var model: GameModel
     var body: some View {
-        Panel(title: "Credits & Legal") {
-            Text("Design, engineering, art direction, synthesis, and production\nTetherstrike Team").multilineTextAlignment(.center)
-            Text("Original generated artwork was produced specifically for Tetherstrike and reviewed under the project’s originality checklist. Original audio is synthesized from project-local source recipes; no samples are used.")
-                .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 600)
+        Panel(title: "Credits & Legal", eyebrow: "PRODUCTION RECORD / ORIGINAL WORK") {
+            HStack(alignment: .top, spacing: 26) {
+                ProjectArtwork(name: "opening")
+                    .frame(width: 310, height: 310)
+                    .clipShape(RoundedRectangle(cornerRadius: 20))
+                    .overlay(RoundedRectangle(cornerRadius: 20).stroke(.cyan.opacity(0.4)))
+                VStack(alignment: .leading, spacing: 16) {
+                    ConsoleSection(title: "CREW MANIFEST", icon: "person.3.fill", accent: .cyan) {
+                        Text("DESIGN · ENGINEERING · ART DIRECTION\nSYNTHESIS · PRODUCTION")
+                            .font(.callout.monospaced().weight(.bold))
+                            .foregroundStyle(.white.opacity(0.82))
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text("Tetherstrike Team")
+                            .font(.title3.weight(.bold))
+                            .foregroundStyle(.cyan)
+                    }
+                    ConsoleSection(title: "PROVENANCE", icon: "checkmark.seal.fill", accent: .green) {
+                        Text("Original generated artwork was produced specifically for Tetherstrike and reviewed under the project’s originality checklist. Original audio is synthesized from project-local source recipes; no samples are used.")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .frame(maxWidth: 500)
+            }
             Text("Tetherstrike is an independent original game. Product and company names mentioned in documentation remain the property of their respective owners. No third-party game artwork, code, music, story, names, or interface assets are included.")
-                .font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 600)
-            Button("Back") { model.screen = .title }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 760)
+            Button("Return to Title") { model.screen = .title }
+                .buttonStyle(CommandButtonStyle())
         }
         .onReceive(model.input.menuCommands) { command in
             guard model.startupError == nil, model.saveNotice == nil else { return }
@@ -527,11 +886,39 @@ private struct EndingView: View {
     let difficulty: Difficulty
     let score: Int
     var body: some View {
-        Panel(title: "The Last Vector Is Silent") {
-            ProjectArtwork(name: "ending").frame(width: 520, height: 260).clipShape(RoundedRectangle(cornerRadius: 18))
-            Text("The frontier lights return one by one. What began as a warning becomes a map home.").font(.title3).multilineTextAlignment(.center).frame(maxWidth: 560)
-            Text("\(difficulty.displayName) complete • Score \(score)").font(.headline).foregroundStyle(.orange)
-            Button("Return to Title") { model.quitToTitle() }.keyboardShortcut(.defaultAction)
+        Panel(title: "The Last Vector Is Silent", eyebrow: "CAMPAIGN COMPLETE / FRONTIER SIGNAL RESTORED") {
+            ZStack(alignment: .bottomLeading) {
+                ProjectArtwork(name: "ending")
+                LinearGradient(colors: [.clear, .black.opacity(0.86)], startPoint: .center, endPoint: .bottom)
+                HStack(alignment: .bottom) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text("MISSION RESULT").font(.caption2.monospaced().weight(.bold)).foregroundStyle(.cyan)
+                        Text("\(difficulty.displayName.uppercased()) COMPLETE")
+                            .font(.title2.monospaced().weight(.black))
+                    }
+                    Spacer()
+                    Text(String(format: "%09lld", Int64(score)))
+                        .font(.title.monospacedDigit().weight(.black))
+                        .foregroundStyle(.orange)
+                }
+                .padding(22)
+            }
+            .frame(maxWidth: 760)
+            .frame(height: 220)
+            .clipShape(RoundedRectangle(cornerRadius: 20))
+            .overlay(RoundedRectangle(cornerRadius: 20).stroke(.cyan.opacity(0.5), lineWidth: 1.5))
+            Text("The frontier lights return one by one. What began as a warning becomes a map home.")
+                .font(.title3)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 620)
+            HStack(spacing: 12) {
+                TelemetryChip(label: "WAVES CLEARED", value: "99 / 99")
+                TelemetryChip(label: "ENDING CARD", value: "UNLOCKED")
+                TelemetryChip(label: "ARCHIVE", value: "SAVED")
+            }
+            Button("Return to Title") { model.quitToTitle() }
+                .buttonStyle(CommandButtonStyle(prominent: true))
+                .keyboardShortcut(.defaultAction)
         }
         .onReceive(model.input.menuCommands) { command in
             guard model.startupError == nil, model.saveNotice == nil else { return }
@@ -558,9 +945,27 @@ private struct ProjectArtwork: View {
 
 private struct Panel<Content: View>: View {
     let title: String
+    let eyebrow: String
     @ViewBuilder let content: Content
-    init(title: String, @ViewBuilder content: () -> Content) { self.title = title; self.content = content() }
-    var body: some View { VStack(spacing: 24) { Text(title).font(.largeTitle.bold()); content }.padding(42).background(.black.opacity(0.5), in: RoundedRectangle(cornerRadius: 24)).overlay(RoundedRectangle(cornerRadius: 24).stroke(.cyan.opacity(0.35))).padding() }
+    init(title: String, eyebrow: String = "COMMAND INTERFACE", @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.eyebrow = eyebrow
+        self.content = content()
+    }
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 18) {
+                ScreenHeading(eyebrow: eyebrow, title: title)
+                content
+            }
+            .padding(26)
+            .frame(maxWidth: 1_040)
+            .background(ConsoleSurface(accent: .cyan, opacity: 0.84))
+            .padding(.horizontal, 30)
+            .padding(.vertical, 18)
+            .frame(maxWidth: .infinity)
+        }
+    }
 }
 
 private struct MenuButton: View {
@@ -585,39 +990,64 @@ private struct TitleMenuButtonStyle: ButtonStyle {
     let highlighted: Bool
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.headline.weight(.semibold))
-            .foregroundStyle(highlighted ? Color(red: 0.01, green: 0.05, blue: 0.12) : .white)
-            .padding(.horizontal, 24)
-            .frame(width: 250)
-            .frame(minHeight: 44)
-            .background(
-                Capsule().fill(highlighted ? .white : .cyan.opacity(configuration.isPressed ? 0.62 : 0.86))
-            )
-            .overlay(
-                Capsule().stroke(highlighted ? .cyan : .white.opacity(0.18), lineWidth: highlighted ? 3 : 1)
-            )
-            .shadow(color: highlighted ? .cyan.opacity(0.75) : .clear, radius: 12)
-            .scaleEffect(configuration.isPressed ? 0.98 : (highlighted ? 1.04 : 1))
+        HStack(spacing: 12) {
+            Text(highlighted ? "◆" : "◇")
+                .foregroundStyle(highlighted ? .orange : .cyan.opacity(0.46))
+            configuration.label
+                .font(.callout.monospaced().weight(.bold))
+            Spacer()
+            if highlighted {
+                Text("ENTER")
+                    .font(.caption2.monospaced().weight(.black))
+                    .foregroundStyle(.cyan)
+            }
+        }
+            .foregroundStyle(highlighted ? .white : .white.opacity(0.72))
+            .padding(.horizontal, 16)
+            .frame(maxWidth: .infinity)
+            .frame(minHeight: 42)
+            .background(RoundedRectangle(cornerRadius: 8).fill(highlighted ? .cyan.opacity(0.18) : .white.opacity(configuration.isPressed ? 0.1 : 0.035)))
+            .overlay(alignment: .leading) { Rectangle().fill(highlighted ? .orange : .clear).frame(width: 3).padding(.vertical, 6) }
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(highlighted ? .cyan.opacity(0.78) : .white.opacity(0.1), lineWidth: highlighted ? 1.5 : 1))
+            .shadow(color: highlighted ? .cyan.opacity(0.22) : .clear, radius: 10)
+            .scaleEffect(configuration.isPressed ? 0.985 : 1)
             .animation(.easeOut(duration: 0.12), value: highlighted)
             .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
     }
 }
 
 private struct DifficultyCard: View {
-    let name: String; let detail: String; let color: Color; let isSelected: Bool; let onSelect: () -> Void; let action: () -> Void
+    let name: String; let code: String; let detail: String; let level: Int; let color: Color; let isSelected: Bool; let onSelect: () -> Void; let action: () -> Void
     var body: some View {
         Button(action: action) {
-            VStack(spacing: 14) {
-                Image(systemName: "shield.lefthalf.filled").font(.system(size: 52)).foregroundStyle(color)
-                Text(name).font(.title.bold())
-                Text(detail).font(.caption).multilineTextAlignment(.center).frame(height: 36)
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text(code).font(.caption2.monospaced().weight(.black)).foregroundStyle(color)
+                    Spacer()
+                    HStack(spacing: 4) {
+                        ForEach(1...3, id: \.self) { index in
+                            Capsule().fill(index <= level ? color : .white.opacity(0.12)).frame(width: 18, height: 5)
+                        }
+                    }
+                }
+                Image(systemName: level == 1 ? "shield" : (level == 2 ? "shield.lefthalf.filled" : "shield.fill"))
+                    .font(.system(size: 42, weight: .light)).foregroundStyle(color)
+                Text(name.uppercased()).font(.title2.monospaced().weight(.black))
+                GlowDivider(color: color)
+                Text(detail).font(.caption.monospaced()).foregroundStyle(.white.opacity(0.72)).lineSpacing(5)
+                HStack {
+                    Text(isSelected ? "SELECTED" : "STANDBY")
+                    Spacer()
+                    Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                }
+                .font(.caption2.monospaced().weight(.bold))
+                .foregroundStyle(isSelected ? color : .secondary)
             }
-            .padding()
-            .frame(width: 220, height: 190)
-            .background(isSelected ? color.opacity(0.24) : .white.opacity(0.06), in: RoundedRectangle(cornerRadius: 18))
-            .overlay(RoundedRectangle(cornerRadius: 18).stroke(isSelected ? color : .clear, lineWidth: 3))
-            .scaleEffect(isSelected ? 1.04 : 1)
+            .padding(18)
+            .frame(width: 244, height: 250, alignment: .leading)
+            .background(ConsoleSurface(accent: color, opacity: isSelected ? 0.9 : 0.68))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(isSelected ? color : .clear, lineWidth: 2))
+            .scaleEffect(isSelected ? 1.025 : 1)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("difficulty-\(name.lowercased())")
@@ -630,23 +1060,261 @@ private struct OverlayMenuButtonStyle: ButtonStyle {
     let highlighted: Bool
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
+            .font(.callout.monospaced().weight(.bold))
             .foregroundStyle(highlighted ? Color(red: 0.01, green: 0.05, blue: 0.12) : .cyan)
-            .frame(width: 220)
-            .frame(minHeight: 36)
-            .background(Capsule().fill(highlighted ? .white : .cyan.opacity(configuration.isPressed ? 0.22 : 0.08)))
-            .overlay(Capsule().stroke(.cyan.opacity(highlighted ? 1 : 0.35), lineWidth: highlighted ? 2 : 1))
+            .frame(width: 280)
+            .frame(minHeight: 38)
+            .background(RoundedRectangle(cornerRadius: 8).fill(highlighted ? .white : .cyan.opacity(configuration.isPressed ? 0.22 : 0.07)))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(.cyan.opacity(highlighted ? 1 : 0.35), lineWidth: highlighted ? 2 : 1))
     }
 }
 
 private struct VolumeRow: View {
     let name: String; @Binding var value: Double
-    var body: some View { LabeledContent(name) { Slider(value: $value, in: 0...1).frame(width: 280); Text("\(Int(value * 100))%").monospacedDigit().frame(width: 42) } }
+    var body: some View { LabeledContent(name) { Slider(value: $value, in: 0...1).frame(maxWidth: 220); Text("\(Int(value * 100))%").monospacedDigit().frame(width: 42) } }
+}
+
+private struct InterfaceBackdrop: View {
+    let artwork: String?
+
+    var body: some View {
+        ZStack {
+            LinearGradient(
+                colors: [Color(red: 0.008, green: 0.016, blue: 0.052), Color(red: 0.045, green: 0.012, blue: 0.075)],
+                startPoint: .topLeading,
+                endPoint: .bottomTrailing
+            )
+            if let artwork {
+                ProjectArtwork(name: artwork)
+                    .ignoresSafeArea()
+                    .opacity(0.42)
+                    .overlay(
+                        LinearGradient(
+                            colors: [.black.opacity(0.18), .black.opacity(0.58), Color(red: 0.015, green: 0.01, blue: 0.05).opacity(0.72)],
+                            startPoint: .topTrailing,
+                            endPoint: .bottomLeading
+                        )
+                    )
+            }
+            Canvas { context, size in
+                var grid = Path()
+                let spacing: CGFloat = 48
+                var x: CGFloat = 0
+                while x <= size.width {
+                    grid.move(to: .init(x: x, y: 0))
+                    grid.addLine(to: .init(x: x, y: size.height))
+                    x += spacing
+                }
+                var y: CGFloat = 0
+                while y <= size.height {
+                    grid.move(to: .init(x: 0, y: y))
+                    grid.addLine(to: .init(x: size.width, y: y))
+                    y += spacing
+                }
+                context.stroke(grid, with: .color(.cyan.opacity(0.035)), lineWidth: 0.5)
+                var scanlines = Path()
+                y = 2
+                while y <= size.height {
+                    scanlines.move(to: .init(x: 0, y: y))
+                    scanlines.addLine(to: .init(x: size.width, y: y))
+                    y += 5
+                }
+                context.stroke(scanlines, with: .color(.black.opacity(0.07)), lineWidth: 1)
+            }
+            .allowsHitTesting(false)
+            RadialGradient(colors: [.clear, .black.opacity(0.64)], center: .center, startRadius: 180, endRadius: 850)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+        }
+        .ignoresSafeArea()
+    }
+}
+
+private struct ScreenHeading: View {
+    let eyebrow: String
+    let title: String
+    var detail: String? = nil
+
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack(spacing: 8) {
+                StatusLight(color: .cyan)
+                Text(eyebrow)
+            }
+            .font(.caption2.monospaced().weight(.bold))
+            .tracking(2.5)
+            .foregroundStyle(.cyan.opacity(0.82))
+            Text(title)
+                .font(.system(size: 36, weight: .heavy, design: .rounded))
+                .multilineTextAlignment(.center)
+            if let detail {
+                Text(detail)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+            GlowDivider(color: .cyan).frame(maxWidth: 520)
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+private struct ConsoleSurface: View {
+    let accent: Color
+    var opacity: Double = 0.82
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: 14)
+            .fill(
+                LinearGradient(
+                    colors: [Color(red: 0.018, green: 0.035, blue: 0.07).opacity(opacity), .black.opacity(opacity)],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            )
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(accent.opacity(0.34), lineWidth: 1))
+            .overlay(alignment: .top) {
+                LinearGradient(colors: [.clear, accent.opacity(0.78), .clear], startPoint: .leading, endPoint: .trailing)
+                    .frame(height: 1)
+                    .padding(.horizontal, 22)
+            }
+    }
+}
+
+private struct ConsoleSection<Content: View>: View {
+    let title: String
+    let icon: String
+    let accent: Color
+    @ViewBuilder let content: Content
+
+    init(title: String, icon: String, accent: Color, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.icon = icon
+        self.accent = accent
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 9) {
+                Image(systemName: icon)
+                    .foregroundStyle(accent)
+                Text(title)
+                    .font(.caption.monospaced().weight(.black))
+                    .tracking(1.2)
+                Spacer()
+                HStack(spacing: 3) {
+                    ForEach(0..<3, id: \.self) { _ in Circle().fill(accent.opacity(0.62)).frame(width: 3, height: 3) }
+                }
+            }
+            .foregroundStyle(.white.opacity(0.82))
+            GlowDivider(color: accent)
+            content
+        }
+        .padding(17)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(ConsoleSurface(accent: accent, opacity: 0.68))
+    }
+}
+
+private struct TelemetryChip: View {
+    let label: String
+    let value: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(label)
+                .font(.system(size: 8, weight: .bold, design: .monospaced))
+                .tracking(1)
+                .foregroundStyle(.white.opacity(0.5))
+            Text(value)
+                .font(.caption2.monospaced().weight(.black))
+                .foregroundStyle(.cyan)
+        }
+        .padding(.horizontal, 11)
+        .padding(.vertical, 8)
+        .background(.black.opacity(0.72), in: RoundedRectangle(cornerRadius: 7))
+        .overlay(RoundedRectangle(cornerRadius: 7).stroke(.cyan.opacity(0.28)))
+    }
+}
+
+private struct OverlayMetric: View {
+    let label: String
+    let value: String
+
+    var body: some View {
+        VStack(spacing: 4) {
+            Text(label).font(.system(size: 8, weight: .bold, design: .monospaced)).foregroundStyle(.secondary)
+            Text(value).font(.caption.monospaced().weight(.black)).foregroundStyle(.white)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 7))
+        .overlay(RoundedRectangle(cornerRadius: 7).stroke(.white.opacity(0.09)))
+    }
+}
+
+private struct StatusLight: View {
+    let color: Color
+    var body: some View {
+        Circle()
+            .fill(color)
+            .frame(width: 7, height: 7)
+            .overlay(Circle().stroke(color.opacity(0.32), lineWidth: 4))
+            .accessibilityHidden(true)
+    }
+}
+
+private struct GlowDivider: View {
+    let color: Color
+    var body: some View {
+        Rectangle()
+            .fill(LinearGradient(colors: [.clear, color.opacity(0.72), .clear], startPoint: .leading, endPoint: .trailing))
+            .frame(height: 1)
+    }
+}
+
+private struct CommandButtonStyle: ButtonStyle {
+    var prominent = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.callout.monospaced().weight(.bold))
+            .foregroundStyle(prominent ? Color(red: 0.01, green: 0.04, blue: 0.08) : .cyan)
+            .padding(.horizontal, 18)
+            .frame(minHeight: 38)
+            .background(
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(prominent ? .white.opacity(configuration.isPressed ? 0.76 : 0.96) : .cyan.opacity(configuration.isPressed ? 0.16 : 0.07))
+            )
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(.cyan.opacity(prominent ? 0.9 : 0.34), lineWidth: prominent ? 1.5 : 1))
+            .shadow(color: prominent ? .cyan.opacity(0.22) : .clear, radius: 10)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+    }
 }
 
 private struct NoticeOverlay: View {
     let title: String; let message: String; let input: InputCoordinator; let dismiss: @MainActor @Sendable () -> Void
-    var body: some View { VStack(spacing: 16) { Text(title).font(.title.bold()); Text(message).multilineTextAlignment(.center); Button("OK", action: dismiss).keyboardShortcut(.defaultAction) }.padding(30).frame(maxWidth: 520).background(.black, in: RoundedRectangle(cornerRadius: 20)).overlay(RoundedRectangle(cornerRadius: 20).stroke(.orange, lineWidth: 2)).onReceive(input.menuCommands) { command in
+    var body: some View { ZStack {
+        Color.black.opacity(0.62).ignoresSafeArea()
+        VStack(spacing: 16) {
+            HStack(spacing: 8) {
+                StatusLight(color: .orange)
+                Text("SYSTEM MESSAGE / ACKNOWLEDGEMENT REQUIRED")
+            }
+            .font(.caption2.monospaced().weight(.bold))
+            .foregroundStyle(.orange)
+            Text(title).font(.title.monospaced().weight(.black))
+            GlowDivider(color: .orange)
+            Text(message).foregroundStyle(.white.opacity(0.78)).multilineTextAlignment(.center)
+            Button("OK", action: dismiss).buttonStyle(CommandButtonStyle(prominent: true)).keyboardShortcut(.defaultAction)
+        }
+        .padding(30)
+        .frame(maxWidth: 540)
+        .background(ConsoleSurface(accent: .orange, opacity: 0.96))
+        .shadow(color: .orange.opacity(0.18), radius: 30)
+        .padding(28)
+    }.onReceive(input.menuCommands) { command in
         guard command == .confirm || command == .cancel else { return }
         input.consumeMenuCommand(command)
         // Keep the modal state set until every subscriber has observed this command.

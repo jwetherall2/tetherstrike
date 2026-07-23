@@ -147,6 +147,25 @@ func runSnapshotChecks() throws {
         try writeSnapshot(name: "tether-960x600", size: .init(width: 960, height: 600), driver: tetherDriver, output: output)
     }
 
+    var railStatus = normal.snapshot()
+    railStatus.hud.shield = 20
+    railStatus.player.shield = 20
+    railStatus.hud.weaponTier = .quad
+    railStatus.player.weaponTier = .quad
+    railStatus.hud.score = 147_500
+    railStatus.hud.bankedScore = 100_000
+    railStatus.hud.combo = 6
+    railStatus.hud.wave = 84
+    railStatus.hud.difficulty = .ace
+    railStatus.player.inventory = .init(missiles: 2, bombs: 1)
+    railStatus.hud.missiles = 2
+    railStatus.hud.bombs = 1
+    railStatus.claw = .init(phase: .retracting, headY: 470, capturedKind: .shield)
+    let railStatusDriver = StaticDriver(snapshot: railStatus)
+    _ = try autoreleasepool {
+        try writeSnapshot(name: "rail-status-960x600", size: .init(width: 960, height: 600), driver: railStatusDriver, output: output)
+    }
+
     var boss = try GameSimulation(catalog: catalog, difficulty: .ace, checkpoint: .init(nextWave: 49, campaignSeed: 0xB055, inventory: .init(missiles: 9, bombs: 5), weaponTier: .quad))
     for _ in 0..<100 { boss.advance(input: .init()) }
     _ = boss.drainEvents()
@@ -186,7 +205,7 @@ func runSnapshotChecks() throws {
         throw SnapshotFailure(description: String(format: "presentation qualification exceeded the 500 MB steady-state memory target: %.1f MB", Double(residentBytes) / 1_048_576))
     }
 
-    print(String(format: "PASS: six SpriteKit snapshots at 960×600/1440×900; normal %.2f ms, 250-projectile readback %.2f ms; presentation update %.3f ms average, %.3f ms p99, %.3f ms maximum; %.1f MB resident memory", normalTime, stressTime, presentationTiming.averageMilliseconds, presentationTiming.percentile99Milliseconds, presentationTiming.maximumMilliseconds, Double(residentBytes) / 1_048_576))
+    print(String(format: "PASS: seven SpriteKit snapshots at 960×600/1440×900; normal %.2f ms, 250-projectile readback %.2f ms; presentation update %.3f ms average, %.3f ms p99, %.3f ms maximum; %.1f MB resident memory", normalTime, stressTime, presentationTiming.averageMilliseconds, presentationTiming.percentile99Milliseconds, presentationTiming.maximumMilliseconds, Double(residentBytes) / 1_048_576))
     print("Snapshots: \(output.path)")
 }
 

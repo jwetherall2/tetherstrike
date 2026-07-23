@@ -44,13 +44,23 @@ final class PresentationTests: XCTestCase {
             let label = try XCTUnwrap(scene.childNode(withName: "//hud-label-\(key)"))
             XCTAssertTrue(leftConsole.contains(label.calculateAccumulatedFrame()), "\(key) escaped the left console")
         }
-        for key in ["rightHeader", "sector", "wave", "difficulty", "scoreCaption", "score", "hostiles", "combo", "ordnanceCaption", "missiles", "bombs"] {
+        for key in ["rightHeader", "sector", "wave", "sectorProgress", "difficulty", "scoreCaption", "score", "hostiles", "inbound", "combo", "comboState", "ordnanceCaption", "missiles", "bombs"] {
             let label = try XCTUnwrap(scene.childNode(withName: "//hud-label-\(key)"))
             XCTAssertTrue(rightConsole.contains(label.calculateAccumulatedFrame()), "\(key) escaped the right console")
         }
         for tier in 1...4 {
             let pip = try XCTUnwrap(scene.childNode(withName: "//hud-weapon-pip-\(tier)"))
             XCTAssertTrue(leftConsole.contains(pip.calculateAccumulatedFrame()), "weapon tier \(tier) escaped the left console")
+        }
+        for level in 1...3 {
+            let pip = try XCTUnwrap(scene.childNode(withName: "//hud-threat-pip-\(level)"))
+            XCTAssertTrue(rightConsole.contains(pip.calculateAccumulatedFrame()), "threat level \(level) escaped the right console")
+        }
+        for stock in 1...5 {
+            for kind in ["missile", "bomb"] {
+                let pip = try XCTUnwrap(scene.childNode(withName: "//hud-\(kind)-pip-\(stock)"))
+                XCTAssertTrue(rightConsole.contains(pip.calculateAccumulatedFrame()), "\(kind) stock \(stock) escaped the right console")
+            }
         }
     }
 
@@ -74,14 +84,47 @@ final class PresentationTests: XCTestCase {
         view.presentScene(scene)
         scene.update(0)
 
-        XCTAssertEqual(try label("shieldStatus", in: scene).text, "CRITICAL")
-        XCTAssertEqual(try label("tether", in: scene).text, "TETHER  SALVAGE LOCKED")
+        XCTAssertEqual(try label("shieldStatus", in: scene).text, "! CRITICAL")
+        XCTAssertEqual(try label("tether", in: scene).text, "TETHER  LOCKED")
         XCTAssertEqual(try label("banked", in: scene).text, "BANKED  000001000")
         XCTAssertEqual(try label("atRisk", in: scene).text, "AT RISK 000000475")
         XCTAssertEqual(try label("sector", in: scene).text, "LAST VECTOR")
         XCTAssertEqual(try label("wave", in: scene).text, "WAVE  84 / 99")
         XCTAssertEqual(try label("difficulty", in: scene).text, "THREAT  ACE")
         XCTAssertEqual(try label("combo", in: scene).text, "COMBO  ×3")
+        XCTAssertEqual(try label("comboState", in: scene).text, "CHAIN ACTIVE")
+        XCTAssertEqual(try label("sectorProgress", in: scene).text, "SECTOR NODE  1 / 16")
+        XCTAssertEqual(try label("ledgerNote", in: scene).text, "△ BANKS AT NEXT RELAY")
+        XCTAssertEqual(try label("inbound", in: scene).text, "INBOUND FIRE  0")
+    }
+
+    @MainActor
+    func testRailHUDDistinguishesRechargeAndStockWithoutColorAlone() throws {
+        let game = try GameSimulation(catalog: ContentLoader.bundled(), difficulty: .pilot, seed: 0x53_54_41_54)
+        var snapshot = game.snapshot()
+        snapshot.tick = 180
+        snapshot.player.lastHitTick = 0
+        snapshot.player.shield = 58
+        snapshot.hud.shield = 58
+        snapshot.hud.missiles = 2
+        snapshot.hud.bombs = 1
+
+        let driver = HUDLayoutDriver(snapshot: snapshot)
+        let view = SKView(frame: .init(x: 0, y: 0, width: 960, height: 600))
+        let scene = TetherstrikeScene()
+        scene.driver = driver
+        view.presentScene(scene)
+        scene.update(0)
+
+        XCTAssertEqual(try label("shieldStatus", in: scene).text, "↟ RECHARGING")
+        XCTAssertEqual(try label("missiles", in: scene).text, "MISSILES  2")
+        XCTAssertEqual(try label("bombs", in: scene).text, "BOMBS  1")
+        let missileActive = try XCTUnwrap(scene.childNode(withName: "//hud-missile-pip-2") as? SKShapeNode)
+        let missileInactive = try XCTUnwrap(scene.childNode(withName: "//hud-missile-pip-3") as? SKShapeNode)
+        let bombActive = try XCTUnwrap(scene.childNode(withName: "//hud-bomb-pip-1") as? SKShapeNode)
+        let bombInactive = try XCTUnwrap(scene.childNode(withName: "//hud-bomb-pip-2") as? SKShapeNode)
+        XCTAssertGreaterThan(missileActive.fillColor.alphaComponent, missileInactive.fillColor.alphaComponent)
+        XCTAssertGreaterThan(bombActive.fillColor.alphaComponent, bombInactive.fillColor.alphaComponent)
     }
 
     @MainActor

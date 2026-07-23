@@ -64,10 +64,17 @@ private final class SnapshotRenderer {
     private var clawLinks: [SKSpriteNode] = []
     private let shieldMeterFill = SKShapeNode()
     private let campaignMeterFill = SKShapeNode()
+    private let tetherMeterFill = SKShapeNode()
+    private let riskMeterFill = SKShapeNode()
     private var weaponTierPips: [SKShapeNode] = []
+    private var threatPips: [SKShapeNode] = []
+    private var missileStockPips: [SKShapeNode] = []
+    private var bombStockPips: [SKShapeNode] = []
     private let tetherIndicator = SKShapeNode(circleOfRadius: 5)
     private let bossMeterBackground = SKShapeNode()
     private let bossMeterFill = SKShapeNode()
+    private let leftAlertEdge = SKShapeNode()
+    private let rightAlertEdge = SKShapeNode()
     private let backgroundCrop = SKCropNode()
     private var backgroundLayers: [SKSpriteNode] = []
     private var renderedSector: Sector?
@@ -116,6 +123,7 @@ private final class SnapshotRenderer {
     func render(snapshot: GameSnapshot, interpolationAlpha: Double, events: [GameEvent], in scene: SKScene) {
         let prior = previousSnapshot
         let previousEnemies = Dictionary(uniqueKeysWithValues: (prior?.enemies ?? []).map { ($0.id, $0.position) })
+        let previousEnemyHealth = Dictionary(uniqueKeysWithValues: (prior?.enemies ?? []).map { ($0.id, $0.health) })
         let previousProjectiles = Dictionary(uniqueKeysWithValues: (prior?.projectiles ?? []).map { ($0.id, $0.position) })
         let previousPickups = Dictionary(uniqueKeysWithValues: (prior?.pickups ?? []).map { ($0.id, $0.position) })
         let renderedPlayerPosition = interpolated(previous: prior?.player.position, current: snapshot.player.position, alpha: interpolationAlpha)
@@ -125,11 +133,11 @@ private final class SnapshotRenderer {
         playerThrust.alpha = snapshot.player.alive ? 0.94 : 0
         player.alpha = snapshot.player.alive ? 1 : 0
         shield.position = player.position
-        shield.alpha = snapshot.player.alive && snapshot.player.shield > 0 ? CGFloat(0.10 + (100 - snapshot.player.shield) / 100 * 0.38) : 0
+        shield.alpha = snapshot.player.alive && snapshot.player.shield > 0 ? CGFloat(0.12 + snapshot.player.shield / 100 * 0.25) : 0
         updateBackground(wave: snapshot.hud.wave, tick: snapshot.tick)
         consume(events, tick: snapshot.tick, scene: scene)
         player.texture = texture(named: snapshot.tick <= hitUntilTick ? "player-hit" : "player-tier-\(snapshot.player.weaponTier.rawValue)")
-        renderEnemies(snapshot.enemies, previousPositions: previousEnemies, interpolationAlpha: interpolationAlpha, tick: snapshot.tick)
+        renderEnemies(snapshot.enemies, previousPositions: previousEnemies, previousHealth: previousEnemyHealth, interpolationAlpha: interpolationAlpha, tick: snapshot.tick)
         renderProjectiles(snapshot.projectiles, previousPositions: previousProjectiles, interpolationAlpha: interpolationAlpha)
         renderPickups(snapshot.pickups, previousPositions: previousPickups, interpolationAlpha: interpolationAlpha)
         renderClaw(snapshot.claw, previous: prior?.claw, playerX: renderedPlayerPosition.x, interpolationAlpha: interpolationAlpha)
@@ -153,7 +161,7 @@ private final class SnapshotRenderer {
         shield.zPosition = 21
     }
 
-    private func renderEnemies(_ enemies: [EnemyState], previousPositions: [EntityID: Vector2], interpolationAlpha: Double, tick: Int) {
+    private func renderEnemies(_ enemies: [EnemyState], previousPositions: [EntityID: Vector2], previousHealth: [EntityID: Double], interpolationAlpha: Double, tick: Int) {
         let live = Set(enemies.map(\.id))
         for id in enemyNodes.keys where !live.contains(id) {
             guard let node = enemyNodes.removeValue(forKey: id) else { continue }
@@ -171,6 +179,9 @@ private final class SnapshotRenderer {
                 return node
             }()
             node.position = point(interpolated(previous: previousPositions[enemy.id], current: enemy.position, alpha: interpolationAlpha))
+            if let oldHealth = previousHealth[enemy.id], enemy.health < oldHealth {
+                makeImpactSpark(at: node.position, boss: enemy.bossID != nil || enemy.isMiniBoss)
+            }
             let fraction = max(0, enemy.health / enemy.maxHealth)
             if enemy.bossID != nil {
                 let phaseName = enemy.bossPhase == 0 ? enemy.presentationID : "\(enemy.presentationID)-phase-\(enemy.bossPhase + 1)"
@@ -284,22 +295,32 @@ private final class SnapshotRenderer {
         labels["bombs"]?.text = "BOMBS  \(data.bombs)"
         labels["combo"]?.text = "COMBO  ×\(max(data.combo, 1))"
         labels["boss"]?.text = data.bossHealthFraction.map { "BOSS  \(Int($0 * 100))%" } ?? ""
-        labels["shieldStatus"]?.text = switch data.shield {
-        case ...0: "OFFLINE"
-        case ..<25: "CRITICAL"
-        case ..<60: "DAMAGED"
-        default: "NOMINAL"
+        let isRecharging = data.shield < 100 && snapshot.player.lastHitTick.map { snapshot.tick - $0 >= 120 } == true
+        let shieldStatus: String
+        let shieldStatusColor: SKColor
+        if isRecharging {
+            shieldStatus = "↟ RECHARGING"
+            shieldStatusColor = .cyan
+        } else {
+            shieldStatus = switch data.shield {
+            case ...0: "✕ OFFLINE"
+            case ..<25: "! CRITICAL"
+            case ..<60: "△ DAMAGED"
+            default: "✓ NOMINAL"
+            }
+            shieldStatusColor = switch data.shield {
+            case ...0: .systemPink
+            case ..<25: .systemRed
+            case ..<60: .systemYellow
+            default: .systemGreen
+            }
         }
-        labels["shieldStatus"]?.fontColor = switch data.shield {
-        case ...0: .systemPink
-        case ..<25: .systemRed
-        case ..<60: .systemYellow
-        default: .systemGreen
-        }
+        labels["shieldStatus"]?.text = shieldStatus
+        labels["shieldStatus"]?.fontColor = shieldStatusColor
         let tetherState = switch snapshot.claw.phase {
         case .idle: "READY"
         case .extending: "DEPLOYED"
-        case .retracting: snapshot.claw.capturedKind == nil ? "RETURNING" : "SALVAGE LOCKED"
+        case .retracting: snapshot.claw.capturedKind == nil ? "RETURNING" : "LOCKED"
         }
         labels["tether"]?.text = "TETHER  \(tetherState)"
         tetherIndicator.fillColor = snapshot.claw.phase == .idle ? .systemGreen : .systemYellow
@@ -308,16 +329,58 @@ private final class SnapshotRenderer {
         labels["sector"]?.text = Sector.forWave(data.wave).title.uppercased()
         labels["difficulty"]?.text = "THREAT  \(data.difficulty.displayName.uppercased())"
         labels["hostiles"]?.text = "HOSTILES  \(snapshot.enemies.count)"
+        labels["inbound"]?.text = "INBOUND FIRE  \(snapshot.projectiles.lazy.filter { $0.owner == .enemy }.count)"
+        let sectorStart = switch Sector.forWave(data.wave) {
+        case .frontierAlarm: 1
+        case .shatteredRelay: 17
+        case .umbraGate: 33
+        case .enemyInterior: 50
+        case .furnaceReach: 67
+        case .lastVector: 84
+        }
+        let sectorEnd = switch Sector.forWave(data.wave) {
+        case .frontierAlarm: 16
+        case .shatteredRelay: 32
+        case .umbraGate: 49
+        case .enemyInterior: 66
+        case .furnaceReach: 83
+        case .lastVector: 99
+        }
+        labels["sectorProgress"]?.text = "SECTOR NODE  \(data.wave - sectorStart + 1) / \(sectorEnd - sectorStart + 1)"
+        labels["ledgerNote"]?.text = data.score == data.bankedScore ? "✓ NO SCORE EXPOSED" : "△ BANKS AT NEXT RELAY"
+        labels["comboState"]?.text = data.combo > 1 ? "CHAIN ACTIVE" : "CHAIN STABLE"
 
         for (index, pip) in weaponTierPips.enumerated() {
             let active = index < data.weaponTier.rawValue
             pip.fillColor = active ? .cyan : .black.withAlphaComponent(0.72)
             pip.strokeColor = active ? .cyan : .cyan.withAlphaComponent(0.28)
         }
+        let threatLevel = switch data.difficulty { case .rookie: 1; case .pilot: 2; case .ace: 3 }
+        for (index, pip) in threatPips.enumerated() {
+            let active = index < threatLevel
+            pip.fillColor = active ? .systemYellow : .black.withAlphaComponent(0.72)
+            pip.strokeColor = active ? .systemYellow : .systemYellow.withAlphaComponent(0.24)
+        }
+        for (index, pip) in missileStockPips.enumerated() {
+            let active = index < min(data.missiles, missileStockPips.count)
+            pip.fillColor = active ? .cyan : .black.withAlphaComponent(0.72)
+            pip.strokeColor = active ? .cyan : .cyan.withAlphaComponent(0.22)
+        }
+        for (index, pip) in bombStockPips.enumerated() {
+            let active = index < min(data.bombs, bombStockPips.count)
+            pip.fillColor = active ? .systemOrange : .black.withAlphaComponent(0.72)
+            pip.strokeColor = active ? .systemOrange : .systemOrange.withAlphaComponent(0.22)
+        }
         let shieldWidth = 132 * min(max(data.shield / 100, 0), 1)
         shieldMeterFill.path = CGPath(roundedRect: .init(x: 52, y: 732, width: shieldWidth, height: 12), cornerWidth: 6, cornerHeight: 6, transform: nil)
+        shieldMeterFill.fillColor = data.shield < 25 ? .systemRed : (data.shield < 60 ? .systemYellow : .cyan)
         let campaignWidth = 132 * min(max(Double(data.wave) / 99, 0), 1)
-        campaignMeterFill.path = CGPath(roundedRect: .init(x: 1_258, y: 696, width: campaignWidth, height: 8), cornerWidth: 4, cornerHeight: 4, transform: nil)
+        campaignMeterFill.path = CGPath(roundedRect: .init(x: 1_258, y: 681, width: campaignWidth, height: 8), cornerWidth: 4, cornerHeight: 4, transform: nil)
+        let tetherFraction = snapshot.claw.isActive ? min(max((snapshot.claw.headY - Arena.playerY) / (Arena.maxY - Arena.playerY), 0), 1) : 0
+        tetherMeterFill.path = CGPath(roundedRect: .init(x: 47, y: 409, width: 5, height: 112 * tetherFraction), cornerWidth: 2.5, cornerHeight: 2.5, transform: nil)
+        let atRisk = max(0, data.score - data.bankedScore)
+        let riskFraction = data.score > 0 ? min(max(Double(atRisk) / Double(data.score), 0), 1) : 0
+        riskMeterFill.path = CGPath(roundedRect: .init(x: 52, y: 177, width: 132 * riskFraction, height: 6), cornerWidth: 3, cornerHeight: 3, transform: nil)
         if let fraction = data.bossHealthFraction {
             bossMeterBackground.isHidden = false
             bossMeterFill.isHidden = false
@@ -333,6 +396,7 @@ private final class SnapshotRenderer {
             switch event {
             case .shieldHit:
                 hitUntilTick = tick + 8
+                pulseRail(leftAlertEdge, color: .systemRed)
                 if settings.reducedFlashing {
                     player.run(.sequence([.fadeAlpha(to: 0.45, duration: 0.06), .fadeAlpha(to: 1, duration: 0.12)]))
                 } else {
@@ -343,20 +407,36 @@ private final class SnapshotRenderer {
                     flash.run(.sequence([.fadeOut(withDuration: 0.08), .removeFromParent()]))
                 }
                 shake(scene: scene, amount: 9)
+            case .shieldRechargeStarted:
+                pulseRail(leftAlertEdge, color: .cyan)
+                makePlayerCallout("SHIELD RECHARGING", color: .cyan)
             case .bombDetonated:
+                pulseRail(rightAlertEdge, color: .systemOrange)
                 let ring = SKShapeNode(circleOfRadius: 20)
                 ring.position = player.position; ring.strokeColor = .systemOrange; ring.lineWidth = 8; ring.zPosition = 90
                 effects.addChild(ring)
                 ring.run(.sequence([.group([.scale(to: 30, duration: 0.35), .fadeOut(withDuration: 0.35)]), .removeFromParent()]))
                 shake(scene: scene, amount: 16)
+            case .missileFired:
+                let flare = SKShapeNode(circleOfRadius: 7)
+                flare.position = .init(x: player.position.x, y: player.position.y + 34)
+                flare.fillColor = .systemOrange; flare.strokeColor = .white; flare.lineWidth = 2; flare.zPosition = 70
+                effects.addChild(flare)
+                flare.run(.sequence([.group([.scale(to: 2.6, duration: 0.12), .fadeOut(withDuration: 0.16)]), .removeFromParent()]))
+            case .clawExtended:
+                pulseRail(leftAlertEdge, color: .systemYellow)
             case .enemyFired(let id, _):
                 enemyFireUntilTick[id] = tick + 7
-            case .clawCaptured:
+            case .clawCaptured(let kind):
+                pulseRail(leftAlertEdge, color: .cyan)
                 let capture = SKSpriteNode(texture: texture(named: "effect-explosion"))
                 capture.position = clawHead.position; capture.size = .init(width: 46, height: 46)
                 capture.color = .cyan; capture.colorBlendFactor = 0.75; capture.blendMode = .add; capture.zPosition = 74
                 effects.addChild(capture)
                 capture.run(.sequence([.group([.scale(to: 1.55, duration: 0.18), .fadeOut(withDuration: 0.22)]), .removeFromParent()]))
+                makeArenaCallout("\(kind.rawValue.uppercased()) SALVAGE LOCKED", color: .cyan, y: min(clawHead.position.y + 48, Arena.maxY - 60), compact: true)
+            case .pickupCollected(let kind):
+                makePlayerCallout("+ \(kind.rawValue.uppercased())", color: .systemGreen)
             case .enemyDestroyed(let id, let presentationID):
                 if let position = enemyNodes[id]?.position {
                     makeDestructionSprite(named: "\(presentationID)-destroy", at: position, size: enemyNodes[id]?.size ?? .init(width: 72, height: 72))
@@ -369,6 +449,16 @@ private final class SnapshotRenderer {
                 effects.addChild(destruction)
                 destruction.run(.sequence([.animate(with: textures, timePerFrame: 0.09), .fadeOut(withDuration: 0.18), .removeFromParent()]))
                 shake(scene: scene, amount: 18)
+            case .bossPhaseChanged(_, let phase):
+                pulseRail(rightAlertEdge, color: .systemPink)
+                makeArenaCallout("BOSS PHASE \(phase + 1)", color: .systemPink, y: 700)
+                shake(scene: scene, amount: 7)
+            case .waveCompleted(let wave):
+                pulseRail(rightAlertEdge, color: .cyan)
+                makeArenaCallout("WAVE \(wave) CLEAR", color: .cyan, y: 620)
+            case .checkpoint:
+                pulseRail(leftAlertEdge, color: .systemGreen)
+                pulseRail(rightAlertEdge, color: .systemGreen)
             case .campaignCompleted:
                 makeExplosion(at: .init(x: 720, y: 520), large: true)
             default: break
@@ -437,11 +527,43 @@ private final class SnapshotRenderer {
     private func makeConsoles(in parent: SKNode) {
         for frame in [CGRect(x: 18, y: 26, width: 198, height: 848), CGRect(x: 1_224, y: 26, width: 198, height: 848)] {
             let node = SKShapeNode(rect: frame, cornerRadius: 18)
-            node.fillColor = SKColor(calibratedWhite: 0.045, alpha: 0.96)
+            node.fillColor = SKColor(calibratedRed: 0.012, green: 0.022, blue: 0.035, alpha: 0.98)
             node.strokeColor = SKColor(calibratedRed: 0.16, green: 0.55, blue: 0.65, alpha: 0.8)
             node.lineWidth = 3
             parent.addChild(node)
+            let inner = SKShapeNode(rect: frame.insetBy(dx: 7, dy: 7), cornerRadius: 13)
+            inner.fillColor = .clear
+            inner.strokeColor = .cyan.withAlphaComponent(0.08)
+            inner.lineWidth = 1
+            inner.zPosition = 57
+            parent.addChild(inner)
+            for point in [
+                CGPoint(x: frame.minX + 12, y: frame.minY + 12), CGPoint(x: frame.maxX - 12, y: frame.minY + 12),
+                CGPoint(x: frame.minX + 12, y: frame.maxY - 12), CGPoint(x: frame.maxX - 12, y: frame.maxY - 12)
+            ] {
+                let fastener = SKShapeNode(circleOfRadius: 2.5)
+                fastener.position = point
+                fastener.fillColor = .black
+                fastener.strokeColor = .cyan.withAlphaComponent(0.38)
+                fastener.lineWidth = 1
+                fastener.zPosition = 61
+                parent.addChild(fastener)
+            }
         }
+
+        for x in [23.0, 1_417.0] {
+            let edge = SKShapeNode(rect: .init(x: x, y: 82, width: 2, height: 736), cornerRadius: 1)
+            edge.fillColor = .cyan.withAlphaComponent(0.22)
+            edge.strokeColor = .clear
+            edge.zPosition = 59
+            parent.addChild(edge)
+        }
+        leftAlertEdge.path = CGPath(roundedRect: .init(x: 20, y: 28, width: 194, height: 844), cornerWidth: 16, cornerHeight: 16, transform: nil)
+        leftAlertEdge.fillColor = .clear; leftAlertEdge.strokeColor = .systemRed; leftAlertEdge.lineWidth = 5; leftAlertEdge.alpha = 0; leftAlertEdge.zPosition = 62
+        parent.addChild(leftAlertEdge)
+        rightAlertEdge.path = CGPath(roundedRect: .init(x: 1_226, y: 28, width: 194, height: 844), cornerWidth: 16, cornerHeight: 16, transform: nil)
+        rightAlertEdge.fillColor = .clear; rightAlertEdge.strokeColor = .systemOrange; rightAlertEdge.lineWidth = 5; rightAlertEdge.alpha = 0; rightAlertEdge.zPosition = 62
+        parent.addChild(rightAlertEdge)
 
         for frame in [
             CGRect(x: 32, y: 678, width: 170, height: 164),
@@ -475,21 +597,39 @@ private final class SnapshotRenderer {
         tetherIndicator.glowWidth = 1.5
         tetherIndicator.zPosition = 60
         parent.addChild(tetherIndicator)
+        let tetherMeterBackground = SKShapeNode(rect: .init(x: 47, y: 409, width: 5, height: 112), cornerRadius: 2.5)
+        tetherMeterBackground.fillColor = .black.withAlphaComponent(0.72); tetherMeterBackground.strokeColor = .cyan.withAlphaComponent(0.24); tetherMeterBackground.zPosition = 59
+        parent.addChild(tetherMeterBackground)
+        tetherMeterFill.fillColor = .systemYellow; tetherMeterFill.strokeColor = .clear; tetherMeterFill.zPosition = 60
+        parent.addChild(tetherMeterFill)
 
         addLabel("ledgerCaption", text: "CHECKPOINT LEDGER", at: .init(x: 117, y: 330), alignment: .center, size: 12, color: .white)
         addLabel("banked", at: .init(x: 117, y: 273), alignment: .center, size: 14)
         addLabel("atRisk", at: .init(x: 117, y: 221), alignment: .center, size: 14, color: .systemYellow)
         addLabel("ledgerNote", text: "BANKS AT RELAY", at: .init(x: 117, y: 126), alignment: .center, size: 11, color: .cyan.withAlphaComponent(0.62))
+        let riskMeterBackground = SKShapeNode(rect: .init(x: 52, y: 177, width: 132, height: 6), cornerRadius: 3)
+        riskMeterBackground.fillColor = .black.withAlphaComponent(0.72); riskMeterBackground.strokeColor = .systemYellow.withAlphaComponent(0.25); riskMeterBackground.zPosition = 59
+        parent.addChild(riskMeterBackground)
+        riskMeterFill.fillColor = .systemYellow; riskMeterFill.strokeColor = .clear; riskMeterFill.zPosition = 60
+        parent.addChild(riskMeterFill)
 
         addLabel("rightHeader", text: "MISSION", at: .init(x: 1_323, y: 813), alignment: .center, size: 13, color: .white)
         addLabel("sector", at: .init(x: 1_323, y: 769), alignment: .center, size: 14)
-        addLabel("wave", at: .init(x: 1_323, y: 729), alignment: .center, size: 17)
+        addLabel("wave", at: .init(x: 1_323, y: 733), alignment: .center, size: 17)
+        addLabel("sectorProgress", at: .init(x: 1_323, y: 703), alignment: .center, size: 11, color: .white.withAlphaComponent(0.68))
         addLabel("difficulty", at: .init(x: 1_323, y: 648), alignment: .center, size: 13, color: .systemYellow)
+        for index in 0..<3 {
+            let pip = SKShapeNode(rect: .init(x: 1_290 + Double(index) * 24, y: 627, width: 18, height: 5), cornerRadius: 2.5)
+            pip.name = "hud-threat-pip-\(index + 1)"; pip.lineWidth = 1; pip.zPosition = 60
+            parent.addChild(pip); threatPips.append(pip)
+        }
 
         addLabel("scoreCaption", text: "RUN TELEMETRY", at: .init(x: 1_323, y: 565), alignment: .center, size: 12, color: .white)
-        addLabel("score", at: .init(x: 1_323, y: 518), alignment: .center, size: 16)
-        addLabel("hostiles", at: .init(x: 1_323, y: 463), alignment: .center, size: 14)
-        addLabel("combo", at: .init(x: 1_323, y: 410), alignment: .center, size: 16, color: .systemYellow)
+        addLabel("score", at: .init(x: 1_323, y: 521), alignment: .center, size: 16)
+        addLabel("hostiles", at: .init(x: 1_323, y: 478), alignment: .center, size: 14)
+        addLabel("inbound", at: .init(x: 1_323, y: 448), alignment: .center, size: 11, color: .white.withAlphaComponent(0.68))
+        addLabel("combo", at: .init(x: 1_323, y: 407), alignment: .center, size: 16, color: .systemYellow)
+        addLabel("comboState", at: .init(x: 1_323, y: 379), alignment: .center, size: 10, color: .systemYellow.withAlphaComponent(0.64))
 
         addLabel("ordnanceCaption", text: "ORDNANCE", at: .init(x: 1_323, y: 309), alignment: .center, size: 12, color: .white)
         addLabel("missiles", at: .init(x: 1_323, y: 209), alignment: .center, size: 16)
@@ -500,7 +640,7 @@ private final class SnapshotRenderer {
         hud.addChild(shieldMeterBackground)
         shieldMeterFill.fillColor = .cyan; shieldMeterFill.strokeColor = .clear; shieldMeterFill.zPosition = 60
         hud.addChild(shieldMeterFill)
-        let campaignMeterBackground = SKShapeNode(rect: .init(x: 1_258, y: 696, width: 132, height: 8), cornerRadius: 4)
+        let campaignMeterBackground = SKShapeNode(rect: .init(x: 1_258, y: 681, width: 132, height: 8), cornerRadius: 4)
         campaignMeterBackground.fillColor = .black.withAlphaComponent(0.7); campaignMeterBackground.strokeColor = .cyan.withAlphaComponent(0.32); campaignMeterBackground.zPosition = 59
         hud.addChild(campaignMeterBackground)
         campaignMeterFill.fillColor = .cyan; campaignMeterFill.strokeColor = .clear; campaignMeterFill.zPosition = 60
@@ -515,6 +655,14 @@ private final class SnapshotRenderer {
             icon.position = position; icon.size = .init(width: 34, height: 34); icon.zPosition = 60
             hud.addChild(icon)
         }
+        for index in 0..<5 {
+            let missilePip = SKShapeNode(rect: .init(x: 1_278 + Double(index) * 20, y: 190, width: 14, height: 4), cornerRadius: 2)
+            missilePip.name = "hud-missile-pip-\(index + 1)"; missilePip.lineWidth = 1; missilePip.zPosition = 60
+            hud.addChild(missilePip); missileStockPips.append(missilePip)
+            let bombPip = SKShapeNode(rect: .init(x: 1_278 + Double(index) * 20, y: 114, width: 14, height: 4), cornerRadius: 2)
+            bombPip.name = "hud-bomb-pip-\(index + 1)"; bombPip.lineWidth = 1; bombPip.zPosition = 60
+            hud.addChild(bombPip); bombStockPips.append(bombPip)
+        }
     }
 
     private func addRailPanel(_ frame: CGRect, to parent: SKNode) {
@@ -524,6 +672,16 @@ private final class SnapshotRenderer {
         panel.lineWidth = 1.5
         panel.zPosition = 58
         parent.addChild(panel)
+        let headerRule = SKShapeNode(rect: .init(x: frame.minX + 14, y: frame.maxY - 38, width: frame.width - 28, height: 1))
+        headerRule.fillColor = .cyan.withAlphaComponent(0.18)
+        headerRule.strokeColor = .clear
+        headerRule.zPosition = 59
+        parent.addChild(headerRule)
+        let cornerMark = SKShapeNode(rect: .init(x: frame.minX + 7, y: frame.maxY - 16, width: 3, height: 9), cornerRadius: 1.5)
+        cornerMark.fillColor = .systemOrange.withAlphaComponent(0.7)
+        cornerMark.strokeColor = .clear
+        cornerMark.zPosition = 60
+        parent.addChild(cornerMark)
     }
 
     private func addLabel(
@@ -539,6 +697,69 @@ private final class SnapshotRenderer {
         label.text = text
         label.fontSize = size; label.fontColor = color; label.horizontalAlignmentMode = alignment; label.position = position; label.zPosition = 60
         hud.addChild(label); labels[key] = label
+    }
+
+    private func pulseRail(_ rail: SKShapeNode, color: SKColor) {
+        rail.removeAllActions()
+        rail.strokeColor = color
+        rail.alpha = settings.reducedFlashing ? 0.46 : 0.82
+        rail.run(.sequence([
+            .fadeAlpha(to: settings.reducedFlashing ? 0.24 : 0.42, duration: 0.16),
+            .fadeOut(withDuration: 0.42)
+        ]))
+    }
+
+    private func makeImpactSpark(at position: CGPoint, boss: Bool) {
+        let ring = SKShapeNode(circleOfRadius: boss ? 11 : 7)
+        ring.position = position
+        ring.fillColor = .clear
+        ring.strokeColor = .white
+        ring.lineWidth = boss ? 3 : 2
+        ring.glowWidth = settings.reducedFlashing ? 0 : 2
+        ring.zPosition = 72
+        effects.addChild(ring)
+        let scale: CGFloat = boss ? 2.2 : 1.75
+        ring.run(.sequence([
+            .group([.scale(to: scale, duration: 0.11), .fadeOut(withDuration: 0.14)]),
+            .removeFromParent()
+        ]))
+        for index in 0..<(boss ? 5 : 3) {
+            let shard = SKShapeNode(rectOf: .init(width: 3, height: boss ? 13 : 8), cornerRadius: 1.5)
+            shard.position = position
+            shard.fillColor = index.isMultiple(of: 2) ? .cyan : .systemOrange
+            shard.strokeColor = .clear
+            shard.zRotation = Double(index) * (Double.pi * 2 / Double(boss ? 5 : 3))
+            shard.zPosition = 72
+            effects.addChild(shard)
+            let angle = shard.zRotation
+            let distance: CGFloat = boss ? 34 : 22
+            shard.run(.sequence([
+                .group([.moveBy(x: cos(angle) * distance, y: sin(angle) * distance, duration: 0.15), .fadeOut(withDuration: 0.18)]),
+                .removeFromParent()
+            ]))
+        }
+    }
+
+    private func makePlayerCallout(_ text: String, color: SKColor) {
+        makeArenaCallout(text, color: color, x: player.position.x, y: player.position.y + 72, compact: true)
+    }
+
+    private func makeArenaCallout(_ text: String, color: SKColor, x: CGFloat = 720, y: CGFloat, compact: Bool = false) {
+        let label = SKLabelNode(fontNamed: "Menlo-Bold")
+        label.text = text
+        label.fontSize = compact ? 13 : 24
+        label.fontColor = color
+        label.horizontalAlignmentMode = .center
+        label.verticalAlignmentMode = .center
+        label.position = .init(x: x, y: y)
+        label.zPosition = 92
+        effects.addChild(label)
+        let rise: CGFloat = compact ? 18 : 28
+        let duration = compact ? 0.65 : 0.9
+        label.run(.sequence([
+            .group([.moveBy(x: 0, y: rise, duration: duration), .sequence([.wait(forDuration: duration * 0.45), .fadeOut(withDuration: duration * 0.55)])]),
+            .removeFromParent()
+        ]))
     }
 
     private func makeExplosion(at position: CGPoint, large: Bool = false) {
