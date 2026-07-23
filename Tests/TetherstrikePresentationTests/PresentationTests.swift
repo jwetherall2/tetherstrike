@@ -385,12 +385,14 @@ final class PresentationTests: XCTestCase {
         var before = game.snapshot()
         before.player.weaponTier = .quad
         before.hud.weaponTier = .quad
+        before.hud.combo = 6
         var after = before
         after.tick += 1
         after.player.shield = 75
         after.hud.shield = 75
         after.player.weaponTier = .triple
         after.hud.weaponTier = .triple
+        after.hud.combo = 0
         let driver = HUDLayoutDriver(snapshot: before)
         driver.presentationSettings = .init(highContrastProjectiles: true, reducedFlashing: true, screenShake: 0)
         let view = SKView(frame: .init(x: 0, y: 0, width: 960, height: 600))
@@ -412,11 +414,22 @@ final class PresentationTests: XCTestCase {
         XCTAssertTrue(downgrade.hasActions())
         XCTAssertLessThanOrEqual(downgrade.alpha, 0.681)
         XCTAssertTrue(CGRect(x: 32, y: 386, width: 170, height: 252).contains(downgrade.calculateAccumulatedFrame()))
+        let chain = try XCTUnwrap(scene.childNode(withName: "//hud-chain-break") as? SKShapeNode)
+        let chainLabel = try XCTUnwrap(chain.childNode(withName: "hud-chain-break-label") as? SKLabelNode)
+        XCTAssertEqual(chainLabel.text, "CHAIN ×6 LOST")
+        XCTAssertTrue(chain.hasActions())
+        XCTAssertLessThanOrEqual(chain.alpha, 0.781)
+        XCTAssertTrue(CGRect(x: 1_238, y: 360, width: 170, height: 236).contains(chain.calculateAccumulatedFrame()))
         XCTAssertFalse(try label("weapon", in: scene).hasActions())
+        XCTAssertFalse(try label("combo", in: scene).hasActions())
         XCTAssertNil(scene.childNode(withName: "//arena-callout"))
         XCTAssertEqual(PrimaryDamagePresentation.message(previous: .quad, current: .triple), "PRIMARY T4 → T3")
         XCTAssertNil(PrimaryDamagePresentation.message(previous: .single, current: .single))
         XCTAssertNil(PrimaryDamagePresentation.message(previous: nil, current: .triple))
+        XCTAssertEqual(ChainDamagePresentation.message(previous: 6, current: 0), "CHAIN ×6 LOST")
+        XCTAssertNil(ChainDamagePresentation.message(previous: 1, current: 0))
+        XCTAssertNil(ChainDamagePresentation.message(previous: 6, current: 2))
+        XCTAssertNil(ChainDamagePresentation.message(previous: nil, current: 0))
     }
 
     @MainActor

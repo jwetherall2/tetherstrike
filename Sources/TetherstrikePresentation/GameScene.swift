@@ -52,6 +52,13 @@ enum PrimaryDamagePresentation {
     }
 }
 
+enum ChainDamagePresentation {
+    static func message(previous: Int?, current: Int) -> String? {
+        guard let previous, previous > 1, current <= 1 else { return nil }
+        return "CHAIN ×\(previous) LOST"
+    }
+}
+
 @MainActor
 public final class TetherstrikeScene: SKScene {
     public weak var driver: (any GameSceneDriver)?
@@ -466,6 +473,7 @@ private final class SnapshotRenderer {
                 pulseRail(leftAlertEdge, color: .systemRed)
                 makeShieldDamageFeedback(amount: amount)
                 makePrimaryDowngradeFeedback(previous: previousSnapshot, current: currentSnapshot)
+                makeChainBreakFeedback(previous: previousSnapshot, current: currentSnapshot)
                 if settings.reducedFlashing {
                     player.run(.sequence([.fadeAlpha(to: 0.45, duration: 0.06), .fadeAlpha(to: 1, duration: 0.12)]))
                 } else {
@@ -923,6 +931,44 @@ private final class SnapshotRenderer {
             labels["weapon"]?.run(.sequence([.scale(to: 1.08, duration: 0.07), .scale(to: 1, duration: 0.14)]))
             label.run(.sequence([
                 .group([.moveBy(x: 0, y: 4, duration: 0.55), .sequence([.wait(forDuration: 0.2), .fadeOut(withDuration: 0.35)])]),
+                .removeFromParent(),
+            ]))
+        }
+    }
+
+    private func makeChainBreakFeedback(previous: GameSnapshot?, current: GameSnapshot) {
+        guard current.player.alive,
+              let message = ChainDamagePresentation.message(previous: previous?.hud.combo, current: current.hud.combo)
+        else { return }
+        pulseRail(rightAlertEdge, color: .systemOrange)
+        hud.childNode(withName: "hud-chain-break")?.removeFromParent()
+
+        let plate = SKShapeNode(rect: .init(x: 1_250, y: 363, width: 146, height: 31), cornerRadius: 4)
+        plate.name = "hud-chain-break"
+        plate.fillColor = SKColor(calibratedRed: 0.018, green: 0.035, blue: 0.055, alpha: 0.96)
+        plate.strokeColor = .systemOrange.withAlphaComponent(settings.reducedFlashing ? 0.46 : 0.72)
+        plate.lineWidth = 1
+        plate.zPosition = 93
+        plate.alpha = settings.reducedFlashing ? 0.78 : 1
+        hud.addChild(plate)
+
+        let label = SKLabelNode(fontNamed: "Menlo-Bold")
+        label.name = "hud-chain-break-label"
+        label.text = message
+        label.fontSize = 11
+        label.fontColor = .systemOrange
+        label.horizontalAlignmentMode = .center
+        label.verticalAlignmentMode = .center
+        label.position = .init(x: 1_323, y: 379)
+        label.zPosition = 1
+        plate.addChild(label)
+
+        if settings.reducedFlashing {
+            plate.run(.sequence([.wait(forDuration: 0.2), .fadeOut(withDuration: 0.3), .removeFromParent()]))
+        } else {
+            labels["combo"]?.run(.sequence([.scale(to: 1.07, duration: 0.07), .scale(to: 1, duration: 0.14)]))
+            plate.run(.sequence([
+                .group([.moveBy(x: 0, y: 2, duration: 0.55), .sequence([.wait(forDuration: 0.2), .fadeOut(withDuration: 0.35)])]),
                 .removeFromParent(),
             ]))
         }

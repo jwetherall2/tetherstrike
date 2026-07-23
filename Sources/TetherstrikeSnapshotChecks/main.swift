@@ -142,12 +142,14 @@ func runSnapshotChecks() throws {
     damageBefore.hud.weaponTier = .quad
     damageBefore.player.shield = 100
     damageBefore.hud.shield = 100
+    damageBefore.hud.combo = 6
     var damageAfter = damageBefore
     damageAfter.tick += 1
     damageAfter.player.weaponTier = .triple
     damageAfter.hud.weaponTier = .triple
     damageAfter.player.shield = 75
     damageAfter.hud.shield = 75
+    damageAfter.hud.combo = 0
     let accessibleDriver = StaticDriver(
         snapshot: damageBefore,
         settings: .init(highContrastProjectiles: true, reducedFlashing: true, screenShake: 0)
