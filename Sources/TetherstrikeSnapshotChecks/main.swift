@@ -43,7 +43,14 @@ final class StaticDriver: GameSceneDriver {
 }
 
 @MainActor
-func writeSnapshot(name: String, size: CGSize, driver: StaticDriver, secondSnapshot: GameSnapshot? = nil, output: URL) throws -> Double {
+func writeSnapshot(
+    name: String,
+    size: CGSize,
+    driver: StaticDriver,
+    secondSnapshot: GameSnapshot? = nil,
+    secondEvents: [GameEvent] = [],
+    output: URL
+) throws -> Double {
     let view = SKView(frame: .init(origin: .zero, size: size))
     view.preferredFramesPerSecond = 60
     let scene = TetherstrikeScene()
@@ -51,6 +58,7 @@ func writeSnapshot(name: String, size: CGSize, driver: StaticDriver, secondSnaps
     view.presentScene(scene)
     scene.update(0)
     if let secondSnapshot { driver.currentSnapshot = secondSnapshot }
+    driver.events.append(contentsOf: secondEvents)
     scene.update(1.0 / 60.0)
     let start = Date.timeIntervalSinceReferenceDate
     guard let texture = view.texture(from: scene) else {
@@ -198,6 +206,28 @@ func runSnapshotChecks() throws {
         )
     }
 
+    let destructionBaseline = normal.snapshot()
+    guard let destructionTarget = destructionBaseline.enemies.first else {
+        throw SnapshotFailure(description: "destruction feedback snapshot has no enemy target")
+    }
+    var destructionAfter = destructionBaseline
+    destructionAfter.tick += 1
+    destructionAfter.enemies.removeAll { $0.id == destructionTarget.id }
+    let destructionFeedbackDriver = StaticDriver(
+        snapshot: destructionBaseline,
+        settings: .init(highContrastProjectiles: true, reducedFlashing: true, screenShake: 0)
+    )
+    _ = try autoreleasepool {
+        try writeSnapshot(
+            name: "destruction-feedback-960x600",
+            size: .init(width: 960, height: 600),
+            driver: destructionFeedbackDriver,
+            secondSnapshot: destructionAfter,
+            secondEvents: [.enemyDestroyed(id: destructionTarget.id, presentationID: destructionTarget.presentationID)],
+            output: output
+        )
+    }
+
     var boss = try GameSimulation(catalog: catalog, difficulty: .ace, checkpoint: .init(nextWave: 49, campaignSeed: 0xB055, inventory: .init(missiles: 9, bombs: 5), weaponTier: .quad))
     for _ in 0..<100 { boss.advance(input: .init()) }
     _ = boss.drainEvents()
@@ -237,7 +267,7 @@ func runSnapshotChecks() throws {
         throw SnapshotFailure(description: String(format: "presentation qualification exceeded the 500 MB steady-state memory target: %.1f MB", Double(residentBytes) / 1_048_576))
     }
 
-    print(String(format: "PASS: nine SpriteKit snapshots at 960×600/1440×900; normal %.2f ms, 250-projectile readback %.2f ms; presentation update %.3f ms average, %.3f ms p99, %.3f ms maximum; %.1f MB resident memory", normalTime, stressTime, presentationTiming.averageMilliseconds, presentationTiming.percentile99Milliseconds, presentationTiming.maximumMilliseconds, Double(residentBytes) / 1_048_576))
+    print(String(format: "PASS: ten SpriteKit snapshots at 960×600/1440×900; normal %.2f ms, 250-projectile readback %.2f ms; presentation update %.3f ms average, %.3f ms p99, %.3f ms maximum; %.1f MB resident memory", normalTime, stressTime, presentationTiming.averageMilliseconds, presentationTiming.percentile99Milliseconds, presentationTiming.maximumMilliseconds, Double(residentBytes) / 1_048_576))
     print("Snapshots: \(output.path)")
 }
 

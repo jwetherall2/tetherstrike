@@ -818,31 +818,39 @@ private final class SnapshotRenderer {
     }
 
     private func makeImpactSpark(at position: CGPoint, boss: Bool) {
+        let reduced = settings.reducedFlashing
         let ring = SKShapeNode(circleOfRadius: boss ? 11 : 7)
+        ring.name = "impact-ring"
         ring.position = position
         ring.fillColor = .clear
         ring.strokeColor = .white
-        ring.lineWidth = boss ? 3 : 2
-        ring.glowWidth = settings.reducedFlashing ? 0 : 2
+        ring.lineWidth = reduced ? 1.5 : (boss ? 3 : 2)
+        ring.glowWidth = reduced ? 0 : 2
+        ring.alpha = reduced ? 0.42 : 0.94
         ring.zPosition = 72
         effects.addChild(ring)
-        let scale: CGFloat = boss ? 2.2 : 1.75
+        let scale: CGFloat = reduced ? (boss ? 1.55 : 1.35) : (boss ? 2.2 : 1.75)
+        let ringDuration = reduced ? 0.1 : 0.14
         ring.run(.sequence([
-            .group([.scale(to: scale, duration: 0.11), .fadeOut(withDuration: 0.14)]),
+            .group([.scale(to: scale, duration: ringDuration), .fadeOut(withDuration: ringDuration)]),
             .removeFromParent()
         ]))
-        for index in 0..<(boss ? 5 : 3) {
+        let shardCount = reduced ? (boss ? 2 : 1) : (boss ? 5 : 3)
+        for index in 0..<shardCount {
             let shard = SKShapeNode(rectOf: .init(width: 3, height: boss ? 13 : 8), cornerRadius: 1.5)
+            shard.name = "impact-shard"
             shard.position = position
             shard.fillColor = index.isMultiple(of: 2) ? .cyan : .systemOrange
             shard.strokeColor = .clear
-            shard.zRotation = Double(index) * (Double.pi * 2 / Double(boss ? 5 : 3))
+            shard.alpha = reduced ? 0.38 : 0.92
+            shard.zRotation = Double(index) * (Double.pi * 2 / Double(shardCount))
             shard.zPosition = 72
             effects.addChild(shard)
             let angle = shard.zRotation
-            let distance: CGFloat = boss ? 34 : 22
+            let distance: CGFloat = reduced ? (boss ? 18 : 12) : (boss ? 34 : 22)
+            let duration = reduced ? 0.1 : 0.18
             shard.run(.sequence([
-                .group([.moveBy(x: cos(angle) * distance, y: sin(angle) * distance, duration: 0.15), .fadeOut(withDuration: 0.18)]),
+                .group([.moveBy(x: cos(angle) * distance, y: sin(angle) * distance, duration: duration), .fadeOut(withDuration: duration)]),
                 .removeFromParent()
             ]))
         }
@@ -871,29 +879,41 @@ private final class SnapshotRenderer {
     }
 
     private func makeExplosion(at position: CGPoint, large: Bool = false) {
+        let reduced = settings.reducedFlashing
         if let explosionTexture = texture(named: "effect-explosion") {
             let blast = SKSpriteNode(texture: explosionTexture)
+            blast.name = "explosion-blast"
             blast.position = position; blast.size = large ? .init(width: 220, height: 220) : .init(width: 82, height: 82)
-            blast.zPosition = 70; blast.blendMode = .add
+            blast.zPosition = 70
+            blast.blendMode = reduced ? .alpha : .add
+            blast.alpha = reduced ? 0.42 : 0.95
             effects.addChild(blast)
-            blast.run(.sequence([.group([.scale(to: 1.35, duration: large ? 0.55 : 0.24), .fadeOut(withDuration: large ? 0.62 : 0.3)]), .removeFromParent()]))
+            let duration = reduced ? (large ? 0.32 : 0.16) : (large ? 0.62 : 0.3)
+            blast.run(.sequence([.group([.scale(to: reduced ? 1.12 : 1.35, duration: duration), .fadeOut(withDuration: duration)]), .removeFromParent()]))
         }
         if let debrisTexture = texture(named: "effect-debris") {
             let debris = SKSpriteNode(texture: debrisTexture)
+            debris.name = "explosion-debris"
             debris.position = position; debris.size = large ? .init(width: 180, height: 180) : .init(width: 68, height: 68)
             debris.zPosition = 69
+            debris.alpha = reduced ? 0.48 : 0.92
             effects.addChild(debris)
-            debris.run(.sequence([.group([.rotate(byAngle: .pi * 0.8, duration: large ? 0.75 : 0.38), .scale(to: 1.45, duration: large ? 0.75 : 0.38), .fadeOut(withDuration: large ? 0.75 : 0.38)]), .removeFromParent()]))
+            let duration = reduced ? (large ? 0.4 : 0.2) : (large ? 0.75 : 0.38)
+            debris.run(.sequence([.group([.rotate(byAngle: .pi * (reduced ? 0.25 : 0.8), duration: duration), .scale(to: reduced ? 1.12 : 1.45, duration: duration), .fadeOut(withDuration: duration)]), .removeFromParent()]))
         }
-        let count = large ? 42 : 14
+        let count = reduced ? (large ? 12 : 4) : (large ? 42 : 14)
         for index in 0..<count {
-            let spark = SKShapeNode(circleOfRadius: large ? 5 : 3)
+            let spark = SKShapeNode(circleOfRadius: reduced ? (large ? 3 : 2) : (large ? 5 : 3))
+            spark.name = "explosion-spark"
             spark.fillColor = index.isMultiple(of: 3) ? .white : .systemOrange
             spark.strokeColor = .clear; spark.position = position; spark.zPosition = 70
+            spark.alpha = reduced ? 0.4 : 0.9
             effects.addChild(spark)
             let angle = Double(index) / Double(count) * Double.pi * 2
-            let distance = CGFloat((large ? 220 : 65) + (index % 5) * 8)
-            spark.run(.sequence([.group([.moveBy(x: cos(angle) * distance, y: sin(angle) * distance, duration: large ? 0.7 : 0.3), .fadeOut(withDuration: large ? 0.7 : 0.3)]), .removeFromParent()]))
+            let baseDistance = reduced ? (large ? 100 : 32) : (large ? 220 : 65)
+            let distance = CGFloat(baseDistance + (index % 5) * (reduced ? 4 : 8))
+            let duration = reduced ? (large ? 0.35 : 0.16) : (large ? 0.7 : 0.3)
+            spark.run(.sequence([.group([.moveBy(x: cos(angle) * distance, y: sin(angle) * distance, duration: duration), .fadeOut(withDuration: duration)]), .removeFromParent()]))
         }
     }
 

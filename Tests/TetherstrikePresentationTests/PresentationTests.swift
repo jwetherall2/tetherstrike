@@ -219,6 +219,54 @@ final class PresentationTests: XCTestCase {
     }
 
     @MainActor
+    func testReducedFlashingBoundsRepeatedImpactAndDestructionEffects() throws {
+        var game = try GameSimulation(catalog: ContentLoader.bundled(), difficulty: .pilot, seed: 0x49_4D_50_43)
+        for _ in 0..<180 { game.advance(input: .init()) }
+        let baseline = game.snapshot()
+        let target = try XCTUnwrap(baseline.enemies.first)
+        let driver = HUDLayoutDriver(snapshot: baseline)
+        driver.presentationSettings = .init(highContrastProjectiles: true, reducedFlashing: true, screenShake: 0)
+        let view = SKView(frame: .init(x: 0, y: 0, width: 960, height: 600))
+        let scene = TetherstrikeScene()
+        scene.driver = driver
+        view.presentScene(scene)
+        scene.update(0)
+
+        var damaged = baseline
+        damaged.tick += 1
+        let targetIndex = try XCTUnwrap(damaged.enemies.firstIndex(where: { $0.id == target.id }))
+        damaged.enemies[targetIndex].health = max(0, damaged.enemies[targetIndex].health - 0.5)
+        driver.currentSnapshot = damaged
+        scene.update(1.0 / 60.0)
+
+        let impactRing = try XCTUnwrap(scene.childNode(withName: "//impact-ring") as? SKShapeNode)
+        XCTAssertTrue(impactRing.hasActions())
+        XCTAssertEqual(impactRing.glowWidth, 0)
+        XCTAssertLessThanOrEqual(impactRing.alpha, 0.421)
+        let impactShards = scene["//impact-shard"]
+        XCTAssertEqual(impactShards.count, target.bossID == nil && !target.isMiniBoss ? 1 : 2)
+        XCTAssertTrue(impactShards.allSatisfy { $0.hasActions() && $0.alpha <= 0.381 })
+
+        var destroyed = damaged
+        destroyed.tick += 1
+        destroyed.enemies.removeAll { $0.id == target.id }
+        driver.events = [.enemyDestroyed(id: target.id, presentationID: target.presentationID)]
+        driver.currentSnapshot = destroyed
+        scene.update(2.0 / 60.0)
+
+        let blast = try XCTUnwrap(scene.childNode(withName: "//explosion-blast") as? SKSpriteNode)
+        XCTAssertTrue(blast.hasActions())
+        XCTAssertEqual(blast.blendMode, .alpha)
+        XCTAssertLessThanOrEqual(blast.alpha, 0.421)
+        let debris = try XCTUnwrap(scene.childNode(withName: "//explosion-debris") as? SKSpriteNode)
+        XCTAssertTrue(debris.hasActions())
+        XCTAssertLessThanOrEqual(debris.alpha, 0.481)
+        let sparks = scene["//explosion-spark"]
+        XCTAssertEqual(sparks.count, 4)
+        XCTAssertTrue(sparks.allSatisfy { $0.hasActions() && $0.alpha <= 0.401 })
+    }
+
+    @MainActor
     private func label(_ key: String, in scene: SKScene) throws -> SKLabelNode {
         try XCTUnwrap(scene.childNode(withName: "//hud-label-\(key)") as? SKLabelNode)
     }
