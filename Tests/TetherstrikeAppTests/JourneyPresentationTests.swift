@@ -124,6 +124,24 @@ final class JourneyPresentationTests: XCTestCase {
         XCTAssertEqual(GameOverlayResponsiveLayout.contentScale(for: .init(width: CGFloat.nan, height: 900)), 1)
     }
 
+    func testEndingLayoutPreservesMinimumAndBoundsLargeWindows() {
+        XCTAssertEqual(EndingResponsiveLayout.metrics(for: .init(width: 960, height: 600)), .minimum)
+        XCTAssertEqual(
+            EndingResponsiveLayout.metrics(for: .init(width: 1_200, height: 750)),
+            .init(panelMaximumWidth: 1_110, heroMaximumWidth: 830, heroHeight: 240)
+        )
+        XCTAssertEqual(
+            EndingResponsiveLayout.metrics(for: .init(width: 1_440, height: 900)),
+            .init(panelMaximumWidth: 1_180, heroMaximumWidth: 900, heroHeight: 260)
+        )
+        XCTAssertEqual(
+            EndingResponsiveLayout.metrics(for: .init(width: 1_920, height: 1_200)),
+            .init(panelMaximumWidth: 1_180, heroMaximumWidth: 900, heroHeight: 260)
+        )
+        XCTAssertEqual(EndingResponsiveLayout.metrics(for: .init(width: 960, height: 1_200)), .minimum)
+        XCTAssertEqual(EndingResponsiveLayout.metrics(for: .init(width: CGFloat.nan, height: 900)), .minimum)
+    }
+
     func testPauseRelayStatusUsesTheAuthoritativeCheckpointSchedule() {
         XCTAssertEqual(PauseRelayPresentation.status(wave: 1, score: 0, bankedScore: 0), "W06 / NO EXPOSURE")
         XCTAssertEqual(PauseRelayPresentation.status(wave: 4, score: 147_500, bankedScore: 100_000), "W06 / 2 WAVES")
@@ -289,6 +307,7 @@ final class JourneyPresentationTests: XCTestCase {
         model.screen = .ending(.pilot, 987_650)
         model.overlay = nil
         try capture(name: "ending-960x600", model: model, size: .init(width: 960, height: 600))
+        try capture(name: "ending-1440x900", model: model, size: .init(width: 1_440, height: 900))
         try capture(
             name: "ending-transition-960x600",
             size: .init(width: 960, height: 600),

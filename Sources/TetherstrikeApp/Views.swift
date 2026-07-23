@@ -1362,58 +1362,89 @@ private struct CreditsView: View {
     }
 }
 
+struct EndingResponsiveLayout: Equatable {
+    let panelMaximumWidth: CGFloat
+    let heroMaximumWidth: CGFloat
+    let heroHeight: CGFloat
+
+    static func metrics(for size: CGSize) -> EndingResponsiveLayout {
+        guard size.width.isFinite, size.height.isFinite else { return minimum }
+        let widthProgress = (size.width - 960) / 480
+        let heightProgress = (size.height - 600) / 300
+        let progress = min(max(min(widthProgress, heightProgress), 0), 1)
+        return .init(
+            panelMaximumWidth: 1_040 + 140 * progress,
+            heroMaximumWidth: 760 + 140 * progress,
+            heroHeight: 220 + 40 * progress
+        )
+    }
+
+    static let minimum = EndingResponsiveLayout(
+        panelMaximumWidth: 1_040,
+        heroMaximumWidth: 760,
+        heroHeight: 220
+    )
+}
+
 private struct EndingView: View {
     @ObservedObject var model: GameModel
     let difficulty: Difficulty
     let score: Int
     var body: some View {
-        Panel(title: "The Last Vector Is Silent", eyebrow: "CAMPAIGN COMPLETE / FRONTIER SIGNAL RESTORED") {
-            GeometryReader { proxy in
-                ZStack(alignment: .bottomLeading) {
-                    ProjectArtwork(name: "ending")
-                        .frame(width: proxy.size.width, height: proxy.size.height)
-                        .clipped()
-                    LinearGradient(colors: [.clear, .black.opacity(0.9)], startPoint: .center, endPoint: .bottom)
-                    HStack(alignment: .bottom) {
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text("MISSION RESULT")
-                                .font(.caption2.monospaced().weight(.bold))
-                                .foregroundStyle(.cyan)
-                            Text("\(difficulty.displayName.uppercased()) COMPLETE")
-                                .font(.title2.monospaced().weight(.black))
+        GeometryReader { screen in
+            let layout = EndingResponsiveLayout.metrics(for: screen.size)
+            Panel(
+                title: "The Last Vector Is Silent",
+                eyebrow: "CAMPAIGN COMPLETE / FRONTIER SIGNAL RESTORED",
+                maximumWidth: layout.panelMaximumWidth
+            ) {
+                GeometryReader { proxy in
+                    ZStack(alignment: .bottomLeading) {
+                        ProjectArtwork(name: "ending")
+                            .frame(width: proxy.size.width, height: proxy.size.height)
+                            .clipped()
+                        LinearGradient(colors: [.clear, .black.opacity(0.9)], startPoint: .center, endPoint: .bottom)
+                        HStack(alignment: .bottom) {
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text("MISSION RESULT")
+                                    .font(.caption2.monospaced().weight(.bold))
+                                    .foregroundStyle(.cyan)
+                                Text("\(difficulty.displayName.uppercased()) COMPLETE")
+                                    .font(.title2.monospaced().weight(.black))
+                            }
+                            Spacer()
+                            VStack(alignment: .trailing, spacing: 4) {
+                                Text("FINAL SCORE")
+                                    .font(.caption2.monospaced().weight(.bold))
+                                    .foregroundStyle(.orange)
+                                Text(String(format: "%09lld", Int64(score)))
+                                    .font(.title.monospacedDigit().weight(.black))
+                                    .foregroundStyle(.white)
+                            }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("ending-final-score")
                         }
-                        Spacer()
-                        VStack(alignment: .trailing, spacing: 4) {
-                            Text("FINAL SCORE")
-                                .font(.caption2.monospaced().weight(.bold))
-                                .foregroundStyle(.orange)
-                            Text(String(format: "%09lld", Int64(score)))
-                                .font(.title.monospacedDigit().weight(.black))
-                                .foregroundStyle(.white)
-                        }
-                        .accessibilityElement(children: .combine)
-                        .accessibilityIdentifier("ending-final-score")
+                        .padding(22)
+                        .frame(width: proxy.size.width)
                     }
-                    .padding(22)
-                    .frame(width: proxy.size.width)
                 }
+                .frame(maxWidth: layout.heroMaximumWidth)
+                .frame(height: layout.heroHeight)
+                .clipShape(RoundedRectangle(cornerRadius: 20))
+                .overlay(RoundedRectangle(cornerRadius: 20).stroke(.cyan.opacity(0.5), lineWidth: 1.5))
+                Text("The frontier lights return one by one. What began as a warning becomes a map home.")
+                    .font(.title3)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 620)
+                HStack(spacing: 12) {
+                    TelemetryChip(label: "WAVES CLEARED", value: "99 / 99")
+                    TelemetryChip(label: "ENDING CARD", value: "UNLOCKED")
+                    TelemetryChip(label: "ARCHIVE", value: "SAVED")
+                }
+                Button("Return to Title") { model.confirmMenuAction { model.quitToTitle() } }
+                    .buttonStyle(CommandButtonStyle(prominent: true))
+                    .keyboardShortcut(.defaultAction)
             }
-            .frame(maxWidth: 760)
-            .frame(height: 220)
-            .clipShape(RoundedRectangle(cornerRadius: 20))
-            .overlay(RoundedRectangle(cornerRadius: 20).stroke(.cyan.opacity(0.5), lineWidth: 1.5))
-            Text("The frontier lights return one by one. What began as a warning becomes a map home.")
-                .font(.title3)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 620)
-            HStack(spacing: 12) {
-                TelemetryChip(label: "WAVES CLEARED", value: "99 / 99")
-                TelemetryChip(label: "ENDING CARD", value: "UNLOCKED")
-                TelemetryChip(label: "ARCHIVE", value: "SAVED")
-            }
-            Button("Return to Title") { model.confirmMenuAction { model.quitToTitle() } }
-                .buttonStyle(CommandButtonStyle(prominent: true))
-                .keyboardShortcut(.defaultAction)
         }
         .onReceive(model.input.menuCommands) { command in
             guard model.startupError == nil, model.saveNotice == nil else { return }
@@ -1441,10 +1472,17 @@ private struct ProjectArtwork: View {
 private struct Panel<Content: View>: View {
     let title: String
     let eyebrow: String
+    let maximumWidth: CGFloat
     @ViewBuilder let content: Content
-    init(title: String, eyebrow: String = "COMMAND INTERFACE", @ViewBuilder content: () -> Content) {
+    init(
+        title: String,
+        eyebrow: String = "COMMAND INTERFACE",
+        maximumWidth: CGFloat = 1_040,
+        @ViewBuilder content: () -> Content
+    ) {
         self.title = title
         self.eyebrow = eyebrow
+        self.maximumWidth = maximumWidth
         self.content = content()
     }
     var body: some View {
@@ -1454,7 +1492,7 @@ private struct Panel<Content: View>: View {
                 content
             }
             .padding(26)
-            .frame(maxWidth: 1_040)
+            .frame(maxWidth: maximumWidth)
             .background(ConsoleSurface(accent: .cyan, opacity: 0.84))
             .padding(.horizontal, 30)
             .padding(.vertical, 18)
