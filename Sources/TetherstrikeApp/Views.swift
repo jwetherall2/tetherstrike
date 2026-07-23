@@ -714,19 +714,33 @@ private struct GameplayView: View {
 
 }
 
+enum GameOverlayResponsiveLayout {
+    static let minimumCanvas = CGSize(width: 960, height: 600)
+    static let maximumContentScale: CGFloat = 1.25
+
+    static func contentScale(for size: CGSize) -> CGFloat {
+        guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0 else { return 1 }
+        let availableScale = min(size.width / minimumCanvas.width, size.height / minimumCanvas.height)
+        let proportionalScale = 1 + (max(1, availableScale) - 1) * 0.5
+        return min(maximumContentScale, proportionalScale)
+    }
+}
+
 private struct GameOverlayView: View {
     @ObservedObject var model: GameModel
     let overlay: GameOverlay
     @State private var selectedAction = 0
     var body: some View {
-        ZStack {
-            if !isTutorial {
-                Color.black.opacity(0.54).ignoresSafeArea()
-                    .transition(.opacity)
-            }
-            VStack {
-                if isTutorial { Spacer() }
-                VStack(spacing: 17) {
+        GeometryReader { proxy in
+            let contentScale = GameOverlayResponsiveLayout.contentScale(for: proxy.size)
+            ZStack {
+                if !isTutorial {
+                    Color.black.opacity(0.54).ignoresSafeArea()
+                        .transition(.opacity)
+                }
+                VStack {
+                    if isTutorial { Spacer() }
+                    VStack(spacing: 17) {
                     HStack(spacing: 8) {
                         StatusLight(color: overlayAccent)
                         Text(overlayEyebrow)
@@ -849,18 +863,21 @@ private struct GameOverlayView: View {
                         overlayButton("Retry Block", index: 0) { model.retryBlock() }
                         overlayButton("Return to Title", index: 1) { model.quitToTitle() }
                     }
+                    }
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 30)
+                    .padding(.vertical, isTutorial ? 20 : 28)
+                    .frame(maxWidth: isTutorial ? 640 : 620)
+                    .background(ConsoleSurface(accent: overlayAccent, opacity: 0.94))
+                    .shadow(color: overlayAccent.opacity(0.2), radius: 30)
+                    .scaleEffect(contentScale, anchor: isTutorial ? .bottom : .center)
+                    .accessibilityIdentifier("game-overlay-card")
+                    if isTutorial { Spacer().frame(height: 34) }
                 }
-                .multilineTextAlignment(.center)
-                .padding(.horizontal, 30)
-                .padding(.vertical, isTutorial ? 20 : 28)
-                .frame(maxWidth: isTutorial ? 640 : 620)
-                .background(ConsoleSurface(accent: overlayAccent, opacity: 0.94))
-                .shadow(color: overlayAccent.opacity(0.2), radius: 30)
-                if isTutorial { Spacer().frame(height: 34) }
+                .padding(24)
             }
-            .padding(24)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onChange(of: overlay) { _, _ in selectedAction = 0 }
         .onReceive(model.input.menuCommands) { command in
             guard model.startupError == nil, model.saveNotice == nil, actionCount > 0 else { return }

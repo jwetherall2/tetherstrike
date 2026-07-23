@@ -88,6 +88,35 @@ final class JourneyPresentationTests: XCTestCase {
         XCTAssertNotEqual(OverlayMetricRole.ready.systemImage, OverlayMetricRole.unavailable.systemImage)
     }
 
+    func testGameOverlayScalingPreservesMinimumAndBoundsLargeWindows() {
+        XCTAssertEqual(
+            GameOverlayResponsiveLayout.contentScale(for: .init(width: 960, height: 600)),
+            1,
+            accuracy: 0.0001
+        )
+        XCTAssertEqual(
+            GameOverlayResponsiveLayout.contentScale(for: .init(width: 1_200, height: 750)),
+            1.125,
+            accuracy: 0.0001
+        )
+        XCTAssertEqual(
+            GameOverlayResponsiveLayout.contentScale(for: .init(width: 1_440, height: 900)),
+            1.25,
+            accuracy: 0.0001
+        )
+        XCTAssertEqual(
+            GameOverlayResponsiveLayout.contentScale(for: .init(width: 1_920, height: 1_200)),
+            GameOverlayResponsiveLayout.maximumContentScale,
+            accuracy: 0.0001
+        )
+        XCTAssertEqual(
+            GameOverlayResponsiveLayout.contentScale(for: .init(width: 960, height: 1_200)),
+            1,
+            accuracy: 0.0001
+        )
+        XCTAssertEqual(GameOverlayResponsiveLayout.contentScale(for: .init(width: CGFloat.nan, height: 900)), 1)
+    }
+
     func testPauseRelayStatusUsesTheAuthoritativeCheckpointSchedule() {
         XCTAssertEqual(PauseRelayPresentation.status(wave: 1, score: 0, bankedScore: 0), "W06 / NO EXPOSURE")
         XCTAssertEqual(PauseRelayPresentation.status(wave: 4, score: 147_500, bankedScore: 100_000), "W06 / 2 WAVES")
@@ -219,8 +248,10 @@ final class JourneyPresentationTests: XCTestCase {
         try capture(name: "pause-1440x900", model: model, size: .init(width: 1_440, height: 900))
         model.overlay = .controllerDisconnected
         try capture(name: "controller-disconnected-960x600", model: model, size: .init(width: 960, height: 600))
+        try capture(name: "controller-disconnected-1440x900", model: model, size: .init(width: 1_440, height: 900))
         model.overlay = .checkpoint(.init(nextWave: 6, campaignSeed: 0xC011, bankedScore: 123_400, inventory: .init(missiles: 4, bombs: 3), weaponTier: .twin))
         try capture(name: "checkpoint-960x600", model: model, size: .init(width: 960, height: 600))
+        try capture(name: "checkpoint-1440x900", model: model, size: .init(width: 1_440, height: 900))
         var destroyedSnapshot = try XCTUnwrap(model.currentSnapshot)
         destroyedSnapshot.hud.wave = 4
         destroyedSnapshot.hud.bankedScore = 100_000
