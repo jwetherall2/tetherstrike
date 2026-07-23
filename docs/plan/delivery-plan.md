@@ -22,7 +22,7 @@
 - Implement fixed-step simulation, horizontal movement, shield, primary tiers, missiles, bombs, claw, pickups, score, and pause.
 - Implement input normalization for keyboard, mouse, and Game Controller.
 - Build waves 1–5, one enemy from each initial behavior class, one mini-boss, checkpoint persistence, and the complete HUD using temporary art.
-- Add the interactive wave-one tutorial and basic settings.
+- Add the interactive wave-one tutorial, hold authored combat until its three control checks are complete, and add basic settings.
 
 ### Exit criteria
 
@@ -95,4 +95,3 @@
 - An active Apple Developer membership and Developer ID Application credentials supplied outside the repository.
 - At least one supported physical Extended-profile gamepad for release qualification.
 - Final trademark clearance for **Tetherstrike** before public distribution.
-

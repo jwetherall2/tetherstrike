@@ -12,7 +12,7 @@ This is the requirement-by-requirement trace for the approved product specificat
 | Native macOS 14+ universal app | Pass locally | SwiftUI/AppKit/SpriteKit app; packaging and `make release-verify` require macOS 14 metadata and both arm64/x86_64 slices. Developer ID distribution remains external. |
 | Fixed 16:10 arena with side-console HUD | Pass | `Arena` is 1440×900 and the gameplay canvas uses aspect-fit letterboxing. Full-height bounded panels use the left rail for vessel condition, primary tier, tether state, and checkpoint-risk accounting, and the right for sector progress, threat, score, hostiles, combo, and ordnance. Presentation/UI tests cover dynamic rail state, 960×600, 1440×900, tall-window fitting, HUD containment, and Retina fullscreen fixtures. |
 | Five-wave session cadence, wave-49 mid boss, wave-99 final boss | Pass | JSON content, checkpoint rules, and content validation enforce the designed phase-one/phase-two cadence and exact boss identities. Continuous and independent-wave campaign checks reach all transitions. |
-| Install, complete, resume, understand the tether, and encounter no placeholder content | Pass locally / external install | Title-to-ending routes, checkpoint recovery, wave-one interactive tutorial, resource provenance, and exact bundle-content verification pass. Signed/quarantined clean-account installation remains external. |
+| Install, complete, resume, understand the tether, and encounter no placeholder content | Pass locally / external install | Title-to-ending routes, checkpoint recovery, and exact bundle-content verification pass. The wave-one movement/fire/tether tutorial freezes combat at tick zero while prompts are read, survives interruption/resume, then delivers the final tether action into the unchanged authored wave. Signed/quarantined clean-account installation remains external. |
 | Working title release clearance | External | Final trademark clearance for “Tetherstrike” is still required before publication. |
 
 ## Gameplay rules
@@ -59,7 +59,7 @@ This is the requirement-by-requirement trace for the approved product specificat
 | Menu stick/D-pad selection, A confirm, B cancel, visible highlight | Pass | Edge-latched navigation and complete controller-only campaign-critical screen traversal. |
 | Menu-handled A/B cannot leak into gameplay; unhandled gameplay input remains live | Pass | Source-specific suppression persists until physical release. Transition clearing now applies the same release boundary to held/repeated controller, keyboard, and mouse state while preserving legitimate quick-tap latching. |
 | Disclaimer/reduced-flashing reminder and complete title menu | Pass | Disclaimer, Continue, New Campaign, Scores, Settings, Credits, Quit and legal copy are present; keyboard, pointer, and controller selection routes are covered. |
-| Difficulty, tutorial, briefings, HUD, pause, checkpoint, game over, ending, credits | Pass | All screens/overlays are connected; app/controller tests and native fixtures cover routes and modal input isolation. |
+| Difficulty, tutorial, briefings, HUD, pause, checkpoint, game over, ending, credits | Pass | All screens/overlays are connected; app/controller tests and native fixtures cover routes and modal input isolation. Tutorial pacing has a twenty-second no-advance regression, interruption restoration coverage, a full-shield native assertion, and a direct eight-second packaged-app idle observation. |
 | Top ten separated by difficulty | Pass | `SaveData.record` sorts/truncates independently; UI picker and completion card are present. |
 | High contrast, reduced flashing, shake 0–100% | Pass | Presentation settings clamp malformed values; snapshots and effects paths cover variants. Essential projectile ownership also uses distinct textures/shapes. |
 | Independent master/music/effects volume | Pass | Separate mixer buses, immediate settings callback, persistence, and exact mixer-level tests. |
@@ -118,9 +118,9 @@ This is the requirement-by-requirement trace for the approved product specificat
 | Gate | Status | Remaining evidence |
 | --- | --- | --- |
 | Gate 0 — readiness | Pass | Native build/target/toolchain/dependency/signing-placeholder requirements are present. |
-| Gate 1 — vertical slice | Pass in automation | Waves 1–5, combat, inputs, checkpoint/relaunch, HUD, tutorial, and stress route pass. Physical gamepad play is included in the external controller matrix. |
+| Gate 1 — vertical slice | Pass in automation | Waves 1–5, combat, inputs, checkpoint/relaunch, HUD, safely frozen interactive tutorial, and stress route pass. Physical gamepad play is included in the external controller matrix. |
 | Gate 2 — complete systems | Pass | 99-wave validation, deterministic reachability, all boss phases, save migration/recovery, scores, remapping, disconnect, and ending. |
 | Gate 3 — content and polish | Pass locally | Production art/audio/UI/accessibility and all-difficulty campaign reachability pass; manual campaign remains Gate 4 evidence. |
-| Gate 4 — automated/local artifact | Pass | Normal/sanitizer suites, `make check`, Xcode build/analyze, all five native UI journeys, clean archive, release DMG, and mounted verification were rerun and recorded for candidate `8567892`. |
+| Gate 4 — automated/local artifact | Pass | Normal/sanitizer suites, `make check`, Xcode build/analyze, all five native UI journeys, clean archive, release DMG, and mounted verification were rerun and recorded for candidate `049c4ed`. |
 | Gate 4 — manual/external | External | Manual no-hook campaign; physical Extended-profile controller; physical lifecycle/audio exercises; M1-class performance; signed/notarized/quarantined installation; trademark clearance. |
 | Public definition of done | Not yet met | Do not publish while any external row above remains pending or blocked. |

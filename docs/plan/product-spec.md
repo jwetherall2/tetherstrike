@@ -107,7 +107,7 @@ All difficulties use identical waves, bosses, story content, and drops.
 - Opening disclaimer and reduced-flashing reminder.
 - Title screen: Continue, New Campaign, Scores, Settings, Credits, Quit.
 - Title-menu pills visibly highlight on pointer hover or keyboard selection; Up/Down (and Left/Right) move selection, while Return or Space confirms it.
-- Difficulty selection and a concise interactive wave-one tutorial.
+- Difficulty selection and a concise interactive wave-one tutorial. Wave-one combat remains frozen while the player reads and acknowledges the movement, fire, and tether prompts, then begins from its authored initial state when the systems check completes.
 - Sector briefing, gameplay HUD, pause overlay, checkpoint summary, game-over/retry prompt, ending, and credits.
 - Local top-ten scores are separated by difficulty.
 
