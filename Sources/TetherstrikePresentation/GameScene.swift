@@ -426,7 +426,7 @@ private final class SnapshotRenderer {
                 shake(scene: scene, amount: 9)
             case .shieldRechargeStarted:
                 pulseRail(leftAlertEdge, color: .cyan)
-                makePlayerCallout("SHIELD RECHARGING", color: .cyan)
+                makeShieldRechargeFeedback()
             case .bombDetonated:
                 pulseRail(rightAlertEdge, color: .systemOrange)
                 makeBombDetonation()
@@ -642,9 +642,11 @@ private final class SnapshotRenderer {
             parent.addChild(edge)
         }
         leftAlertEdge.path = CGPath(roundedRect: .init(x: 20, y: 28, width: 194, height: 844), cornerWidth: 16, cornerHeight: 16, transform: nil)
+        leftAlertEdge.name = "hud-left-alert-edge"
         leftAlertEdge.fillColor = .clear; leftAlertEdge.strokeColor = .systemRed; leftAlertEdge.lineWidth = 5; leftAlertEdge.alpha = 0; leftAlertEdge.zPosition = 62
         parent.addChild(leftAlertEdge)
         rightAlertEdge.path = CGPath(roundedRect: .init(x: 1_226, y: 28, width: 194, height: 844), cornerWidth: 16, cornerHeight: 16, transform: nil)
+        rightAlertEdge.name = "hud-right-alert-edge"
         rightAlertEdge.fillColor = .clear; rightAlertEdge.strokeColor = .systemOrange; rightAlertEdge.lineWidth = 5; rightAlertEdge.alpha = 0; rightAlertEdge.zPosition = 62
         parent.addChild(rightAlertEdge)
 
@@ -721,6 +723,7 @@ private final class SnapshotRenderer {
         let shieldMeterBackground = SKShapeNode(rect: .init(x: 52, y: 732, width: 132, height: 12), cornerRadius: 6)
         shieldMeterBackground.fillColor = .black.withAlphaComponent(0.7); shieldMeterBackground.strokeColor = .cyan.withAlphaComponent(0.45); shieldMeterBackground.zPosition = 59
         hud.addChild(shieldMeterBackground)
+        shieldMeterFill.name = "hud-shield-meter-fill"
         shieldMeterFill.fillColor = .cyan; shieldMeterFill.strokeColor = .clear; shieldMeterFill.zPosition = 60
         hud.addChild(shieldMeterFill)
         let campaignMeterBackground = SKShapeNode(rect: .init(x: 1_258, y: 681, width: 132, height: 8), cornerRadius: 4)
@@ -844,6 +847,20 @@ private final class SnapshotRenderer {
         }
     }
 
+    private func makeShieldRechargeFeedback() {
+        guard !settings.reducedFlashing else { return }
+        labels["shieldStatus"]?.removeAllActions()
+        labels["shieldStatus"]?.run(.sequence([
+            .scale(to: 1.08, duration: 0.08),
+            .scale(to: 1, duration: 0.16),
+        ]))
+        shieldMeterFill.removeAllActions()
+        shieldMeterFill.run(.sequence([
+            .fadeAlpha(to: 0.62, duration: 0.08),
+            .fadeAlpha(to: 1, duration: 0.16),
+        ]))
+    }
+
     private func makeImpactSpark(at position: CGPoint, boss: Bool) {
         let reduced = settings.reducedFlashing
         let ring = SKShapeNode(circleOfRadius: boss ? 11 : 7)
@@ -889,6 +906,7 @@ private final class SnapshotRenderer {
 
     private func makeArenaCallout(_ text: String, color: SKColor, x: CGFloat = 720, y: CGFloat, compact: Bool = false) {
         let label = SKLabelNode(fontNamed: "Menlo-Bold")
+        label.name = "arena-callout"
         label.text = text
         label.fontSize = compact ? 13 : 24
         label.fontColor = color

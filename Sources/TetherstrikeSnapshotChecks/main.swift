@@ -145,6 +145,16 @@ func runSnapshotChecks() throws {
         try writeSnapshot(name: "accessibility-960x600", size: .init(width: 960, height: 600), driver: accessibleDriver, output: output)
     }
 
+    var rechargeSnapshot = normal.snapshot()
+    rechargeSnapshot.tick = 180
+    rechargeSnapshot.player.lastHitTick = 0
+    rechargeSnapshot.player.shield = 58
+    rechargeSnapshot.hud.shield = 58
+    let rechargeDriver = StaticDriver(snapshot: rechargeSnapshot, events: [.shieldRechargeStarted])
+    _ = try autoreleasepool {
+        try writeSnapshot(name: "shield-recharge-960x600", size: .init(width: 960, height: 600), driver: rechargeDriver, output: output)
+    }
+
     var tether = try GameSimulation(catalog: catalog, difficulty: .pilot, seed: 0xC1A0)
     tether._testInsertPickup(.weapon, at: .init(x: tether.player.position.x + 130, y: Arena.playerY + 280))
     tether.advance(input: .init(deployClaw: true))
@@ -267,7 +277,7 @@ func runSnapshotChecks() throws {
         throw SnapshotFailure(description: String(format: "presentation qualification exceeded the 500 MB steady-state memory target: %.1f MB", Double(residentBytes) / 1_048_576))
     }
 
-    print(String(format: "PASS: ten SpriteKit snapshots at 960×600/1440×900; normal %.2f ms, 250-projectile readback %.2f ms; presentation update %.3f ms average, %.3f ms p99, %.3f ms maximum; %.1f MB resident memory", normalTime, stressTime, presentationTiming.averageMilliseconds, presentationTiming.percentile99Milliseconds, presentationTiming.maximumMilliseconds, Double(residentBytes) / 1_048_576))
+    print(String(format: "PASS: eleven SpriteKit snapshots at 960×600/1440×900; normal %.2f ms, 250-projectile readback %.2f ms; presentation update %.3f ms average, %.3f ms p99, %.3f ms maximum; %.1f MB resident memory", normalTime, stressTime, presentationTiming.averageMilliseconds, presentationTiming.percentile99Milliseconds, presentationTiming.maximumMilliseconds, Double(residentBytes) / 1_048_576))
     print("Snapshots: \(output.path)")
 }
 

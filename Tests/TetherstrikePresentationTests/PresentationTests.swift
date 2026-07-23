@@ -285,6 +285,44 @@ final class PresentationTests: XCTestCase {
     }
 
     @MainActor
+    func testShieldRechargeUsesConsoleStateWithoutDuplicateArenaCopy() throws {
+        let game = try GameSimulation(catalog: ContentLoader.bundled(), difficulty: .pilot, seed: 0x52_43_48_47)
+        var snapshot = game.snapshot()
+        snapshot.tick = 180
+        snapshot.player.lastHitTick = 0
+        snapshot.player.shield = 58
+        snapshot.hud.shield = 58
+        let driver = HUDLayoutDriver(snapshot: snapshot, events: [.shieldRechargeStarted])
+        let view = SKView(frame: .init(x: 0, y: 0, width: 960, height: 600))
+        let scene = TetherstrikeScene()
+        scene.driver = driver
+        view.presentScene(scene)
+        scene.update(0)
+
+        let status = try label("shieldStatus", in: scene)
+        XCTAssertEqual(status.text, "↟ RECHARGING")
+        XCTAssertTrue(status.hasActions())
+        XCTAssertTrue(CGRect(x: 32, y: 678, width: 170, height: 164).contains(status.calculateAccumulatedFrame()))
+        let edge = try XCTUnwrap(scene.childNode(withName: "//hud-left-alert-edge") as? SKShapeNode)
+        XCTAssertTrue(edge.hasActions())
+        XCTAssertTrue(try XCTUnwrap(scene.childNode(withName: "//hud-shield-meter-fill")).hasActions())
+        XCTAssertFalse(scene["//arena-callout"].contains { $0 is SKLabelNode && ($0 as? SKLabelNode)?.text == "SHIELD RECHARGING" })
+
+        let reducedDriver = HUDLayoutDriver(snapshot: snapshot, events: [.shieldRechargeStarted])
+        reducedDriver.presentationSettings = .init(highContrastProjectiles: true, reducedFlashing: true, screenShake: 0)
+        let reducedView = SKView(frame: .init(x: 0, y: 0, width: 960, height: 600))
+        let reducedScene = TetherstrikeScene()
+        reducedScene.driver = reducedDriver
+        reducedView.presentScene(reducedScene)
+        reducedScene.update(0)
+
+        XCTAssertFalse(try label("shieldStatus", in: reducedScene).hasActions())
+        XCTAssertFalse(try XCTUnwrap(reducedScene.childNode(withName: "//hud-shield-meter-fill")).hasActions())
+        XCTAssertTrue(try XCTUnwrap(reducedScene.childNode(withName: "//hud-left-alert-edge")).hasActions())
+        XCTAssertFalse(reducedScene["//arena-callout"].contains { $0 is SKLabelNode && ($0 as? SKLabelNode)?.text == "SHIELD RECHARGING" })
+    }
+
+    @MainActor
     private func label(_ key: String, in scene: SKScene) throws -> SKLabelNode {
         try XCTUnwrap(scene.childNode(withName: "//hud-label-\(key)") as? SKLabelNode)
     }
