@@ -465,12 +465,9 @@ private final class SnapshotRenderer {
                     makeExplosion(at: position)
                 }
             case .playerDestroyed:
-                let textures = (1...4).compactMap { texture(named: "player-destroy-\($0)") }
-                let destruction = SKSpriteNode(texture: textures.first)
-                destruction.position = player.position; destruction.size = .init(width: 78, height: 96); destruction.zPosition = 72
-                effects.addChild(destruction)
-                destruction.run(.sequence([.animate(with: textures, timePerFrame: 0.09), .fadeOut(withDuration: 0.18), .removeFromParent()]))
-                shake(scene: scene, amount: 18)
+                pulseRail(leftAlertEdge, color: .systemPink)
+                makePlayerDestructionFeedback(at: player.position)
+                shake(scene: scene, amount: settings.reducedFlashing ? 8 : 18)
             case .bossPhaseChanged(_, let phase):
                 pulseRail(rightAlertEdge, color: .systemPink)
                 makeMajorAnnouncement(
@@ -1119,6 +1116,38 @@ private final class SnapshotRenderer {
             let distance = CGFloat(baseDistance + (index % 5) * (reduced ? 4 : 8))
             let duration = reduced ? (large ? 0.35 : 0.16) : (large ? 0.7 : 0.3)
             spark.run(.sequence([.group([.moveBy(x: cos(angle) * distance, y: sin(angle) * distance, duration: duration), .fadeOut(withDuration: duration)]), .removeFromParent()]))
+        }
+    }
+
+    private func makePlayerDestructionFeedback(at position: CGPoint) {
+        let textures = (1...4).compactMap { texture(named: "player-destroy-\($0)") }
+        guard let texture = settings.reducedFlashing ? textures.last : textures.first else { return }
+        let destruction = SKSpriteNode(texture: texture)
+        destruction.name = settings.reducedFlashing ? "player-destruction-static" : "player-destruction-animated"
+        destruction.position = position
+        destruction.size = .init(width: 78, height: 96)
+        destruction.zPosition = 72
+        destruction.blendMode = .alpha
+        destruction.alpha = settings.reducedFlashing ? 0.58 : 1
+        effects.addChild(destruction)
+
+        if settings.reducedFlashing {
+            destruction.run(.sequence([
+                .wait(forDuration: 0.08),
+                .fadeOut(withDuration: 0.22),
+                .removeFromParent(),
+            ]))
+        } else {
+            destruction.run(.sequence([
+                .animate(with: textures, timePerFrame: 0.09),
+                .fadeOut(withDuration: 0.18),
+                .removeFromParent(),
+            ]))
+            labels["shieldStatus"]?.removeAllActions()
+            labels["shieldStatus"]?.run(.sequence([
+                .scale(to: 1.08, duration: 0.08),
+                .scale(to: 1, duration: 0.16),
+            ]))
         }
     }
 

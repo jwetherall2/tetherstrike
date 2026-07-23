@@ -267,6 +267,55 @@ final class PresentationTests: XCTestCase {
     }
 
     @MainActor
+    func testPlayerDestructionUsesRailOwnedReducedFlashState() throws {
+        let game = try GameSimulation(catalog: ContentLoader.bundled(), difficulty: .pilot, seed: 0x4C_4F_53_53)
+        let baseline = game.snapshot()
+
+        func render(reducedFlashing: Bool) throws -> TetherstrikeScene {
+            let driver = HUDLayoutDriver(snapshot: baseline)
+            driver.presentationSettings = .init(
+                highContrastProjectiles: true,
+                reducedFlashing: reducedFlashing,
+                screenShake: 0
+            )
+            let view = SKView(frame: .init(x: 0, y: 0, width: 960, height: 600))
+            let scene = TetherstrikeScene()
+            scene.driver = driver
+            view.presentScene(scene)
+            scene.update(0)
+
+            var destroyed = baseline
+            destroyed.tick += 1
+            destroyed.player.alive = false
+            destroyed.player.shield = 0
+            destroyed.hud.shield = 0
+            driver.currentSnapshot = destroyed
+            driver.events = [.playerDestroyed]
+            scene.update(1.0 / 60.0)
+            return scene
+        }
+
+        let normalScene = try render(reducedFlashing: false)
+        XCTAssertNotNil(normalScene.childNode(withName: "//player-destruction-animated"))
+        XCTAssertNil(normalScene.childNode(withName: "//player-destruction-static"))
+        XCTAssertEqual(try label("shieldStatus", in: normalScene).text, "✕ OFFLINE")
+        XCTAssertTrue(try label("shieldStatus", in: normalScene).hasActions())
+
+        let reducedScene = try render(reducedFlashing: true)
+        let silhouette = try XCTUnwrap(reducedScene.childNode(withName: "//player-destruction-static") as? SKSpriteNode)
+        XCTAssertNil(reducedScene.childNode(withName: "//player-destruction-animated"))
+        XCTAssertEqual(silhouette.blendMode, .alpha)
+        XCTAssertLessThanOrEqual(silhouette.alpha, 0.581)
+        XCTAssertTrue(silhouette.hasActions())
+        XCTAssertEqual(try label("shieldStatus", in: reducedScene).text, "✕ OFFLINE")
+        XCTAssertFalse(try label("shieldStatus", in: reducedScene).hasActions())
+        let edge = try XCTUnwrap(reducedScene.childNode(withName: "//hud-left-alert-edge") as? SKShapeNode)
+        XCTAssertTrue(edge.hasActions())
+        XCTAssertLessThanOrEqual(edge.alpha, 0.461)
+        XCTAssertNil(reducedScene.childNode(withName: "//arena-callout"))
+    }
+
+    @MainActor
     func testShieldHitSurfacesBoundedNonColorDamageMagnitude() throws {
         let game = try GameSimulation(catalog: ContentLoader.bundled(), difficulty: .ace, seed: 0x53_48_4C_44)
         let driver = HUDLayoutDriver(snapshot: game.snapshot(), events: [.shieldHit(amount: 25)])
