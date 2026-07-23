@@ -146,6 +146,10 @@ public struct Checkpoint: Codable, Equatable, Sendable {
     public var isDesignedCampaignCheckpoint: Bool {
         Self.designedStartWaves.contains(nextWave)
     }
+
+    public static func nextDesignedStartWave(after wave: Int) -> Int? {
+        designedStartWaves.lazy.filter { $0 > wave }.min()
+    }
 }
 
 public struct HighScore: Codable, Equatable, Sendable, Identifiable {

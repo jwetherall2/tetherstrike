@@ -76,6 +76,16 @@ final class JourneyPresentationTests: XCTestCase {
         XCTAssertEqual(GameOverTelemetry.discardedScore(score: 90_000, bankedScore: 100_000), 0)
     }
 
+    func testPauseRelayStatusUsesTheAuthoritativeCheckpointSchedule() {
+        XCTAssertEqual(PauseRelayPresentation.status(wave: 1, score: 0, bankedScore: 0), "W06 / NO EXPOSURE")
+        XCTAssertEqual(PauseRelayPresentation.status(wave: 4, score: 147_500, bankedScore: 100_000), "W06 / 2 WAVES")
+        XCTAssertEqual(PauseRelayPresentation.status(wave: 5, score: 147_500, bankedScore: 100_000), "W06 / BANKS ON CLEAR")
+        XCTAssertEqual(PauseRelayPresentation.status(wave: 99, score: 147_500, bankedScore: 100_000), "FINAL / SCORE PENDING")
+        XCTAssertEqual(PauseRelayPresentation.status(wave: 99, score: 100_000, bankedScore: 100_000), "FINAL / SECURED")
+        XCTAssertEqual(Checkpoint.nextDesignedStartWave(after: 49), 50)
+        XCTAssertNil(Checkpoint.nextDesignedStartWave(after: 99))
+    }
+
     @MainActor
     func testMajorJourneyScreensRenderAtMinimumSize() throws {
         let saveDirectory = FileManager.default.temporaryDirectory
@@ -124,6 +134,17 @@ final class JourneyPresentationTests: XCTestCase {
         try capture(name: "tutorial-fire-960x600", model: model, size: .init(width: 960, height: 600))
         model.overlay = .tutorial(2)
         try capture(name: "tutorial-tether-960x600", model: model, size: .init(width: 960, height: 600))
+        var pauseSnapshot = try XCTUnwrap(model.currentSnapshot)
+        pauseSnapshot.player.shield = 63
+        pauseSnapshot.player.weaponTier = .triple
+        pauseSnapshot.hud.wave = 4
+        pauseSnapshot.hud.shield = 63
+        pauseSnapshot.hud.weaponTier = .triple
+        pauseSnapshot.hud.missiles = 4
+        pauseSnapshot.hud.bombs = 1
+        pauseSnapshot.hud.bankedScore = 100_000
+        pauseSnapshot.hud.score = 147_500
+        model.currentSnapshot = pauseSnapshot
         model.overlay = .paused
         try capture(name: "pause-960x600", model: model, size: .init(width: 960, height: 600))
         model.overlay = .controllerDisconnected

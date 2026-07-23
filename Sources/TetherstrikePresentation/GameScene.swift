@@ -28,7 +28,7 @@ enum PrimaryWeaponFeedback {
 enum CheckpointLedgerPresentation {
     static func note(wave: Int, score: Int, bankedScore: Int) -> String {
         guard score > bankedScore else { return "✓ NO SCORE EXPOSED" }
-        guard let nextRelayWave = Checkpoint.designedStartWaves.filter({ $0 > wave }).min() else {
+        guard let nextRelayWave = Checkpoint.nextDesignedStartWave(after: wave) else {
             return "◇ FINAL SCORE PENDING"
         }
         let wavesRemaining = nextRelayWave - wave

@@ -766,6 +766,14 @@ private struct GameOverlayView: View {
                                 HStack(spacing: 8) {
                                     OverlayMetric(label: "BANKED", value: formatted(hud.bankedScore))
                                     OverlayMetric(label: "AT RISK", value: formatted(max(0, hud.score - hud.bankedScore)))
+                                    OverlayMetric(
+                                        label: "RELAY",
+                                        value: PauseRelayPresentation.status(
+                                            wave: hud.wave,
+                                            score: hud.score,
+                                            bankedScore: hud.bankedScore
+                                        )
+                                    )
                                 }
                             }
                             .accessibilityElement(children: .combine)
@@ -1670,7 +1678,11 @@ private struct OverlayMetric: View {
     var body: some View {
         VStack(spacing: 4) {
             Text(label).font(.system(size: 8, weight: .bold, design: .monospaced)).foregroundStyle(.secondary)
-            Text(value).font(.caption.monospaced().weight(.black)).foregroundStyle(.white)
+            Text(value)
+                .font(.caption.monospaced().weight(.black))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
@@ -1683,6 +1695,20 @@ private struct OverlayMetric: View {
 struct OverlayOutcomeStep: Equatable {
     let label: String
     let systemImage: String
+}
+
+enum PauseRelayPresentation {
+    static func status(wave: Int, score: Int, bankedScore: Int) -> String {
+        guard let nextRelayWave = Checkpoint.nextDesignedStartWave(after: wave) else {
+            return score > bankedScore ? "FINAL / SCORE PENDING" : "FINAL / SECURED"
+        }
+        let nextNode = String(format: "W%02d", nextRelayWave)
+        guard score > bankedScore else { return "\(nextNode) / NO EXPOSURE" }
+        let wavesRemaining = nextRelayWave - wave
+        return wavesRemaining == 1
+            ? "\(nextNode) / BANKS ON CLEAR"
+            : "\(nextNode) / \(wavesRemaining) WAVES"
+    }
 }
 
 enum GameOverTelemetry {
