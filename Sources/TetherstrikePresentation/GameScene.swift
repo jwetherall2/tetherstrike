@@ -410,9 +410,10 @@ private final class SnapshotRenderer {
             switch event {
             case .primaryFired(let tier):
                 makePrimaryMuzzleFlash(tier: tier)
-            case .shieldHit:
+            case .shieldHit(let amount):
                 hitUntilTick = tick + 8
                 pulseRail(leftAlertEdge, color: .systemRed)
+                makeShieldDamageFeedback(amount: amount)
                 if settings.reducedFlashing {
                     player.run(.sequence([.fadeAlpha(to: 0.45, duration: 0.06), .fadeAlpha(to: 1, duration: 0.12)]))
                 } else {
@@ -813,6 +814,32 @@ private final class SnapshotRenderer {
             deltaLabel.run(.sequence([
                 .group([.moveBy(x: 0, y: 7, duration: 0.68), .sequence([.wait(forDuration: 0.28), .fadeOut(withDuration: 0.4)])]),
                 .removeFromParent()
+            ]))
+        }
+    }
+
+    private func makeShieldDamageFeedback(amount: Double) {
+        guard amount.isFinite else { return }
+        hud.childNode(withName: "hud-shield-delta")?.removeFromParent()
+        let magnitude = Int(min(max(amount, 0), 999).rounded())
+        let label = SKLabelNode(fontNamed: "Menlo-Bold")
+        label.name = "hud-shield-delta"
+        label.text = "SHIELD -" + String(magnitude)
+        label.fontSize = 11
+        label.fontColor = .systemRed
+        label.horizontalAlignmentMode = .center
+        label.verticalAlignmentMode = .center
+        label.position = .init(x: 117, y: 790)
+        label.zPosition = 94
+        label.alpha = settings.reducedFlashing ? 0.68 : 1
+        hud.addChild(label)
+        if settings.reducedFlashing {
+            label.run(.sequence([.wait(forDuration: 0.2), .fadeOut(withDuration: 0.3), .removeFromParent()]))
+        } else {
+            labels["shield"]?.run(.sequence([.scale(to: 1.08, duration: 0.07), .scale(to: 1, duration: 0.14)]))
+            label.run(.sequence([
+                .group([.moveBy(x: 0, y: 4, duration: 0.55), .sequence([.wait(forDuration: 0.2), .fadeOut(withDuration: 0.35)])]),
+                .removeFromParent(),
             ]))
         }
     }

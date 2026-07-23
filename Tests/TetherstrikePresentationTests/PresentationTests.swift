@@ -267,6 +267,24 @@ final class PresentationTests: XCTestCase {
     }
 
     @MainActor
+    func testShieldHitSurfacesBoundedNonColorDamageMagnitude() throws {
+        let game = try GameSimulation(catalog: ContentLoader.bundled(), difficulty: .ace, seed: 0x53_48_4C_44)
+        let driver = HUDLayoutDriver(snapshot: game.snapshot(), events: [.shieldHit(amount: 25)])
+        driver.presentationSettings = .init(highContrastProjectiles: true, reducedFlashing: true, screenShake: 0)
+        let view = SKView(frame: .init(x: 0, y: 0, width: 960, height: 600))
+        let scene = TetherstrikeScene()
+        scene.driver = driver
+        view.presentScene(scene)
+        scene.update(0)
+
+        let feedback = try XCTUnwrap(scene.childNode(withName: "//hud-shield-delta") as? SKLabelNode)
+        XCTAssertEqual(feedback.text, "SHIELD -25")
+        XCTAssertTrue(feedback.hasActions())
+        XCTAssertLessThanOrEqual(feedback.alpha, 0.681)
+        XCTAssertTrue(CGRect(x: 32, y: 678, width: 170, height: 164).contains(feedback.calculateAccumulatedFrame()))
+    }
+
+    @MainActor
     private func label(_ key: String, in scene: SKScene) throws -> SKLabelNode {
         try XCTUnwrap(scene.childNode(withName: "//hud-label-\(key)") as? SKLabelNode)
     }
