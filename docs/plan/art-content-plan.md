@@ -30,6 +30,7 @@ The mockup is a composition and mood target. Its individual generated ships and 
 ### Interface and release art
 
 - Left and right HUD console frames, meters, inventory icons, wave/score typography treatment, combo and alert states.
+- Use the full rail height for readable instrumentation: vessel condition, primary tier, tether state, and checkpoint-risk accounting on the left; sector progress, threat, run telemetry, and grouped ordnance on the right. Keep the combat arena visually dominant and avoid static control hints that can disagree with remapped bindings.
 - Title treatment, menus, difficulty badges, control glyphs, pause and checkpoint overlays, score table, credits, and accessibility previews.
 - macOS app icon supplied through the required icon sizes and a DMG background.
 
@@ -66,4 +67,3 @@ Future asset prompts must inherit the originality, readability, palette, and no-
 - Reduced-flashing and high-contrast projectile modes work without requiring replacement artwork.
 - All generated source files have recorded prompts and approval state.
 - The final package contains no original Galactix files, names, UI, story, music, or traced artwork.
-
