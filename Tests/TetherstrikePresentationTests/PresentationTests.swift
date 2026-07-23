@@ -380,21 +380,43 @@ final class PresentationTests: XCTestCase {
     }
 
     @MainActor
-    func testShieldHitSurfacesBoundedNonColorDamageMagnitude() throws {
+    func testShieldHitSurfacesBoundedShieldAndPrimaryConsequences() throws {
         let game = try GameSimulation(catalog: ContentLoader.bundled(), difficulty: .ace, seed: 0x53_48_4C_44)
-        let driver = HUDLayoutDriver(snapshot: game.snapshot(), events: [.shieldHit(amount: 25)])
+        var before = game.snapshot()
+        before.player.weaponTier = .quad
+        before.hud.weaponTier = .quad
+        var after = before
+        after.tick += 1
+        after.player.shield = 75
+        after.hud.shield = 75
+        after.player.weaponTier = .triple
+        after.hud.weaponTier = .triple
+        let driver = HUDLayoutDriver(snapshot: before)
         driver.presentationSettings = .init(highContrastProjectiles: true, reducedFlashing: true, screenShake: 0)
         let view = SKView(frame: .init(x: 0, y: 0, width: 960, height: 600))
         let scene = TetherstrikeScene()
         scene.driver = driver
         view.presentScene(scene)
         scene.update(0)
+        driver.currentSnapshot = after
+        driver.events = [.shieldHit(amount: 25)]
+        scene.update(1.0 / 60.0)
 
         let feedback = try XCTUnwrap(scene.childNode(withName: "//hud-shield-delta") as? SKLabelNode)
         XCTAssertEqual(feedback.text, "SHIELD -25")
         XCTAssertTrue(feedback.hasActions())
         XCTAssertLessThanOrEqual(feedback.alpha, 0.681)
         XCTAssertTrue(CGRect(x: 32, y: 678, width: 170, height: 164).contains(feedback.calculateAccumulatedFrame()))
+        let downgrade = try XCTUnwrap(scene.childNode(withName: "//hud-primary-downgrade") as? SKLabelNode)
+        XCTAssertEqual(downgrade.text, "PRIMARY T4 → T3")
+        XCTAssertTrue(downgrade.hasActions())
+        XCTAssertLessThanOrEqual(downgrade.alpha, 0.681)
+        XCTAssertTrue(CGRect(x: 32, y: 386, width: 170, height: 252).contains(downgrade.calculateAccumulatedFrame()))
+        XCTAssertFalse(try label("weapon", in: scene).hasActions())
+        XCTAssertNil(scene.childNode(withName: "//arena-callout"))
+        XCTAssertEqual(PrimaryDamagePresentation.message(previous: .quad, current: .triple), "PRIMARY T4 → T3")
+        XCTAssertNil(PrimaryDamagePresentation.message(previous: .single, current: .single))
+        XCTAssertNil(PrimaryDamagePresentation.message(previous: nil, current: .triple))
     }
 
     @MainActor

@@ -137,12 +137,30 @@ func runSnapshotChecks() throws {
         try writeSnapshot(name: "hud-960x600", size: .init(width: 960, height: 600), driver: normalDriver, output: output)
     }
 
-    var accessible = normal
-    accessible._testInflictDamage(25)
-    let hitEvents = accessible.drainEvents()
-    let accessibleDriver = StaticDriver(snapshot: accessible.snapshot(), settings: .init(highContrastProjectiles: true, reducedFlashing: true, screenShake: 0), events: hitEvents)
+    var damageBefore = normal.snapshot()
+    damageBefore.player.weaponTier = .quad
+    damageBefore.hud.weaponTier = .quad
+    damageBefore.player.shield = 100
+    damageBefore.hud.shield = 100
+    var damageAfter = damageBefore
+    damageAfter.tick += 1
+    damageAfter.player.weaponTier = .triple
+    damageAfter.hud.weaponTier = .triple
+    damageAfter.player.shield = 75
+    damageAfter.hud.shield = 75
+    let accessibleDriver = StaticDriver(
+        snapshot: damageBefore,
+        settings: .init(highContrastProjectiles: true, reducedFlashing: true, screenShake: 0)
+    )
     _ = try autoreleasepool {
-        try writeSnapshot(name: "accessibility-960x600", size: .init(width: 960, height: 600), driver: accessibleDriver, output: output)
+        try writeSnapshot(
+            name: "accessibility-960x600",
+            size: .init(width: 960, height: 600),
+            driver: accessibleDriver,
+            secondSnapshot: damageAfter,
+            secondEvents: [.shieldHit(amount: 25)],
+            output: output
+        )
     }
 
     var rechargeSnapshot = normal.snapshot()

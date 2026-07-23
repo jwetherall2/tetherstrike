@@ -45,6 +45,13 @@ enum BossStatusPresentation {
     }
 }
 
+enum PrimaryDamagePresentation {
+    static func message(previous: WeaponTier?, current: WeaponTier) -> String? {
+        guard let previous, current.rawValue < previous.rawValue else { return nil }
+        return "PRIMARY T\(previous.rawValue) → T\(current.rawValue)"
+    }
+}
+
 @MainActor
 public final class TetherstrikeScene: SKScene {
     public weak var driver: (any GameSceneDriver)?
@@ -458,6 +465,7 @@ private final class SnapshotRenderer {
                 hitUntilTick = tick + 8
                 pulseRail(leftAlertEdge, color: .systemRed)
                 makeShieldDamageFeedback(amount: amount)
+                makePrimaryDowngradeFeedback(previous: previousSnapshot, current: currentSnapshot)
                 if settings.reducedFlashing {
                     player.run(.sequence([.fadeAlpha(to: 0.45, duration: 0.06), .fadeAlpha(to: 1, duration: 0.12)]))
                 } else {
@@ -891,6 +899,35 @@ private final class SnapshotRenderer {
         }
     }
 
+    private func makePrimaryDowngradeFeedback(previous: GameSnapshot?, current: GameSnapshot) {
+        guard let message = PrimaryDamagePresentation.message(
+            previous: previous?.hud.weaponTier,
+            current: current.hud.weaponTier
+        ) else { return }
+        hud.childNode(withName: "hud-primary-downgrade")?.removeFromParent()
+        hud.childNode(withName: "hud-pickup-feedback")?.removeFromParent()
+        let label = SKLabelNode(fontNamed: "Menlo-Bold")
+        label.name = "hud-primary-downgrade"
+        label.text = message
+        label.fontSize = 11
+        label.fontColor = .systemOrange
+        label.horizontalAlignmentMode = .center
+        label.verticalAlignmentMode = .center
+        label.position = .init(x: 117, y: 510)
+        label.zPosition = 94
+        label.alpha = settings.reducedFlashing ? 0.68 : 1
+        hud.addChild(label)
+        if settings.reducedFlashing {
+            label.run(.sequence([.wait(forDuration: 0.2), .fadeOut(withDuration: 0.3), .removeFromParent()]))
+        } else {
+            labels["weapon"]?.run(.sequence([.scale(to: 1.08, duration: 0.07), .scale(to: 1, duration: 0.14)]))
+            label.run(.sequence([
+                .group([.moveBy(x: 0, y: 4, duration: 0.55), .sequence([.wait(forDuration: 0.2), .fadeOut(withDuration: 0.35)])]),
+                .removeFromParent(),
+            ]))
+        }
+    }
+
     private func makeShieldRechargeFeedback() {
         guard !settings.reducedFlashing else { return }
         labels["shieldStatus"]?.removeAllActions()
@@ -955,6 +992,7 @@ private final class SnapshotRenderer {
         let rail: SKShapeNode
         switch kind {
         case .weapon:
+            hud.childNode(withName: "hud-primary-downgrade")?.removeFromParent()
             let delta = previous.map { max(0, current.hud.weaponTier.rawValue - $0.hud.weaponTier.rawValue) }
             message = delta.map { $0 > 0 ? "PRIMARY +\($0)" : "PRIMARY MAX" } ?? "PRIMARY UPDATED"
             position = .init(x: 117, y: 510)
