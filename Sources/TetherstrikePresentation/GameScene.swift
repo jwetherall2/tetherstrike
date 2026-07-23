@@ -14,6 +14,17 @@ public extension GameSceneDriver {
     var renderInterpolationAlpha: Double { 1 }
 }
 
+enum PrimaryWeaponFeedback {
+    static func muzzleOffsets(for tier: WeaponTier) -> [CGFloat] {
+        switch tier {
+        case .single: [0]
+        case .twin: [-14, 14]
+        case .triple: [-18, 0, 18]
+        case .quad: [-24, -8, 8, 24]
+        }
+    }
+}
+
 @MainActor
 public final class TetherstrikeScene: SKScene {
     public weak var driver: (any GameSceneDriver)?
@@ -397,6 +408,8 @@ private final class SnapshotRenderer {
     private func consume(_ events: [GameEvent], tick: Int, scene: SKScene) {
         for event in events {
             switch event {
+            case .primaryFired(let tier):
+                makePrimaryMuzzleFlash(tier: tier)
             case .shieldHit:
                 hitUntilTick = tick + 8
                 pulseRail(leftAlertEdge, color: .systemRed)
@@ -466,6 +479,32 @@ private final class SnapshotRenderer {
                 makeExplosion(at: .init(x: 720, y: 520), large: true)
             default: break
             }
+        }
+    }
+
+    private func makePrimaryMuzzleFlash(tier: WeaponTier) {
+        let reduced = settings.reducedFlashing
+        let duration = reduced ? 0.06 : 0.11
+        for offset in PrimaryWeaponFeedback.muzzleOffsets(for: tier) {
+            let flare = SKShapeNode(rectOf: .init(width: 5, height: 18), cornerRadius: 2.5)
+            flare.name = "primary-muzzle-flash"
+            flare.position = .init(x: player.position.x + offset, y: player.position.y + 38)
+            flare.fillColor = settings.highContrastProjectiles ? .white : .cyan
+            flare.strokeColor = settings.highContrastProjectiles ? .cyan : .white
+            flare.lineWidth = 1.5
+            flare.glowWidth = reduced ? 0 : 2
+            flare.alpha = reduced ? 0.48 : 0.92
+            flare.blendMode = .add
+            flare.zPosition = 75
+            effects.addChild(flare)
+            flare.run(.sequence([
+                .group([
+                    .moveBy(x: 0, y: reduced ? 5 : 12, duration: duration),
+                    .scaleY(to: reduced ? 1.08 : 1.45, duration: duration),
+                    .fadeOut(withDuration: duration),
+                ]),
+                .removeFromParent(),
+            ]))
         }
     }
 

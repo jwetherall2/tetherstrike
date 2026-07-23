@@ -152,6 +152,35 @@ final class PresentationTests: XCTestCase {
     }
 
     @MainActor
+    func testPrimaryFireCreatesTierAccurateBoundedMuzzleFeedback() throws {
+        XCTAssertEqual(PrimaryWeaponFeedback.muzzleOffsets(for: .single), [0])
+        XCTAssertEqual(PrimaryWeaponFeedback.muzzleOffsets(for: .twin), [-14, 14])
+        XCTAssertEqual(PrimaryWeaponFeedback.muzzleOffsets(for: .triple), [-18, 0, 18])
+        XCTAssertEqual(PrimaryWeaponFeedback.muzzleOffsets(for: .quad), [-24, -8, 8, 24])
+
+        let game = try GameSimulation(catalog: ContentLoader.bundled(), difficulty: .pilot, seed: 0x4D_55_5A_5A)
+        var snapshot = game.snapshot()
+        snapshot.player.weaponTier = .quad
+        snapshot.hud.weaponTier = .quad
+        let driver = HUDLayoutDriver(snapshot: snapshot, events: [.primaryFired(tier: .quad)])
+        driver.presentationSettings = .init(highContrastProjectiles: true, reducedFlashing: true, screenShake: 0)
+        let view = SKView(frame: .init(x: 0, y: 0, width: 960, height: 600))
+        let scene = TetherstrikeScene()
+        scene.driver = driver
+        view.presentScene(scene)
+        scene.update(0)
+
+        let flashes = scene["//primary-muzzle-flash"]
+        XCTAssertEqual(flashes.count, 4)
+        XCTAssertEqual(flashes.map(\.position.x).sorted(), [696, 712, 728, 744])
+        for flash in flashes {
+            XCTAssertTrue(CGRect(x: Arena.minX, y: Arena.minY, width: Arena.maxX - Arena.minX, height: Arena.maxY - Arena.minY).contains(flash.calculateAccumulatedFrame()))
+            XCTAssertTrue(flash.hasActions())
+            XCTAssertLessThanOrEqual(flash.alpha, 0.48)
+        }
+    }
+
+    @MainActor
     private func label(_ key: String, in scene: SKScene) throws -> SKLabelNode {
         try XCTUnwrap(scene.childNode(withName: "//hud-label-\(key)") as? SKLabelNode)
     }
@@ -161,8 +190,15 @@ final class PresentationTests: XCTestCase {
 private final class HUDLayoutDriver: GameSceneDriver {
     var currentSnapshot: GameSnapshot?
     var presentationSettings = PresentationSettings()
+    var events: [GameEvent]
 
-    init(snapshot: GameSnapshot) { currentSnapshot = snapshot }
+    init(snapshot: GameSnapshot, events: [GameEvent] = []) {
+        currentSnapshot = snapshot
+        self.events = events
+    }
     func advance(deltaTime: TimeInterval) { }
-    func drainPresentationEvents() -> [GameEvent] { [] }
+    func drainPresentationEvents() -> [GameEvent] {
+        defer { events.removeAll() }
+        return events
+    }
 }
