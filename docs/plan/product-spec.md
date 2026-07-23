@@ -130,6 +130,7 @@ All difficulties use identical waves, bosses, story content, and drops.
 - Separate master, music, and effects volume controls.
 - Windowed/fullscreen selection and remembered window size.
 - At the 960×600 minimum and larger 16:10 sizes, scrollable configuration surfaces must use a persistent non-color heading cue to identify the keyboard/gamepad binding deck below the immediately visible system controls; the cue must not obscure interactive rows.
+- The always-dark command interface must explicitly supply a dark control environment so native macOS toggles, sliders, and binding pickers retain readable chrome and light selected values in both packaged play and deterministic offscreen rendering. Disconnected-controller status uses an alert symbol and explicit text with a high-contrast amber treatment; fallback-input guidance remains independently legible.
 - All essential state is conveyed by shape, symbol, number, or text as well as color; this includes shield condition/recharge, tether travel/state, difficulty threat, score exposure, sector progress, combo state, and ordnance stock.
 
 ## Explicit non-goals for version 1

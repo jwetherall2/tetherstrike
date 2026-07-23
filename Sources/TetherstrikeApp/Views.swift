@@ -67,6 +67,7 @@ struct RootView: View {
         .frame(minWidth: 960, minHeight: 600)
         .foregroundStyle(.white)
         .tint(.cyan)
+        .environment(\.colorScheme, .dark)
         .onChange(of: model.screen) { _, newScreen in
             guard interfaceMotionEnabled else {
                 transitionOpacity = 0
@@ -1054,10 +1055,10 @@ private struct SettingsView: View {
                             systemImage: model.input.controllerConnected ? "checkmark.circle.fill" : "exclamationmark.circle"
                         )
                         .font(.callout.weight(.semibold))
-                        .foregroundStyle(model.input.controllerConnected ? .green : .secondary)
+                        .foregroundStyle(model.input.controllerConnected ? .green : .orange.opacity(0.9))
                         Text("Keyboard and mouse remain available at all times.")
                             .font(.caption)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.white.opacity(0.68))
                     }
                 }
 

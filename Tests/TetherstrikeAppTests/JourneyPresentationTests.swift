@@ -122,6 +122,26 @@ final class JourneyPresentationTests: XCTestCase {
     }
 
     @MainActor
+    func testSettingsBindingValuesRemainReadableAtMinimumSize() throws {
+        let saveDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tetherstrike-settings-contrast-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: saveDirectory) }
+        let model = GameModel(store: SaveStore(directory: saveDirectory))
+        model.screen = .settings
+
+        let bitmap = try renderBitmap(
+            name: "settings-contrast-960x600",
+            size: .init(width: 960, height: 600),
+            view: RootView(model: model, interfaceMotionEnabled: false)
+        )
+        let primaryValue = NSRect(x: 176, y: 498, width: 54, height: 27)
+        let alternateValue = NSRect(x: 332, y: 498, width: 58, height: 27)
+
+        XCTAssertGreaterThan(readablePixelCount(in: primaryValue, bitmap: bitmap), 15, "Primary binding value lacks contrast")
+        XCTAssertGreaterThan(readablePixelCount(in: alternateValue, bitmap: bitmap), 15, "Alternate binding value lacks contrast")
+    }
+
+    @MainActor
     func testMajorJourneyScreensRenderAtMinimumSize() throws {
         let saveDirectory = FileManager.default.temporaryDirectory
             .appendingPathComponent("tetherstrike-journey-snapshots-\(UUID().uuidString)", isDirectory: true)
@@ -235,6 +255,20 @@ final class JourneyPresentationTests: XCTestCase {
 
     @MainActor
     private func capture<Content: View>(name: String, size: NSSize, view: Content) throws {
+        let bitmap = try renderBitmap(name: name, size: size, view: view)
+        let png = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]), "Could not encode \(name)")
+        XCTAssertEqual(bitmap.pixelsWide, Int(size.width), "\(name) width")
+        XCTAssertEqual(bitmap.pixelsHigh, Int(size.height), "\(name) height")
+        XCTAssertGreaterThan(png.count, 30_000, "\(name) appears blank or incomplete")
+
+        guard let outputPath = ProcessInfo.processInfo.environment["TETHERSTRIKE_APP_SNAPSHOT_OUTPUT"] else { return }
+        let output = URL(fileURLWithPath: outputPath, isDirectory: true)
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        try png.write(to: output.appendingPathComponent("\(name).png"), options: .atomic)
+    }
+
+    @MainActor
+    private func renderBitmap<Content: View>(name: String, size: NSSize, view: Content) throws -> NSBitmapImageRep {
         let host = NSHostingView(rootView: view)
         host.wantsLayer = true
         host.frame = .init(origin: .zero, size: size)
@@ -260,15 +294,19 @@ final class JourneyPresentationTests: XCTestCase {
         )
         bitmap.size = size
         host.cacheDisplay(in: bounds, to: bitmap)
-        let png = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]), "Could not encode \(name)")
-        XCTAssertEqual(bitmap.pixelsWide, Int(size.width), "\(name) width")
-        XCTAssertEqual(bitmap.pixelsHigh, Int(size.height), "\(name) height")
-        XCTAssertGreaterThan(png.count, 30_000, "\(name) appears blank or incomplete")
+        return bitmap
+    }
 
-        guard let outputPath = ProcessInfo.processInfo.environment["TETHERSTRIKE_APP_SNAPSHOT_OUTPUT"] else { return }
-        let output = URL(fileURLWithPath: outputPath, isDirectory: true)
-        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
-        try png.write(to: output.appendingPathComponent("\(name).png"), options: .atomic)
+    private func readablePixelCount(in rect: NSRect, bitmap: NSBitmapImageRep) -> Int {
+        var count = 0
+        for y in Int(rect.minY)..<Int(rect.maxY) {
+            for x in Int(rect.minX)..<Int(rect.maxX) {
+                guard let color = bitmap.colorAt(x: x, y: y)?.usingColorSpace(.deviceRGB) else { continue }
+                let luminance = 0.2126 * color.redComponent + 0.7152 * color.greenComponent + 0.0722 * color.blueComponent
+                if luminance > 0.58 { count += 1 }
+            }
+        }
+        return count
     }
 
     private func briefingSnapshotName(_ sector: Sector) -> String {
