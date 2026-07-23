@@ -539,14 +539,61 @@ private struct DifficultyView: View {
     }
 }
 
+struct BriefingResponsiveLayout: Equatable {
+    let artworkWidth: CGFloat
+    let artworkHeight: CGFloat
+    let consoleWidth: CGFloat
+    let consoleMinimumHeight: CGFloat
+    let gap: CGFloat
+    let horizontalPadding: CGFloat
+    let verticalPadding: CGFloat
+    let consolePadding: CGFloat
+    let contentSpacing: CGFloat
+    let titleSize: CGFloat
+    let cornerRadius: CGFloat
+
+    static func metrics(for size: CGSize) -> BriefingResponsiveLayout {
+        guard size.width.isFinite, size.height.isFinite else { return minimum }
+        let widthProgress = (size.width - 960) / 480
+        let heightProgress = (size.height - 600) / 300
+        let progress = min(max(min(widthProgress, heightProgress), 0), 1)
+        return .init(
+            artworkWidth: 412.8 + 187.2 * progress,
+            artworkHeight: 520 + 160 * progress,
+            consoleWidth: 428.8 + 131.2 * progress,
+            consoleMinimumHeight: 460 + 100 * progress,
+            gap: 38.4 + 17.6 * progress,
+            horizontalPadding: 40 + 16 * progress,
+            verticalPadding: 32 + 16 * progress,
+            consolePadding: 28 + 8 * progress,
+            contentSpacing: 18 + 4 * progress,
+            titleSize: 43.2 + 12.8 * progress,
+            cornerRadius: 24 + 4 * progress
+        )
+    }
+
+    static let minimum = BriefingResponsiveLayout(
+        artworkWidth: 412.8,
+        artworkHeight: 520,
+        consoleWidth: 428.8,
+        consoleMinimumHeight: 460,
+        gap: 38.4,
+        horizontalPadding: 40,
+        verticalPadding: 32,
+        consolePadding: 28,
+        contentSpacing: 18,
+        titleSize: 43.2,
+        cornerRadius: 24
+    )
+}
+
 private struct BriefingView: View {
     @ObservedObject var model: GameModel
     let sector: Sector
     var body: some View {
         GeometryReader { proxy in
-            let artworkWidth = min(500, proxy.size.width * 0.43)
-            let artworkHeight = min(520, proxy.size.height - 80)
-            HStack(spacing: max(28, proxy.size.width * 0.04)) {
+            let layout = BriefingResponsiveLayout.metrics(for: proxy.size)
+            HStack(spacing: layout.gap) {
                 GeometryReader { artworkProxy in
                     ZStack(alignment: .bottomLeading) {
                         ProjectArtwork(name: briefingArtwork)
@@ -565,12 +612,12 @@ private struct BriefingView: View {
                     }
                     .frame(width: artworkProxy.size.width, height: artworkProxy.size.height)
                 }
-                .frame(width: artworkWidth, height: artworkHeight)
-                .clipShape(RoundedRectangle(cornerRadius: 24))
-                .overlay(RoundedRectangle(cornerRadius: 24).stroke(.cyan.opacity(0.5), lineWidth: 1.5))
+                .frame(width: layout.artworkWidth, height: layout.artworkHeight)
+                .clipShape(RoundedRectangle(cornerRadius: layout.cornerRadius))
+                .overlay(RoundedRectangle(cornerRadius: layout.cornerRadius).stroke(.cyan.opacity(0.5), lineWidth: 1.5))
                 .shadow(color: .cyan.opacity(0.12), radius: 24)
 
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: layout.contentSpacing) {
                     HStack(spacing: 9) {
                         StatusLight(color: .orange)
                         Text("SECTOR BRIEFING")
@@ -581,7 +628,7 @@ private struct BriefingView: View {
                     .tracking(3)
                     .foregroundStyle(.cyan)
                     Text(sector.title)
-                        .font(.system(size: min(48, proxy.size.width * 0.045), weight: .heavy, design: .rounded))
+                        .font(.system(size: layout.titleSize, weight: .heavy, design: .rounded))
                         .minimumScaleFactor(0.8)
                     GlowDivider(color: .orange)
                     Text(briefingText)
@@ -606,13 +653,14 @@ private struct BriefingView: View {
                             .buttonStyle(CommandButtonStyle())
                     }
                 }
-                .frame(maxWidth: 470, alignment: .leading)
-                .padding(28)
+                .padding(layout.consolePadding)
+                .frame(width: layout.consoleWidth, alignment: .leading)
+                .frame(minHeight: layout.consoleMinimumHeight, alignment: .leading)
                 .background(ConsoleSurface(accent: .cyan))
             }
-            .frame(maxWidth: 1_120, maxHeight: .infinity)
-            .padding(.horizontal, 40)
-            .padding(.vertical, 32)
+            .frame(maxHeight: .infinity)
+            .padding(.horizontal, layout.horizontalPadding)
+            .padding(.vertical, layout.verticalPadding)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
         .onReceive(model.input.menuCommands) { command in

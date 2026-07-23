@@ -25,6 +25,7 @@ The mockup is a composition and mood target. Its individual generated ships and 
 
 - Six sector environments, each delivered as three parallax layers plus sparse ambient elements.
 - Six illustrated briefing cards, one opening image, and one ending image.
+- Briefing artwork remains the dominant tactical sensor plate at every supported size: preserve the qualified 960×600 crop and telemetry clearance, then scale the existing plate and paired command console together to a bounded 1440×900 composition instead of generating replacement art or stretching one axis independently.
 - Backgrounds remain dark and low-frequency behind the projectile plane.
 
 ### Interface and release art
@@ -66,4 +67,5 @@ Future asset prompts must inherit the originality, readability, palette, and no-
 - Player, enemy, projectile, pickup, and claw silhouettes remain identifiable at 960×600.
 - Reduced-flashing and high-contrast projectile modes work without requiring replacement artwork.
 - All generated source files have recorded prompts and approval state.
+- Briefing illustrations, their code-native sensor overlays, and adjacent command copy remain contained and compositionally balanced at 960×600, 1200×750, and the bounded 1440×900 ceiling.
 - The final package contains no original Galactix files, names, UI, story, music, or traced artwork.

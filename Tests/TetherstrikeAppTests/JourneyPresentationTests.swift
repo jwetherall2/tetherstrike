@@ -142,6 +142,35 @@ final class JourneyPresentationTests: XCTestCase {
         XCTAssertEqual(EndingResponsiveLayout.metrics(for: .init(width: CGFloat.nan, height: 900)), .minimum)
     }
 
+    func testBriefingLayoutPreservesMinimumAndBoundsLargeWindows() {
+        XCTAssertEqual(BriefingResponsiveLayout.metrics(for: .init(width: 960, height: 600)), .minimum)
+
+        let midpoint = BriefingResponsiveLayout.metrics(for: .init(width: 1_200, height: 750))
+        XCTAssertEqual(midpoint.artworkWidth, 506.4, accuracy: 0.0001)
+        XCTAssertEqual(midpoint.artworkHeight, 600, accuracy: 0.0001)
+        XCTAssertEqual(midpoint.consoleWidth, 494.4, accuracy: 0.0001)
+        XCTAssertEqual(midpoint.consoleMinimumHeight, 510, accuracy: 0.0001)
+        XCTAssertEqual(midpoint.gap, 47.2, accuracy: 0.0001)
+        XCTAssertEqual(midpoint.horizontalPadding, 48, accuracy: 0.0001)
+        XCTAssertEqual(midpoint.verticalPadding, 40, accuracy: 0.0001)
+        XCTAssertEqual(midpoint.consolePadding, 32, accuracy: 0.0001)
+        XCTAssertEqual(midpoint.contentSpacing, 20, accuracy: 0.0001)
+        XCTAssertEqual(midpoint.titleSize, 49.6, accuracy: 0.0001)
+        XCTAssertEqual(midpoint.cornerRadius, 26, accuracy: 0.0001)
+
+        let maximum = BriefingResponsiveLayout.metrics(for: .init(width: 1_440, height: 900))
+        XCTAssertEqual(maximum.artworkWidth, 600, accuracy: 0.0001)
+        XCTAssertEqual(maximum.artworkHeight, 680, accuracy: 0.0001)
+        XCTAssertEqual(maximum.consoleWidth, 560, accuracy: 0.0001)
+        XCTAssertEqual(maximum.consoleMinimumHeight, 560, accuracy: 0.0001)
+        XCTAssertEqual(maximum.gap, 56, accuracy: 0.0001)
+        XCTAssertEqual(maximum.titleSize, 56, accuracy: 0.0001)
+        XCTAssertEqual(BriefingResponsiveLayout.metrics(for: .init(width: 1_920, height: 1_200)), maximum)
+        XCTAssertEqual(BriefingResponsiveLayout.metrics(for: .init(width: 960, height: 1_200)), .minimum)
+        XCTAssertEqual(BriefingResponsiveLayout.metrics(for: .init(width: 1_440, height: 600)), .minimum)
+        XCTAssertEqual(BriefingResponsiveLayout.metrics(for: .init(width: CGFloat.nan, height: 900)), .minimum)
+    }
+
     func testPauseRelayStatusUsesTheAuthoritativeCheckpointSchedule() {
         XCTAssertEqual(PauseRelayPresentation.status(wave: 1, score: 0, bankedScore: 0), "W06 / NO EXPOSURE")
         XCTAssertEqual(PauseRelayPresentation.status(wave: 4, score: 147_500, bankedScore: 100_000), "W06 / 2 WAVES")
@@ -334,6 +363,9 @@ final class JourneyPresentationTests: XCTestCase {
             let model = GameModel(store: store)
             model.screen = .briefing(sector)
             try capture(name: briefingSnapshotName(sector), model: model, size: .init(width: 960, height: 600))
+            if sector == .frontierAlarm {
+                try capture(name: "briefing-1440x900", model: model, size: .init(width: 1_440, height: 900))
+            }
         }
     }
 
