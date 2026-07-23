@@ -1095,15 +1095,32 @@ private struct CreditsView: View {
         Panel(title: "Credits & Legal", eyebrow: "PRODUCTION RECORD / ORIGINAL WORK") {
             HStack(alignment: .top, spacing: 26) {
                 ProjectArtwork(name: "opening")
-                    .frame(width: 310, height: 310)
+                    .frame(width: 310, height: 286)
                     .clipShape(RoundedRectangle(cornerRadius: 20))
                     .overlay(RoundedRectangle(cornerRadius: 20).stroke(.cyan.opacity(0.4)))
+                    .overlay(alignment: .topLeading) {
+                        TelemetryChip(label: "ARCHIVE PLATE", value: "ORIGINAL / 01")
+                            .padding(14)
+                    }
+                    .overlay(alignment: .bottomLeading) {
+                        Text("◉  FRONTIER PRODUCTION RECORD")
+                            .font(.caption2.monospaced().weight(.black))
+                            .tracking(0.8)
+                            .foregroundStyle(.white.opacity(0.86))
+                            .padding(.horizontal, 11)
+                            .padding(.vertical, 8)
+                            .background(.black.opacity(0.76), in: RoundedRectangle(cornerRadius: 7))
+                            .padding(14)
+                    }
                 VStack(alignment: .leading, spacing: 16) {
                     ConsoleSection(title: "CREW MANIFEST", icon: "person.3.fill", accent: .cyan) {
-                        Text("DESIGN · ENGINEERING · ART DIRECTION\nSYNTHESIS · PRODUCTION")
-                            .font(.callout.monospaced().weight(.bold))
-                            .foregroundStyle(.white.opacity(0.82))
-                            .fixedSize(horizontal: false, vertical: true)
+                        HStack(alignment: .top, spacing: 18) {
+                            creditRole(label: "FLIGHT SYSTEMS", value: "DESIGN\nENGINEERING")
+                            Rectangle()
+                                .fill(.cyan.opacity(0.22))
+                                .frame(width: 1, height: 42)
+                            creditRole(label: "SIGNAL SYSTEMS", value: "ART DIRECTION\nSYNTHESIS · PRODUCTION")
+                        }
                         Text("Tetherstrike Team")
                             .font(.title3.weight(.bold))
                             .foregroundStyle(.cyan)
@@ -1111,16 +1128,31 @@ private struct CreditsView: View {
                     ConsoleSection(title: "PROVENANCE", icon: "checkmark.seal.fill", accent: .green) {
                         Text("Original generated artwork was produced specifically for Tetherstrike and reviewed under the project’s originality checklist. Original audio is synthesized from project-local source recipes; no samples are used.")
                             .font(.callout)
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(.white.opacity(0.74))
+                            .lineSpacing(2)
                     }
                 }
                 .frame(maxWidth: 500)
             }
-            Text("Tetherstrike is an independent original game. Product and company names mentioned in documentation remain the property of their respective owners. No third-party game artwork, code, music, story, names, or interface assets are included.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: 760)
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "shield.checkered")
+                    .font(.title3.weight(.bold))
+                    .foregroundStyle(.cyan)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("ORIGINALITY NOTICE")
+                        .font(.caption2.monospaced().weight(.black))
+                        .tracking(1)
+                        .foregroundStyle(.cyan)
+                    Text("Tetherstrike is an independent original game. Product and company names mentioned in documentation remain the property of their respective owners. No third-party game artwork, code, music, story, names, or interface assets are included.")
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.72))
+                        .lineSpacing(2)
+                }
+            }
+            .padding(.horizontal, 15)
+            .padding(.vertical, 12)
+            .frame(maxWidth: 790, alignment: .leading)
+            .background(ConsoleSurface(accent: .cyan, opacity: 0.54))
             Button("Return to Title") { model.confirmMenuAction { model.screen = .title } }
                 .buttonStyle(CommandButtonStyle())
         }
@@ -1131,6 +1163,20 @@ private struct CreditsView: View {
                 model.confirmMenuAction { model.screen = .title }
             }
         }
+    }
+
+    private func creditRole(label: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label)
+                .font(.system(size: 8, weight: .bold, design: .monospaced))
+                .tracking(0.8)
+                .foregroundStyle(.white.opacity(0.5))
+            Text(value)
+                .font(.caption.monospaced().weight(.bold))
+                .foregroundStyle(.white.opacity(0.86))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 
