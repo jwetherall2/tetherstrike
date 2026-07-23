@@ -110,13 +110,16 @@ All difficulties use identical waves, bosses, story content, and drops.
 - Difficulty selection and a concise interactive wave-one tutorial. Wave-one combat remains frozen while the player reads and acknowledges the movement, fire, and tether prompts, then begins from its authored initial state when the systems check completes.
 - Sector briefing, gameplay HUD, pause overlay, checkpoint summary, game-over/retry prompt, ending, and credits.
 - Local top-ten scores are separated by difficulty.
+- Every major screen uses the same authored command-interface grammar: atmospheric backdrop, eyebrow and heading, bordered console surfaces, concise telemetry chips, explicit state lights, and one visually dominant next action.
+- Gameplay side rails are functional cockpit consoles rather than decoration. The left prioritizes vessel health, primary/tether state, and banked-versus-exposed score; the right prioritizes mission progress, live threats/combo, and ordnance. Contextual edge pulses and callouts communicate changes without duplicating the arena.
+- Impact, shield recharge/damage, missile, bomb, tether capture, pickup, wave-clear, and boss-phase feedback must remain brief, reduced-flash aware, and subordinate to projectile/enemy readability.
 
 ## Accessibility and settings
 
 - Remappable actions, high-contrast projectile mode, reduced flashing, and screen-shake intensity from off to full.
 - Separate master, music, and effects volume controls.
 - Windowed/fullscreen selection and remembered window size.
-- All essential state is conveyed by shape or text as well as color.
+- All essential state is conveyed by shape, symbol, number, or text as well as color; this includes shield condition/recharge, tether travel/state, difficulty threat, score exposure, sector progress, combo state, and ordnance stock.
 
 ## Explicit non-goals for version 1
 
