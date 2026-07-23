@@ -775,21 +775,22 @@ private struct GameOverlayView: View {
                         if let hud = model.currentSnapshot?.hud {
                             VStack(spacing: 8) {
                                 HStack(spacing: 8) {
-                                    OverlayMetric(label: "WAVE", value: String(format: "%02d / 99", hud.wave))
-                                    OverlayMetric(label: "SHIELD", value: "\(Int(hud.shield.rounded()))%")
-                                    OverlayMetric(label: "PRIMARY", value: "T\(hud.weaponTier.rawValue)")
-                                    OverlayMetric(label: "ORDNANCE", value: "\(hud.missiles)M / \(hud.bombs)B")
+                                    OverlayMetric(label: "WAVE", value: String(format: "%02d / 99", hud.wave), role: .navigation)
+                                    OverlayMetric(label: "SHIELD", value: "\(Int(hud.shield.rounded()))%", role: .vessel)
+                                    OverlayMetric(label: "PRIMARY", value: "T\(hud.weaponTier.rawValue)", role: .loadout)
+                                    OverlayMetric(label: "ORDNANCE", value: "\(hud.missiles)M / \(hud.bombs)B", role: .ordnance)
                                 }
                                 HStack(spacing: 8) {
-                                    OverlayMetric(label: "BANKED", value: formatted(hud.bankedScore))
-                                    OverlayMetric(label: "AT RISK", value: formatted(max(0, hud.score - hud.bankedScore)))
+                                    OverlayMetric(label: "BANKED", value: formatted(hud.bankedScore), role: .protected)
+                                    OverlayMetric(label: "AT RISK", value: formatted(max(0, hud.score - hud.bankedScore)), role: .exposed)
                                     OverlayMetric(
                                         label: "RELAY",
                                         value: PauseRelayPresentation.status(
                                             wave: hud.wave,
                                             score: hud.score,
                                             bankedScore: hud.bankedScore
-                                        )
+                                        ),
+                                        role: .route
                                     )
                                 }
                             }
@@ -801,9 +802,9 @@ private struct GameOverlayView: View {
                     case .controllerDisconnected:
                         overlayTitle("CONTROLLER DISCONNECTED", subtitle: "Input link interrupted")
                         HStack(spacing: 8) {
-                            OverlayMetric(label: "CONTROLLER", value: "LOST")
-                            OverlayMetric(label: "KEYBOARD", value: "READY")
-                            OverlayMetric(label: "POINTER", value: "READY")
+                            OverlayMetric(label: "CONTROLLER", value: "LOST", role: .unavailable)
+                            OverlayMetric(label: "KEYBOARD", value: "READY", role: .ready)
+                            OverlayMetric(label: "POINTER", value: "READY", role: .ready)
                         }
                         .accessibilityElement(children: .combine)
                         Text("Reconnect an Extended-profile controller or continue with keyboard and mouse.")
@@ -817,10 +818,10 @@ private struct GameOverlayView: View {
                             accessibilityIdentifier: "checkpoint-outcome-trace"
                         )
                         HStack(spacing: 10) {
-                            OverlayMetric(label: "NEXT WAVE", value: "\(checkpoint.nextWave)")
-                            OverlayMetric(label: "BANKED", value: formatted(checkpoint.bankedScore))
-                            OverlayMetric(label: "PRIMARY", value: "T\(checkpoint.weaponTier.rawValue)")
-                            OverlayMetric(label: "ORDNANCE", value: "\(checkpoint.inventory.missiles)M / \(checkpoint.inventory.bombs)B")
+                            OverlayMetric(label: "NEXT WAVE", value: "\(checkpoint.nextWave)", role: .route)
+                            OverlayMetric(label: "BANKED", value: formatted(checkpoint.bankedScore), role: .protected)
+                            OverlayMetric(label: "PRIMARY", value: "T\(checkpoint.weaponTier.rawValue)", role: .loadout)
+                            OverlayMetric(label: "ORDNANCE", value: "\(checkpoint.inventory.missiles)M / \(checkpoint.inventory.bombs)B", role: .ordnance)
                         }
                         overlayButton("Continue Sortie", index: 0) { model.dismissCheckpoint() }
                         overlayButton("Return to Title", index: 1) { model.quitToTitle() }
@@ -832,14 +833,15 @@ private struct GameOverlayView: View {
                             accessibilityIdentifier: "game-over-outcome-trace"
                         )
                         HStack(spacing: 10) {
-                            OverlayMetric(label: "WAVE", value: String(format: "%02d / 99", model.currentSnapshot?.hud.wave ?? 1))
-                            OverlayMetric(label: "BANKED", value: formatted(model.currentSnapshot?.hud.bankedScore ?? 0))
+                            OverlayMetric(label: "WAVE", value: String(format: "%02d / 99", model.currentSnapshot?.hud.wave ?? 1), role: .navigation)
+                            OverlayMetric(label: "BANKED", value: formatted(model.currentSnapshot?.hud.bankedScore ?? 0), role: .protected)
                             OverlayMetric(
                                 label: "DISCARDED",
                                 value: formatted(GameOverTelemetry.discardedScore(
                                     score: model.currentSnapshot?.hud.score ?? 0,
                                     bankedScore: model.currentSnapshot?.hud.bankedScore ?? 0
-                                ))
+                                )),
+                                role: .unavailable
                             )
                         }
                         Text("Unbanked score has been discarded. Your last relay checkpoint remains intact.")
@@ -1688,24 +1690,91 @@ private struct TelemetryChip: View {
     }
 }
 
+enum OverlayMetricRole: CaseIterable {
+    case navigation
+    case vessel
+    case loadout
+    case ordnance
+    case protected
+    case exposed
+    case route
+    case unavailable
+    case ready
+
+    var systemImage: String {
+        switch self {
+        case .navigation: "location.north.fill"
+        case .vessel: "shield.fill"
+        case .loadout: "scope"
+        case .ordnance: "shippingbox.fill"
+        case .protected: "lock.shield.fill"
+        case .exposed: "exclamationmark.triangle.fill"
+        case .route: "arrow.right.circle.fill"
+        case .unavailable: "xmark.octagon.fill"
+        case .ready: "checkmark.circle.fill"
+        }
+    }
+
+    var isDecisionCritical: Bool {
+        switch self {
+        case .protected, .exposed, .route, .unavailable: true
+        case .navigation, .vessel, .loadout, .ordnance, .ready: false
+        }
+    }
+
+    var accent: Color {
+        switch self {
+        case .navigation, .vessel, .loadout, .route: .cyan
+        case .ordnance, .exposed: .orange
+        case .protected, .ready: .green
+        case .unavailable: .pink
+        }
+    }
+}
+
 private struct OverlayMetric: View {
     let label: String
     let value: String
+    let role: OverlayMetricRole
 
     var body: some View {
-        VStack(spacing: 4) {
-            Text(label).font(.system(size: 8, weight: .bold, design: .monospaced)).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 5) {
+                Image(systemName: role.systemImage)
+                    .font(.system(size: 8, weight: .black))
+                    .foregroundStyle(role.accent)
+                Text(label)
+                    .font(.system(size: 8, weight: .bold, design: .monospaced))
+                    .tracking(0.45)
+                    .foregroundStyle(.white.opacity(0.58))
+                Spacer(minLength: 0)
+            }
             Text(value)
-                .font(.caption.monospaced().weight(.black))
+                .font(.system(size: role.isDecisionCritical ? 13 : 12, weight: .black, design: .monospaced))
                 .foregroundStyle(.white)
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(0.66)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
-        .frame(maxWidth: .infinity)
-        .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 7))
-        .overlay(RoundedRectangle(cornerRadius: 7).stroke(.white.opacity(0.09)))
+        .padding(.horizontal, 13)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity, minHeight: role.isDecisionCritical ? 52 : 49, alignment: .leading)
+        .background(
+            LinearGradient(
+                colors: [role.accent.opacity(0.09), .white.opacity(0.035)],
+                startPoint: .leading,
+                endPoint: .trailing
+            ),
+            in: RoundedRectangle(cornerRadius: 7)
+        )
+        .overlay(alignment: .leading) {
+            Capsule()
+                .fill(role.accent.opacity(role.isDecisionCritical ? 0.9 : 0.58))
+                .frame(width: 2.5)
+                .padding(.vertical, 8)
+        }
+        .overlay(RoundedRectangle(cornerRadius: 7).stroke(role.accent.opacity(role.isDecisionCritical ? 0.3 : 0.16)))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(label), \(value)")
     }
 }
 

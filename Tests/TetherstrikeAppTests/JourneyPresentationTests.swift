@@ -76,6 +76,18 @@ final class JourneyPresentationTests: XCTestCase {
         XCTAssertEqual(GameOverTelemetry.discardedScore(score: 90_000, bankedScore: 100_000), 0)
     }
 
+    func testOverlayMetricRolesProvideNonColorHierarchy() {
+        XCTAssertTrue(OverlayMetricRole.allCases.allSatisfy { !$0.systemImage.isEmpty })
+        XCTAssertTrue(OverlayMetricRole.protected.isDecisionCritical)
+        XCTAssertTrue(OverlayMetricRole.exposed.isDecisionCritical)
+        XCTAssertTrue(OverlayMetricRole.route.isDecisionCritical)
+        XCTAssertTrue(OverlayMetricRole.unavailable.isDecisionCritical)
+        XCTAssertFalse(OverlayMetricRole.vessel.isDecisionCritical)
+        XCTAssertFalse(OverlayMetricRole.loadout.isDecisionCritical)
+        XCTAssertNotEqual(OverlayMetricRole.protected.systemImage, OverlayMetricRole.exposed.systemImage)
+        XCTAssertNotEqual(OverlayMetricRole.ready.systemImage, OverlayMetricRole.unavailable.systemImage)
+    }
+
     func testPauseRelayStatusUsesTheAuthoritativeCheckpointSchedule() {
         XCTAssertEqual(PauseRelayPresentation.status(wave: 1, score: 0, bankedScore: 0), "W06 / NO EXPOSURE")
         XCTAssertEqual(PauseRelayPresentation.status(wave: 4, score: 147_500, bankedScore: 100_000), "W06 / 2 WAVES")
@@ -204,6 +216,7 @@ final class JourneyPresentationTests: XCTestCase {
         model.currentSnapshot = pauseSnapshot
         model.overlay = .paused
         try capture(name: "pause-960x600", model: model, size: .init(width: 960, height: 600))
+        try capture(name: "pause-1440x900", model: model, size: .init(width: 1_440, height: 900))
         model.overlay = .controllerDisconnected
         try capture(name: "controller-disconnected-960x600", model: model, size: .init(width: 960, height: 600))
         model.overlay = .checkpoint(.init(nextWave: 6, campaignSeed: 0xC011, bankedScore: 123_400, inventory: .init(missiles: 4, bombs: 3), weaponTier: .twin))
@@ -216,6 +229,7 @@ final class JourneyPresentationTests: XCTestCase {
         model.currentSnapshot = destroyedSnapshot
         model.overlay = .gameOver
         try capture(name: "game-over-960x600", model: model, size: .init(width: 960, height: 600))
+        try capture(name: "game-over-1440x900", model: model, size: .init(width: 1_440, height: 900))
         model.screen = .ending(.pilot, 987_650)
         model.overlay = nil
         try capture(name: "ending-960x600", model: model, size: .init(width: 960, height: 600))
