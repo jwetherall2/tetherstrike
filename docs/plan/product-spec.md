@@ -108,6 +108,7 @@ All difficulties use identical waves, bosses, story content, and drops.
 - Title screen: Continue, New Campaign, Scores, Settings, Credits, Quit.
 - Title-menu pills visibly highlight on pointer hover or keyboard selection; Up/Down (and Left/Right) move selection, while Return or Space confirms it.
 - Difficulty selection and a concise interactive wave-one tutorial. Wave-one combat remains frozen while the player reads and acknowledges the movement, fire, and tether prompts, then begins from its authored initial state when the systems check completes.
+- Tutorial progress remains visible as explicit completed, active, and queued stages. Pause retains compact live sortie telemetry for informed resume/settings/exit decisions, and controller interruption distinguishes the unavailable device from ready fallback inputs in text and symbols.
 - Sector briefing, gameplay HUD, pause overlay, checkpoint summary, game-over/retry prompt, ending, and credits.
 - Local top-ten scores are separated by difficulty.
 - Every major screen uses the same authored command-interface grammar: atmospheric backdrop, eyebrow and heading, bordered console surfaces, concise telemetry chips, explicit state lights, and one visually dominant next action.
