@@ -106,6 +106,7 @@ All difficulties use identical waves, bosses, story content, and drops.
 
 - Opening disclaimer and reduced-flashing reminder.
 - Title screen: Continue, New Campaign, Scores, Settings, Credits, Quit.
+- When an unfinished checkpoint exists, Continue is the initial title selection and the title telemetry names its difficulty and next wave; New Campaign must not retain default focus in this returning-player state.
 - Title-menu pills visibly highlight on pointer hover or keyboard selection; Up/Down (and Left/Right) move selection, while Return or Space confirms it.
 - Difficulty selection and a concise interactive wave-one tutorial. Wave-one combat remains frozen while the player reads and acknowledges the movement, fire, and tether prompts, then begins from its authored initial state when the systems check completes.
 - Tutorial progress remains visible as explicit completed, active, and queued stages. Pause retains compact live sortie telemetry for informed resume/settings/exit decisions, and controller interruption distinguishes the unavailable device from ready fallback inputs in text and symbols.
