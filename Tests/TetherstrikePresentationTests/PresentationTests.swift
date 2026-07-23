@@ -323,6 +323,56 @@ final class PresentationTests: XCTestCase {
     }
 
     @MainActor
+    func testTetherCaptureMovesSalvageIdentityIntoRetrievalConsole() throws {
+        let game = try GameSimulation(catalog: ContentLoader.bundled(), difficulty: .pilot, seed: 0x54_45_54_48)
+        var snapshot = game.snapshot()
+        snapshot.claw = .init(phase: .retracting, headY: 520, capturedKind: .missile)
+        let driver = HUDLayoutDriver(snapshot: snapshot, events: [.clawCaptured(.missile)])
+        let view = SKView(frame: .init(x: 0, y: 0, width: 960, height: 600))
+        let scene = TetherstrikeScene()
+        scene.driver = driver
+        view.presentScene(scene)
+        scene.update(0)
+
+        XCTAssertEqual(try label("tether", in: scene).text, "TETHER  LOCKED")
+        XCTAssertTrue(try label("tether", in: scene).hasActions())
+        let salvage = try XCTUnwrap(scene.childNode(withName: "//hud-tether-salvage") as? SKLabelNode)
+        XCTAssertEqual(salvage.text, "SALVAGE  MISSILE")
+        XCTAssertTrue(salvage.hasActions())
+        XCTAssertTrue(CGRect(x: 32, y: 388, width: 170, height: 270).contains(salvage.calculateAccumulatedFrame()))
+        let flare = try XCTUnwrap(scene.childNode(withName: "//tether-capture-flare") as? SKSpriteNode)
+        XCTAssertEqual(flare.blendMode, .add)
+        XCTAssertTrue(flare.hasActions())
+        XCTAssertEqual(flare.position.x, snapshot.player.position.x, accuracy: 0.001)
+        XCTAssertEqual(flare.position.y, snapshot.claw.headY, accuracy: 0.001)
+        XCTAssertTrue(CGRect(x: Arena.minX, y: Arena.minY, width: Arena.maxX - Arena.minX, height: Arena.maxY - Arena.minY).contains(flare.calculateAccumulatedFrame()))
+        XCTAssertFalse(scene["//arena-callout"].compactMap { $0 as? SKLabelNode }.contains { $0.text?.contains("SALVAGE LOCKED") == true })
+
+        let reducedDriver = HUDLayoutDriver(snapshot: snapshot, events: [.clawCaptured(.missile)])
+        reducedDriver.presentationSettings = .init(highContrastProjectiles: true, reducedFlashing: true, screenShake: 0)
+        let reducedView = SKView(frame: .init(x: 0, y: 0, width: 960, height: 600))
+        let reducedScene = TetherstrikeScene()
+        reducedScene.driver = reducedDriver
+        reducedView.presentScene(reducedScene)
+        reducedScene.update(0)
+
+        XCTAssertFalse(try label("tether", in: reducedScene).hasActions())
+        let reducedSalvage = try XCTUnwrap(reducedScene.childNode(withName: "//hud-tether-salvage") as? SKLabelNode)
+        XCTAssertEqual(reducedSalvage.text, "SALVAGE  MISSILE")
+        XCTAssertLessThanOrEqual(reducedSalvage.alpha, 0.681)
+        XCTAssertTrue(reducedSalvage.hasActions())
+        let reducedFlare = try XCTUnwrap(reducedScene.childNode(withName: "//tether-capture-flare") as? SKSpriteNode)
+        XCTAssertEqual(reducedFlare.blendMode, .alpha)
+        XCTAssertLessThanOrEqual(reducedFlare.alpha, 0.421)
+        XCTAssertTrue(reducedFlare.hasActions())
+        let flareColor = try XCTUnwrap(reducedFlare.color.usingColorSpace(.sRGB))
+        XCTAssertGreaterThan(flareColor.redComponent, 0.95)
+        XCTAssertGreaterThan(flareColor.greenComponent, 0.95)
+        XCTAssertGreaterThan(flareColor.blueComponent, 0.95)
+        XCTAssertFalse(reducedScene["//arena-callout"].compactMap { $0 as? SKLabelNode }.contains { $0.text?.contains("SALVAGE LOCKED") == true })
+    }
+
+    @MainActor
     private func label(_ key: String, in scene: SKScene) throws -> SKLabelNode {
         try XCTUnwrap(scene.childNode(withName: "//hud-label-\(key)") as? SKLabelNode)
     }

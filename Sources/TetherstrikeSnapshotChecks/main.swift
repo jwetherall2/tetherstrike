@@ -166,6 +166,13 @@ func runSnapshotChecks() throws {
         try writeSnapshot(name: "tether-960x600", size: .init(width: 960, height: 600), driver: tetherDriver, output: output)
     }
 
+    var tetherCapture = normal.snapshot()
+    tetherCapture.claw = .init(phase: .retracting, headY: 520, capturedKind: .missile)
+    let tetherCaptureDriver = StaticDriver(snapshot: tetherCapture, events: [.clawCaptured(.missile)])
+    _ = try autoreleasepool {
+        try writeSnapshot(name: "tether-capture-960x600", size: .init(width: 960, height: 600), driver: tetherCaptureDriver, output: output)
+    }
+
     var railStatus = normal.snapshot()
     railStatus.hud.shield = 20
     railStatus.player.shield = 20
@@ -277,7 +284,7 @@ func runSnapshotChecks() throws {
         throw SnapshotFailure(description: String(format: "presentation qualification exceeded the 500 MB steady-state memory target: %.1f MB", Double(residentBytes) / 1_048_576))
     }
 
-    print(String(format: "PASS: eleven SpriteKit snapshots at 960×600/1440×900; normal %.2f ms, 250-projectile readback %.2f ms; presentation update %.3f ms average, %.3f ms p99, %.3f ms maximum; %.1f MB resident memory", normalTime, stressTime, presentationTiming.averageMilliseconds, presentationTiming.percentile99Milliseconds, presentationTiming.maximumMilliseconds, Double(residentBytes) / 1_048_576))
+    print(String(format: "PASS: twelve SpriteKit snapshots at 960×600/1440×900; normal %.2f ms, 250-projectile readback %.2f ms; presentation update %.3f ms average, %.3f ms p99, %.3f ms maximum; %.1f MB resident memory", normalTime, stressTime, presentationTiming.averageMilliseconds, presentationTiming.percentile99Milliseconds, presentationTiming.maximumMilliseconds, Double(residentBytes) / 1_048_576))
     print("Snapshots: \(output.path)")
 }
 

@@ -146,7 +146,15 @@ private final class SnapshotRenderer {
         shield.position = player.position
         shield.alpha = snapshot.player.alive && snapshot.player.shield > 0 ? CGFloat(0.12 + snapshot.player.shield / 100 * 0.25) : 0
         updateBackground(wave: snapshot.hud.wave, tick: snapshot.tick)
-        consume(events, tick: snapshot.tick, scene: scene)
+        let renderedClawHeadY = prior.map {
+            PresentationInterpolation.scalar(previous: $0.claw.headY, current: snapshot.claw.headY, alpha: interpolationAlpha)
+        } ?? snapshot.claw.headY
+        consume(
+            events,
+            tick: snapshot.tick,
+            tetherHeadPosition: .init(x: renderedPlayerPosition.x, y: renderedClawHeadY),
+            scene: scene
+        )
         player.texture = texture(named: snapshot.tick <= hitUntilTick ? "player-hit" : "player-tier-\(snapshot.player.weaponTier.rawValue)")
         renderEnemies(snapshot.enemies, previousPositions: previousEnemies, previousHealth: previousEnemyHealth, interpolationAlpha: interpolationAlpha, tick: snapshot.tick)
         renderProjectiles(snapshot.projectiles, previousPositions: previousProjectiles, interpolationAlpha: interpolationAlpha)
@@ -405,7 +413,7 @@ private final class SnapshotRenderer {
         }
     }
 
-    private func consume(_ events: [GameEvent], tick: Int, scene: SKScene) {
+    private func consume(_ events: [GameEvent], tick: Int, tetherHeadPosition: CGPoint, scene: SKScene) {
         for event in events {
             switch event {
             case .primaryFired(let tier):
@@ -439,12 +447,7 @@ private final class SnapshotRenderer {
                 enemyFireUntilTick[id] = tick + 7
             case .clawCaptured(let kind):
                 pulseRail(leftAlertEdge, color: .cyan)
-                let capture = SKSpriteNode(texture: texture(named: "effect-explosion"))
-                capture.position = clawHead.position; capture.size = .init(width: 46, height: 46)
-                capture.color = .cyan; capture.colorBlendFactor = 0.75; capture.blendMode = .add; capture.zPosition = 74
-                effects.addChild(capture)
-                capture.run(.sequence([.group([.scale(to: 1.55, duration: 0.18), .fadeOut(withDuration: 0.22)]), .removeFromParent()]))
-                makeArenaCallout("\(kind.rawValue.uppercased()) SALVAGE LOCKED", color: .cyan, y: min(clawHead.position.y + 48, Arena.maxY - 60), compact: true)
+                makeTetherCaptureFeedback(kind: kind, at: tetherHeadPosition)
             case .pickupCollected(let kind):
                 makePlayerCallout("+ \(kind.rawValue.uppercased())", color: .systemGreen)
             case .enemyDestroyed(let id, let presentationID):
@@ -859,6 +862,49 @@ private final class SnapshotRenderer {
             .fadeAlpha(to: 0.62, duration: 0.08),
             .fadeAlpha(to: 1, duration: 0.16),
         ]))
+    }
+
+    private func makeTetherCaptureFeedback(kind: PickupKind, at position: CGPoint) {
+        let reduced = settings.reducedFlashing
+        let capture = SKSpriteNode(texture: texture(named: "effect-explosion"))
+        capture.name = "tether-capture-flare"
+        capture.position = position
+        capture.size = .init(width: 46, height: 46)
+        capture.color = settings.highContrastProjectiles ? .white : .cyan
+        capture.colorBlendFactor = settings.highContrastProjectiles ? 0.9 : 0.75
+        capture.blendMode = reduced ? .alpha : .add
+        capture.alpha = reduced ? 0.42 : 0.96
+        capture.zPosition = 74
+        effects.addChild(capture)
+        let scale: CGFloat = reduced ? 1.12 : 1.55
+        let scaleDuration = reduced ? 0.1 : 0.18
+        let fadeDuration = reduced ? 0.14 : 0.22
+        capture.run(.sequence([
+            .group([.scale(to: scale, duration: scaleDuration), .fadeOut(withDuration: fadeDuration)]),
+            .removeFromParent(),
+        ]))
+
+        hud.childNode(withName: "hud-tether-salvage")?.removeFromParent()
+        let label = SKLabelNode(fontNamed: "Menlo-Bold")
+        label.name = "hud-tether-salvage"
+        label.text = "SALVAGE  \(kind.rawValue.uppercased())"
+        label.fontSize = 11
+        label.fontColor = settings.highContrastProjectiles ? .white : .cyan
+        label.horizontalAlignmentMode = .center
+        label.verticalAlignmentMode = .center
+        label.position = .init(x: 117, y: 400)
+        label.zPosition = 94
+        label.alpha = reduced ? 0.68 : 1
+        hud.addChild(label)
+        if reduced {
+            label.run(.sequence([.wait(forDuration: 0.28), .fadeOut(withDuration: 0.32), .removeFromParent()]))
+        } else {
+            labels["tether"]?.run(.sequence([.scale(to: 1.07, duration: 0.07), .scale(to: 1, duration: 0.14)]))
+            label.run(.sequence([
+                .group([.moveBy(x: 0, y: 4, duration: 0.6), .sequence([.wait(forDuration: 0.24), .fadeOut(withDuration: 0.36)])]),
+                .removeFromParent(),
+            ]))
+        }
     }
 
     private func makeImpactSpark(at position: CGPoint, boss: Bool) {
