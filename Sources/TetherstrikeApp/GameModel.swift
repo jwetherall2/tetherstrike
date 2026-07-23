@@ -160,7 +160,15 @@ final class GameModel: ObservableObject, GameSceneDriver {
 
     func resumeAfterPause() {
         simulation?.setPaused(false)
-        overlay = nil
+        if isTutorialPending {
+            // Tutorial suspension is owned by the app layer. Discard the paired
+            // pause events so returning from focus loss, a user pause, or a
+            // controller disconnect cannot replace the unfinished prompt.
+            _ = simulation?.drainEvents()
+            overlay = .tutorial(tutorialStep)
+        } else {
+            overlay = nil
+        }
         audio.resume()
         input.clearTransientState()
         scene.resetClock()
@@ -208,7 +216,16 @@ final class GameModel: ObservableObject, GameSceneDriver {
     func advance(deltaTime: TimeInterval) {
         guard screen == .gameplay, simulation != nil else { return }
         let frame = input.frame(bindings: settings.bindings)
-        updateTutorial(with: frame)
+        let tutorialWasPending = isTutorialPending
+        let tutorialCompleted = updateTutorial(with: frame)
+        if tutorialWasPending, !tutorialCompleted {
+            // Keep the authored wave at tick zero while the player reads and
+            // acknowledges the onboarding prompts. This prevents the real
+            // enemies from attacking before controls have been introduced.
+            accumulator = 0
+            input.consumePendingPresses()
+            return
+        }
         // Mutate the stored simulation in place. Copying it to a local value here would
         // force copy-on-write duplication of its entity arrays on every rendered frame.
         let consumedInputFrames = simulation?.advance(realTime: deltaTime, accumulator: &accumulator, input: frame) ?? 0
@@ -236,8 +253,9 @@ final class GameModel: ObservableObject, GameSceneDriver {
         return .pilot
     }
 
-    private func updateTutorial(with input: InputFrame) {
-        guard currentSnapshot?.hud.wave == 1, tutorialStep < 3 else { return }
+    @discardableResult
+    private func updateTutorial(with input: InputFrame) -> Bool {
+        guard isTutorialPending else { return false }
         let completed: Bool
         switch tutorialStep {
         case 0: completed = abs(input.moveAxis) > 0.2 || input.pointerTargetX != nil
@@ -248,6 +266,11 @@ final class GameModel: ObservableObject, GameSceneDriver {
             tutorialStep += 1
             overlay = tutorialStep < 3 ? .tutorial(tutorialStep) : nil
         }
+        return tutorialStep == 3
+    }
+
+    private var isTutorialPending: Bool {
+        currentSnapshot?.hud.wave == 1 && tutorialStep < 3
     }
 
     private func process(_ events: [GameEvent]) {

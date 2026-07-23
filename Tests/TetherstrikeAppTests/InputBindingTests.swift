@@ -17,6 +17,54 @@ final class InputBindingTests: XCTestCase {
         XCTAssertFalse(GameplayInputPolicy.allowsInput(while: .gameOver))
     }
 
+    @MainActor
+    func testWaveOneTutorialFreezesCombatUntilAllPromptsAreCompleted() throws {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tetherstrike-tutorial-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = GameModel(store: SaveStore(directory: directory))
+
+        model.startNewCampaign(.rookie)
+        model.beginBriefedWave()
+        XCTAssertEqual(model.overlay, .tutorial(0))
+
+        for _ in 0..<(GameSimulation.ticksPerSecond * 20) {
+            model.advance(deltaTime: GameSimulation.fixedTimeStep)
+        }
+        XCTAssertEqual(model.currentSnapshot?.tick, 0)
+        XCTAssertEqual(model.currentSnapshot?.player.shield, 100)
+        XCTAssertTrue(model.currentSnapshot?.enemies.isEmpty == true)
+        XCTAssertEqual(model.overlay, .tutorial(0))
+
+        model.togglePause()
+        XCTAssertEqual(model.overlay, .paused)
+        model.resumeAfterPause()
+        XCTAssertEqual(model.overlay, .tutorial(0))
+
+        let moveKey = try XCTUnwrap(KeyboardKey.a.keyCodes.first)
+        model.input.keyDown(moveKey)
+        model.advance(deltaTime: GameSimulation.fixedTimeStep)
+        model.input.keyUp(moveKey)
+        XCTAssertEqual(model.overlay, .tutorial(1))
+        XCTAssertEqual(model.currentSnapshot?.tick, 0)
+
+        let fireKey = try XCTUnwrap(KeyboardKey.space.keyCodes.first)
+        model.input.keyDown(fireKey)
+        model.advance(deltaTime: GameSimulation.fixedTimeStep)
+        model.input.keyUp(fireKey)
+        XCTAssertEqual(model.overlay, .tutorial(2))
+        XCTAssertEqual(model.currentSnapshot?.tick, 0)
+
+        let tetherKey = try XCTUnwrap(KeyboardKey.leftShift.keyCodes.first)
+        model.input.keyDown(tetherKey)
+        model.advance(deltaTime: GameSimulation.fixedTimeStep)
+        model.input.keyUp(tetherKey)
+        XCTAssertNil(model.overlay)
+        XCTAssertEqual(model.currentSnapshot?.tick, 1)
+        XCTAssertEqual(model.currentSnapshot?.claw.phase, .extending)
+        XCTAssertEqual(model.currentSnapshot?.player.shield, 100)
+    }
+
     func testDefaultControllerBindingsUseStickAndDPad() {
         XCTAssertEqual(InputBindings.defaults.gamepad[.moveLeft], .leftStickLeft)
         XCTAssertEqual(InputBindings.defaults.gamepad[.moveRight], .leftStickRight)
@@ -179,6 +227,9 @@ final class InputBindingTests: XCTestCase {
 
         send(.confirm)
         XCTAssertEqual(model.screen, .gameplay)
+        try completeTutorial(in: model)
+        settle()
+        XCTAssertNil(model.overlay)
 
         model.togglePause()
         settle()
@@ -409,6 +460,7 @@ final class InputBindingTests: XCTestCase {
 
         model.startNewCampaign(.pilot)
         model.beginBriefedWave()
+        try completeTutorial(in: model)
         let initialX = try XCTUnwrap(model.currentSnapshot).player.position.x
         model.input.mouseMoved(normalizedX: 0.8)
         model.advance(deltaTime: GameSimulation.fixedTimeStep)
@@ -513,6 +565,17 @@ final class InputBindingTests: XCTestCase {
             .moveLeft: .leftShoulder, .moveRight: .rightShoulder,
             .fire: .a, .claw: .x, .missile: .y, .bomb: .b, .pause: .menu,
         ]
+    }
+
+    @MainActor
+    private func completeTutorial(in model: GameModel) throws {
+        for key in [KeyboardKey.a, .space, .leftShift] {
+            let code = try XCTUnwrap(key.keyCodes.first)
+            model.input.keyDown(code)
+            model.advance(deltaTime: GameSimulation.fixedTimeStep)
+            model.input.keyUp(code)
+        }
+        XCTAssertNil(model.overlay)
     }
 }
 

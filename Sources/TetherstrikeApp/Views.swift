@@ -307,6 +307,7 @@ private struct GameOverlayView: View {
             case .tutorial(let step):
                 Text(["MOVE", "FIRE", "DEPLOY TETHER"][step]).font(.system(size: 28, weight: .black, design: .monospaced)).foregroundStyle(.cyan)
                 Text(["Use A/D, arrows, pointer, stick, or D-pad.", "Press Space, left-click, or A.", "Press Shift, right-click, or X beneath rising salvage."][step])
+                Text("Combat begins after the systems check.").font(.caption).foregroundStyle(.secondary)
             case .paused:
                 Text("PAUSED").font(.largeTitle.bold()); overlayButton("Resume", index: 0) { model.resumeAfterPause() }; overlayButton("Settings", index: 1) { model.screen = .settings }; overlayButton("Return to Title", index: 2) { model.quitToTitle() }
             case .controllerDisconnected:
