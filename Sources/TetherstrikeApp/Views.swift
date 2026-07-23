@@ -788,7 +788,11 @@ private struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                ScreenHeading(eyebrow: "VESSEL CONFIGURATION / LOCAL PROFILE", title: "Systems Settings", detail: "Changes apply immediately and persist between sorties.")
+                ScreenHeading(
+                    eyebrow: "VESSEL CONFIGURATION / LOCAL PROFILE",
+                    title: "Systems Settings",
+                    detail: "Changes apply immediately and persist. Scroll for keyboard and gamepad bindings."
+                )
 
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 390), spacing: 18, alignment: .top)], alignment: .leading, spacing: 18) {
                     ConsoleSection(title: "ACCESSIBILITY", icon: "eye", accent: .cyan) {
@@ -875,6 +879,7 @@ private struct SettingsView: View {
             .padding(.vertical, 30)
             .frame(maxWidth: .infinity)
         }
+        .scrollIndicators(.visible)
         .onReceive(model.input.menuCommands) { command in
             guard model.startupError == nil, model.saveNotice == nil else { return }
             if command == .cancel {
