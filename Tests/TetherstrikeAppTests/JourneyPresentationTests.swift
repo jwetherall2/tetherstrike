@@ -70,6 +70,12 @@ final class JourneyPresentationTests: XCTestCase {
         XCTAssertTrue(OverlayOutcomeTrace.gameOver.allSatisfy { !$0.systemImage.isEmpty })
     }
 
+    func testGameOverTelemetryReportsDiscardedExposure() {
+        XCTAssertEqual(GameOverTelemetry.discardedScore(score: 147_500, bankedScore: 100_000), 47_500)
+        XCTAssertEqual(GameOverTelemetry.discardedScore(score: 100_000, bankedScore: 100_000), 0)
+        XCTAssertEqual(GameOverTelemetry.discardedScore(score: 90_000, bankedScore: 100_000), 0)
+    }
+
     @MainActor
     func testMajorJourneyScreensRenderAtMinimumSize() throws {
         let saveDirectory = FileManager.default.temporaryDirectory
@@ -124,6 +130,12 @@ final class JourneyPresentationTests: XCTestCase {
         try capture(name: "controller-disconnected-960x600", model: model, size: .init(width: 960, height: 600))
         model.overlay = .checkpoint(.init(nextWave: 6, campaignSeed: 0xC011, bankedScore: 123_400, inventory: .init(missiles: 4, bombs: 3), weaponTier: .twin))
         try capture(name: "checkpoint-960x600", model: model, size: .init(width: 960, height: 600))
+        var destroyedSnapshot = try XCTUnwrap(model.currentSnapshot)
+        destroyedSnapshot.hud.wave = 4
+        destroyedSnapshot.hud.bankedScore = 100_000
+        destroyedSnapshot.hud.score = 147_500
+        destroyedSnapshot.hud.shield = 0
+        model.currentSnapshot = destroyedSnapshot
         model.overlay = .gameOver
         try capture(name: "game-over-960x600", model: model, size: .init(width: 960, height: 600))
         model.screen = .ending(.pilot, 987_650)

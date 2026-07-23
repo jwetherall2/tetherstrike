@@ -809,7 +809,13 @@ private struct GameOverlayView: View {
                         HStack(spacing: 10) {
                             OverlayMetric(label: "WAVE", value: String(format: "%02d / 99", model.currentSnapshot?.hud.wave ?? 1))
                             OverlayMetric(label: "BANKED", value: formatted(model.currentSnapshot?.hud.bankedScore ?? 0))
-                            OverlayMetric(label: "AT RISK", value: formatted(max(0, (model.currentSnapshot?.hud.score ?? 0) - (model.currentSnapshot?.hud.bankedScore ?? 0))))
+                            OverlayMetric(
+                                label: "DISCARDED",
+                                value: formatted(GameOverTelemetry.discardedScore(
+                                    score: model.currentSnapshot?.hud.score ?? 0,
+                                    bankedScore: model.currentSnapshot?.hud.bankedScore ?? 0
+                                ))
+                            )
                         }
                         Text("Unbanked score has been discarded. Your last relay checkpoint remains intact.")
                             .foregroundStyle(.white.opacity(0.72))
@@ -1677,6 +1683,12 @@ private struct OverlayMetric: View {
 struct OverlayOutcomeStep: Equatable {
     let label: String
     let systemImage: String
+}
+
+enum GameOverTelemetry {
+    static func discardedScore(score: Int, bankedScore: Int) -> Int {
+        max(0, score - bankedScore)
+    }
 }
 
 enum OverlayOutcomeTrace {
