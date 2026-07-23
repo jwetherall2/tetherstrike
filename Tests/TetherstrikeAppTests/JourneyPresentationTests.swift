@@ -6,13 +6,22 @@ import TetherstrikeCore
 @testable import TetherstrikeApp
 
 final class JourneyPresentationTests: XCTestCase {
+    func testReducedFlashScreenTransitionIsShorterAndBounded() {
+        let normal = InterfaceMotion.screenTransitionDuration(reducedFlashing: false)
+        let reduced = InterfaceMotion.screenTransitionDuration(reducedFlashing: true)
+        XCTAssertEqual(normal, 0.28)
+        XCTAssertEqual(reduced, 0.12)
+        XCTAssertLessThan(reduced, normal)
+        XCTAssertLessThanOrEqual(normal, 0.3)
+    }
+
     @MainActor
     func testMajorJourneyScreensRenderAtMinimumSize() throws {
         let saveDirectory = FileManager.default.temporaryDirectory
             .appendingPathComponent("tetherstrike-journey-snapshots-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: saveDirectory) }
         let model = GameModel(store: SaveStore(directory: saveDirectory))
-        let host = NSHostingView(rootView: RootView(model: model))
+        let host = NSHostingView(rootView: RootView(model: model, interfaceMotionEnabled: false))
         host.wantsLayer = true
 
         try capture(name: "disclaimer-960x600", host: host, size: .init(width: 960, height: 600))

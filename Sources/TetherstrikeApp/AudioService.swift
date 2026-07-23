@@ -38,6 +38,7 @@ final class AudioService: NSObject {
     private var files: [String: AVAudioFile] = [:]
     private var effectBuffers: [String: AVAudioPCMBuffer] = [:]
     private(set) var playbackIntent = AudioPlaybackIntent()
+    private(set) var lastEffectName: String?
     private var pendingMusicStart: DispatchWorkItem?
     private let suppressHardwareOutput: Bool
 
@@ -76,6 +77,7 @@ final class AudioService: NSObject {
     }
 
     func playEffect(_ name: String) {
+        lastEffectName = name
         guard !suppressHardwareOutput, outputIsReady, let buffer = effectBuffer(named: name), let player = effectPlayers.first(where: { !$0.isPlaying }) ?? effectPlayers.first else { return }
         player.stop(); player.scheduleBuffer(buffer); player.play()
     }

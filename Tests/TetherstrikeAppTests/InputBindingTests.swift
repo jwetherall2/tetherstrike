@@ -8,6 +8,22 @@ import TetherstrikeCore
 import TetherstrikePresentation
 
 final class InputBindingTests: XCTestCase {
+    @MainActor
+    func testMenuFeedbackIsRecordedEvenWhenTestsSuppressHardwareOutput() {
+        let directory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tetherstrike-menu-feedback-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let model = GameModel(store: SaveStore(directory: directory))
+
+        model.screen = .title
+        model.playMenuMove()
+        XCTAssertEqual(model.lastPlayedEffectName, "menu-move")
+
+        model.confirmMenuAction { model.screen = .credits }
+        XCTAssertEqual(model.lastPlayedEffectName, "menu-select")
+        XCTAssertEqual(model.screen, .credits)
+    }
+
     func testGameplayInputPolicyOnlyAllowsInteractiveGameplayOverlays() {
         XCTAssertTrue(GameplayInputPolicy.allowsInput(while: nil))
         XCTAssertTrue(GameplayInputPolicy.allowsInput(while: .tutorial(0)))

@@ -128,6 +128,30 @@ final class PresentationTests: XCTestCase {
     }
 
     @MainActor
+    func testScoreIncreaseCreatesBoundedTextCelebrationInTelemetryRail() throws {
+        let game = try GameSimulation(catalog: ContentLoader.bundled(), difficulty: .pilot, seed: 0x53_43_4F_52_45)
+        var snapshot = game.snapshot()
+        let driver = HUDLayoutDriver(snapshot: snapshot)
+        let view = SKView(frame: .init(x: 0, y: 0, width: 960, height: 600))
+        let scene = TetherstrikeScene()
+        scene.driver = driver
+        view.presentScene(scene)
+        scene.update(0)
+
+        snapshot.tick += 1
+        snapshot.hud.score = 1_250
+        snapshot.hud.combo = 4
+        driver.currentSnapshot = snapshot
+        scene.update(1.0 / 60.0)
+
+        let celebration = try XCTUnwrap(scene.childNode(withName: "//hud-score-delta") as? SKLabelNode)
+        XCTAssertEqual(celebration.text, "+1250  ×4 CHAIN")
+        XCTAssertTrue(CGRect(x: 1_224, y: 26, width: 198, height: 848).contains(celebration.calculateAccumulatedFrame()))
+        XCTAssertTrue(celebration.hasActions())
+        XCTAssertTrue(try label("score", in: scene).hasActions())
+    }
+
+    @MainActor
     private func label(_ key: String, in scene: SKScene) throws -> SKLabelNode {
         try XCTUnwrap(scene.childNode(withName: "//hud-label-\(key)") as? SKLabelNode)
     }

@@ -44,6 +44,7 @@ final class GameModel: ObservableObject, GameSceneDriver {
     var presentationSettings: PresentationSettings { settings.presentation }
     var renderInterpolationAlpha: Double { min(max(accumulator / GameSimulation.fixedTimeStep, 0), 1) }
     var audioPlaybackIntent: AudioPlaybackIntent { audio.playbackIntent }
+    var lastPlayedEffectName: String? { audio.lastEffectName }
 
     init(store: SaveStore? = nil) {
         #if DEBUG
@@ -247,6 +248,10 @@ final class GameModel: ObservableObject, GameSceneDriver {
     var canContinue: Bool { saveData.campaigns.values.contains { !$0.completed } }
     func playMenuMove() { audio.playEffect("menu-move") }
     func playMenuSelect() { audio.playEffect("menu-select") }
+    func confirmMenuAction(_ action: () -> Void) {
+        playMenuSelect()
+        action()
+    }
 
     private func preferredContinueDifficulty() -> Difficulty {
         if let active = Difficulty.allCases.first(where: { saveData.campaigns[$0]?.completed == false }) { return active }

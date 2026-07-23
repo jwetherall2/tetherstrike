@@ -141,6 +141,9 @@ private final class SnapshotRenderer {
         renderProjectiles(snapshot.projectiles, previousPositions: previousProjectiles, interpolationAlpha: interpolationAlpha)
         renderPickups(snapshot.pickups, previousPositions: previousPickups, interpolationAlpha: interpolationAlpha)
         renderClaw(snapshot.claw, previous: prior?.claw, playerX: renderedPlayerPosition.x, interpolationAlpha: interpolationAlpha)
+        if let prior, snapshot.hud.score > prior.hud.score {
+            makeScoreCelebration(delta: snapshot.hud.score - prior.hud.score, combo: snapshot.hud.combo)
+        }
         renderHUD(snapshot)
         previousSnapshot = snapshot
     }
@@ -707,6 +710,32 @@ private final class SnapshotRenderer {
             .fadeAlpha(to: settings.reducedFlashing ? 0.24 : 0.42, duration: 0.16),
             .fadeOut(withDuration: 0.42)
         ]))
+    }
+
+    private func makeScoreCelebration(delta: Int, combo: Int) {
+        pulseRail(rightAlertEdge, color: .systemYellow)
+        hud.childNode(withName: "hud-score-delta")?.removeFromParent()
+
+        let deltaLabel = SKLabelNode(fontNamed: "Menlo-Bold")
+        deltaLabel.name = "hud-score-delta"
+        deltaLabel.text = combo > 1 ? "+\(delta)  ×\(combo) CHAIN" : "+\(delta)"
+        deltaLabel.fontSize = 11
+        deltaLabel.fontColor = .systemYellow
+        deltaLabel.horizontalAlignmentMode = .center
+        deltaLabel.verticalAlignmentMode = .center
+        deltaLabel.position = .init(x: 1_323, y: 496)
+        deltaLabel.zPosition = 94
+        hud.addChild(deltaLabel)
+
+        if settings.reducedFlashing {
+            deltaLabel.run(.sequence([.wait(forDuration: 0.28), .fadeOut(withDuration: 0.32), .removeFromParent()]))
+        } else {
+            labels["score"]?.run(.sequence([.scale(to: 1.12, duration: 0.08), .scale(to: 1, duration: 0.16)]))
+            deltaLabel.run(.sequence([
+                .group([.moveBy(x: 0, y: 7, duration: 0.68), .sequence([.wait(forDuration: 0.28), .fadeOut(withDuration: 0.4)])]),
+                .removeFromParent()
+            ]))
+        }
     }
 
     private func makeImpactSpark(at position: CGPoint, boss: Bool) {

@@ -1,8 +1,22 @@
 import SwiftUI
 import TetherstrikeCore
 
+enum InterfaceMotion {
+    static func screenTransitionDuration(reducedFlashing: Bool) -> Double {
+        reducedFlashing ? 0.12 : 0.28
+    }
+}
+
 struct RootView: View {
     @ObservedObject var model: GameModel
+    private let interfaceMotionEnabled: Bool
+    @State private var transitionOpacity = 0.0
+    @State private var transitionProgress = 1.2
+
+    init(model: GameModel, interfaceMotionEnabled: Bool = true) {
+        self.model = model
+        self.interfaceMotionEnabled = interfaceMotionEnabled
+    }
 
     var body: some View {
         ZStack {
@@ -20,12 +34,30 @@ struct RootView: View {
                 case .ending(let difficulty, let score): EndingView(model: model, difficulty: difficulty, score: score)
                 }
             }
+            ScreenTransitionWash(
+                opacity: transitionOpacity,
+                progress: transitionProgress,
+                reducedFlashing: model.settings.reducedFlashing
+            )
             if let error = model.startupError { NoticeOverlay(title: "Content Error", message: error, input: model.input, dismiss: { model.startupError = nil }) }
             else if let notice = model.saveNotice { NoticeOverlay(title: "Save Notice", message: notice, input: model.input, dismiss: { model.saveNotice = nil }) }
         }
         .frame(minWidth: 960, minHeight: 600)
         .foregroundStyle(.white)
         .tint(.cyan)
+        .onChange(of: model.screen) { _, _ in
+            guard interfaceMotionEnabled else {
+                transitionOpacity = 0
+                transitionProgress = 1.2
+                return
+            }
+            transitionOpacity = model.settings.reducedFlashing ? 0.22 : 0.44
+            transitionProgress = -0.2
+            withAnimation(.easeOut(duration: InterfaceMotion.screenTransitionDuration(reducedFlashing: model.settings.reducedFlashing))) {
+                transitionOpacity = 0
+                transitionProgress = 1.2
+            }
+        }
     }
 
     private var backdropArtwork: String? {
@@ -34,6 +66,32 @@ struct RootView: View {
         case .ending: "ending"
         case .briefing, .gameplay: nil
         }
+    }
+}
+
+private struct ScreenTransitionWash: View {
+    let opacity: Double
+    let progress: Double
+    let reducedFlashing: Bool
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack {
+                Color.black.opacity(opacity)
+                if !reducedFlashing {
+                    LinearGradient(
+                        colors: [.clear, .cyan.opacity(opacity * 0.55), .orange.opacity(opacity * 0.34), .clear],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                    .frame(width: 170)
+                    .rotationEffect(.degrees(-8))
+                    .offset(x: (proxy.size.width + 340) * progress - proxy.size.width * 0.5)
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }
 
@@ -50,7 +108,7 @@ private struct DisclaimerView: View {
             guard model.startupError == nil, model.saveNotice == nil else { return }
             if command == .confirm {
                 model.input.consumeMenuCommand(command)
-                model.acceptDisclaimer()
+                model.confirmMenuAction { model.acceptDisclaimer() }
             }
         }
     }
@@ -78,7 +136,7 @@ private struct DisclaimerView: View {
             Text("Tetherstrike is an original work and is not affiliated with any earlier arcade shooter or its rights holders.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
-            Button("Continue") { model.acceptDisclaimer() }
+            Button("Continue") { model.confirmMenuAction { model.acceptDisclaimer() } }
                 .buttonStyle(CommandButtonStyle(prominent: true))
                 .keyboardShortcut(.defaultAction)
         }
@@ -284,7 +342,7 @@ private struct DifficultyView: View {
                 DifficultyCard(name: "Ace", code: "THREAT 03", detail: "120% shot speed\n125% damage\n1.50× score", level: 3, color: .orange, isSelected: selection == .ace, onSelect: { select(.ace) }) { start(.ace) }
             }
             HStack(spacing: 14) {
-                Button("Back") { model.screen = .title }
+                Button("Back") { model.confirmMenuAction { model.screen = .title } }
                     .buttonStyle(CommandButtonStyle())
                 Text("←/→ OR D-PAD SELECT  •  RETURN / A CONFIRM  •  B BACK")
                     .font(.caption2.monospaced().weight(.semibold))
@@ -313,7 +371,7 @@ private struct DifficultyView: View {
                 start(selection)
             case .cancel:
                 model.input.consumeMenuCommand(command)
-                model.screen = .title
+                model.confirmMenuAction { model.screen = .title }
             }
         }
     }
@@ -386,10 +444,10 @@ private struct BriefingView: View {
                     }
 
                     HStack(spacing: 12) {
-                        Button("Begin") { model.beginBriefedWave() }
+                        Button("Begin") { model.confirmMenuAction { model.beginBriefedWave() } }
                             .buttonStyle(CommandButtonStyle(prominent: true))
                             .keyboardShortcut(.defaultAction)
-                        Button("Return to Title") { model.quitToTitle() }
+                        Button("Return to Title") { model.confirmMenuAction { model.quitToTitle() } }
                             .buttonStyle(CommandButtonStyle())
                     }
                 }
@@ -406,10 +464,10 @@ private struct BriefingView: View {
             guard model.startupError == nil, model.saveNotice == nil else { return }
             if command == .confirm {
                 model.input.consumeMenuCommand(command)
-                model.beginBriefedWave()
+                model.confirmMenuAction { model.beginBriefedWave() }
             } else if command == .cancel {
                 model.input.consumeMenuCommand(command)
-                model.quitToTitle()
+                model.confirmMenuAction { model.quitToTitle() }
             }
         }
     }
@@ -652,6 +710,7 @@ private struct ScoresView: View {
             Picker("Difficulty", selection: $difficulty) { ForEach(Difficulty.allCases, id: \.self) { Text($0.displayName.uppercased()).tag($0) } }
                 .pickerStyle(.segmented)
                 .frame(maxWidth: 520)
+                .onChange(of: difficulty) { _, _ in model.playMenuMove() }
             Grid(alignment: .leading, horizontalSpacing: 34, verticalSpacing: 0) {
                 GridRow { Text("RANK"); Text("SCORE"); Text("WAVE"); Text("RESULT") }
                     .font(.caption2.monospaced().weight(.bold))
@@ -700,7 +759,7 @@ private struct ScoresView: View {
                 }
                 .accessibilityIdentifier("ending-card-\(difficulty.rawValue)")
             }
-            Button("Return to Title") { model.screen = .title }
+            Button("Return to Title") { model.confirmMenuAction { model.screen = .title } }
                 .buttonStyle(CommandButtonStyle())
         }
         .onReceive(model.input.menuCommands) { command in
@@ -709,7 +768,7 @@ private struct ScoresView: View {
             else if command == .next { difficulty = Difficulty.allCases[(Difficulty.allCases.firstIndex(of: difficulty)! + 1) % 3] }
             else if command == .cancel {
                 model.input.consumeMenuCommand(command)
-                model.screen = .title
+                model.confirmMenuAction { model.screen = .title }
             }
         }
     }
@@ -778,7 +837,7 @@ private struct SettingsView: View {
                             }
                         }
                     }
-                    Button("Restore Defaults") { settings.resetBindings() }
+                    Button("Restore Defaults") { model.confirmMenuAction { settings.resetBindings() } }
                         .buttonStyle(CommandButtonStyle())
                 }
                 ConsoleSection(title: "GAMEPAD BINDINGS", icon: "gamecontroller.fill", accent: .orange) {
@@ -801,7 +860,9 @@ private struct SettingsView: View {
                     }
                 }
                 HStack {
-                    Button(model.currentSnapshot == nil ? "Return to Title" : "Return to Sortie") { model.screen = model.currentSnapshot == nil ? .title : .gameplay }
+                    Button(model.currentSnapshot == nil ? "Return to Title" : "Return to Sortie") {
+                        model.confirmMenuAction { model.screen = model.currentSnapshot == nil ? .title : .gameplay }
+                    }
                         .buttonStyle(CommandButtonStyle(prominent: true))
                     Spacer()
                     Text("SETTINGS STORE / VERIFIED")
@@ -818,7 +879,7 @@ private struct SettingsView: View {
             guard model.startupError == nil, model.saveNotice == nil else { return }
             if command == .cancel {
                 model.input.consumeMenuCommand(command)
-                model.screen = model.currentSnapshot == nil ? .title : .gameplay
+                model.confirmMenuAction { model.screen = model.currentSnapshot == nil ? .title : .gameplay }
             }
         }
     }
@@ -868,14 +929,14 @@ private struct CreditsView: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 760)
-            Button("Return to Title") { model.screen = .title }
+            Button("Return to Title") { model.confirmMenuAction { model.screen = .title } }
                 .buttonStyle(CommandButtonStyle())
         }
         .onReceive(model.input.menuCommands) { command in
             guard model.startupError == nil, model.saveNotice == nil else { return }
             if command == .confirm || command == .cancel {
                 model.input.consumeMenuCommand(command)
-                model.screen = .title
+                model.confirmMenuAction { model.screen = .title }
             }
         }
     }
@@ -916,7 +977,7 @@ private struct EndingView: View {
                 TelemetryChip(label: "ENDING CARD", value: "UNLOCKED")
                 TelemetryChip(label: "ARCHIVE", value: "SAVED")
             }
-            Button("Return to Title") { model.quitToTitle() }
+            Button("Return to Title") { model.confirmMenuAction { model.quitToTitle() } }
                 .buttonStyle(CommandButtonStyle(prominent: true))
                 .keyboardShortcut(.defaultAction)
         }
@@ -924,7 +985,7 @@ private struct EndingView: View {
             guard model.startupError == nil, model.saveNotice == nil else { return }
             if command == .confirm || command == .cancel {
                 model.input.consumeMenuCommand(command)
-                model.quitToTitle()
+                model.confirmMenuAction { model.quitToTitle() }
             }
         }
     }

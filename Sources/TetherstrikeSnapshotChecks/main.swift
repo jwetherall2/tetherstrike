@@ -43,13 +43,14 @@ final class StaticDriver: GameSceneDriver {
 }
 
 @MainActor
-func writeSnapshot(name: String, size: CGSize, driver: StaticDriver, output: URL) throws -> Double {
+func writeSnapshot(name: String, size: CGSize, driver: StaticDriver, secondSnapshot: GameSnapshot? = nil, output: URL) throws -> Double {
     let view = SKView(frame: .init(origin: .zero, size: size))
     view.preferredFramesPerSecond = 60
     let scene = TetherstrikeScene()
     scene.driver = driver
     view.presentScene(scene)
     scene.update(0)
+    if let secondSnapshot { driver.currentSnapshot = secondSnapshot }
     scene.update(1.0 / 60.0)
     let start = Date.timeIntervalSinceReferenceDate
     guard let texture = view.texture(from: scene) else {
@@ -161,9 +162,12 @@ func runSnapshotChecks() throws {
     railStatus.hud.missiles = 2
     railStatus.hud.bombs = 1
     railStatus.claw = .init(phase: .retracting, headY: 470, capturedKind: .shield)
-    let railStatusDriver = StaticDriver(snapshot: railStatus)
+    var railBaseline = railStatus
+    railBaseline.hud.score = 145_000
+    railBaseline.hud.combo = 5
+    let railStatusDriver = StaticDriver(snapshot: railBaseline)
     _ = try autoreleasepool {
-        try writeSnapshot(name: "rail-status-960x600", size: .init(width: 960, height: 600), driver: railStatusDriver, output: output)
+        try writeSnapshot(name: "rail-status-960x600", size: .init(width: 960, height: 600), driver: railStatusDriver, secondSnapshot: railStatus, output: output)
     }
 
     var boss = try GameSimulation(catalog: catalog, difficulty: .ace, checkpoint: .init(nextWave: 49, campaignSeed: 0xB055, inventory: .init(missiles: 9, bombs: 5), weaponTier: .quad))
