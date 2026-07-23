@@ -28,6 +28,19 @@ final class JourneyPresentationTests: XCTestCase {
         XCTAssertNil(InterfaceMotion.ambientSweepDuration(reducedFlashing: true, systemReducedMotion: true))
     }
 
+    func testOutcomeTracesCommunicatePersistenceAndRecoveryWithoutColor() {
+        XCTAssertEqual(
+            OverlayOutcomeTrace.checkpoint(nextWave: 6).map(\.label),
+            ["BLOCK CLEAR", "RELAY SEALED", "NODE 06 ARMED"]
+        )
+        XCTAssertEqual(
+            OverlayOutcomeTrace.gameOver.map(\.label),
+            ["VESSEL OFFLINE", "BANK PRESERVED", "RETRY READY"]
+        )
+        XCTAssertTrue(OverlayOutcomeTrace.checkpoint(nextWave: 84).allSatisfy { !$0.systemImage.isEmpty })
+        XCTAssertTrue(OverlayOutcomeTrace.gameOver.allSatisfy { !$0.systemImage.isEmpty })
+    }
+
     @MainActor
     func testMajorJourneyScreensRenderAtMinimumSize() throws {
         let saveDirectory = FileManager.default.temporaryDirectory

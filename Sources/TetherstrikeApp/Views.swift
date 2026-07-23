@@ -748,6 +748,11 @@ private struct GameOverlayView: View {
                         overlayButton("Continue with Active Input", index: 0) { model.resumeAfterPause() }
                     case .checkpoint(let checkpoint):
                         overlayTitle("CHECKPOINT BANKED", subtitle: "Relay checksum verified")
+                        OverlayOutcomeTraceView(
+                            steps: OverlayOutcomeTrace.checkpoint(nextWave: checkpoint.nextWave),
+                            accent: overlayAccent,
+                            accessibilityIdentifier: "checkpoint-outcome-trace"
+                        )
                         HStack(spacing: 10) {
                             OverlayMetric(label: "NEXT WAVE", value: "\(checkpoint.nextWave)")
                             OverlayMetric(label: "BANKED", value: formatted(checkpoint.bankedScore))
@@ -758,7 +763,13 @@ private struct GameOverlayView: View {
                         overlayButton("Return to Title", index: 1) { model.quitToTitle() }
                     case .gameOver:
                         overlayTitle("SIGNAL LOST", subtitle: "Interceptor telemetry ended")
+                        OverlayOutcomeTraceView(
+                            steps: OverlayOutcomeTrace.gameOver,
+                            accent: overlayAccent,
+                            accessibilityIdentifier: "game-over-outcome-trace"
+                        )
                         HStack(spacing: 10) {
+                            OverlayMetric(label: "WAVE", value: String(format: "%02d / 99", model.currentSnapshot?.hud.wave ?? 1))
                             OverlayMetric(label: "BANKED", value: formatted(model.currentSnapshot?.hud.bankedScore ?? 0))
                             OverlayMetric(label: "AT RISK", value: formatted(max(0, (model.currentSnapshot?.hud.score ?? 0) - (model.currentSnapshot?.hud.bankedScore ?? 0))))
                         }
@@ -1531,6 +1542,64 @@ private struct OverlayMetric: View {
         .frame(maxWidth: .infinity)
         .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 7))
         .overlay(RoundedRectangle(cornerRadius: 7).stroke(.white.opacity(0.09)))
+    }
+}
+
+struct OverlayOutcomeStep: Equatable {
+    let label: String
+    let systemImage: String
+}
+
+enum OverlayOutcomeTrace {
+    static func checkpoint(nextWave: Int) -> [OverlayOutcomeStep] {
+        [
+            .init(label: "BLOCK CLEAR", systemImage: "checkmark.circle.fill"),
+            .init(label: "RELAY SEALED", systemImage: "lock.shield.fill"),
+            .init(label: String(format: "NODE %02d ARMED", nextWave), systemImage: "arrow.right.circle.fill"),
+        ]
+    }
+
+    static let gameOver: [OverlayOutcomeStep] = [
+        .init(label: "VESSEL OFFLINE", systemImage: "xmark.octagon.fill"),
+        .init(label: "BANK PRESERVED", systemImage: "lock.shield.fill"),
+        .init(label: "RETRY READY", systemImage: "arrow.clockwise.circle.fill"),
+    ]
+}
+
+private struct OverlayOutcomeTraceView: View {
+    let steps: [OverlayOutcomeStep]
+    let accent: Color
+    let accessibilityIdentifier: String
+
+    var body: some View {
+        HStack(spacing: 7) {
+            ForEach(steps.indices, id: \.self) { index in
+                HStack(spacing: 6) {
+                    Image(systemName: steps[index].systemImage)
+                        .foregroundStyle(accent)
+                    Text(steps[index].label)
+                        .foregroundStyle(.white.opacity(0.82))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.78)
+                }
+                .font(.system(size: 9, weight: .black, design: .monospaced))
+                .tracking(0.55)
+                .frame(maxWidth: .infinity)
+
+                if index < steps.count - 1 {
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 8, weight: .black))
+                        .foregroundStyle(.white.opacity(0.28))
+                        .accessibilityHidden(true)
+                }
+            }
+        }
+        .padding(.horizontal, 11)
+        .padding(.vertical, 9)
+        .background(.black.opacity(0.46), in: RoundedRectangle(cornerRadius: 7))
+        .overlay(RoundedRectangle(cornerRadius: 7).stroke(accent.opacity(0.24)))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(accessibilityIdentifier)
     }
 }
 
