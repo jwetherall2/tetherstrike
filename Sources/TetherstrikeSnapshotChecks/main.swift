@@ -184,6 +184,20 @@ func runSnapshotChecks() throws {
         )
     }
 
+    let ordnanceFeedbackDriver = StaticDriver(
+        snapshot: normal.snapshot(),
+        events: [.missileFired, .bombDetonated]
+    )
+    _ = try autoreleasepool {
+        try writeSnapshot(
+            name: "ordnance-feedback-960x600",
+            size: .init(width: 960, height: 600),
+            driver: ordnanceFeedbackDriver,
+            secondSnapshot: normal.snapshot(),
+            output: output
+        )
+    }
+
     var boss = try GameSimulation(catalog: catalog, difficulty: .ace, checkpoint: .init(nextWave: 49, campaignSeed: 0xB055, inventory: .init(missiles: 9, bombs: 5), weaponTier: .quad))
     for _ in 0..<100 { boss.advance(input: .init()) }
     _ = boss.drainEvents()
@@ -223,7 +237,7 @@ func runSnapshotChecks() throws {
         throw SnapshotFailure(description: String(format: "presentation qualification exceeded the 500 MB steady-state memory target: %.1f MB", Double(residentBytes) / 1_048_576))
     }
 
-    print(String(format: "PASS: eight SpriteKit snapshots at 960×600/1440×900; normal %.2f ms, 250-projectile readback %.2f ms; presentation update %.3f ms average, %.3f ms p99, %.3f ms maximum; %.1f MB resident memory", normalTime, stressTime, presentationTiming.averageMilliseconds, presentationTiming.percentile99Milliseconds, presentationTiming.maximumMilliseconds, Double(residentBytes) / 1_048_576))
+    print(String(format: "PASS: nine SpriteKit snapshots at 960×600/1440×900; normal %.2f ms, 250-projectile readback %.2f ms; presentation update %.3f ms average, %.3f ms p99, %.3f ms maximum; %.1f MB resident memory", normalTime, stressTime, presentationTiming.averageMilliseconds, presentationTiming.percentile99Milliseconds, presentationTiming.maximumMilliseconds, Double(residentBytes) / 1_048_576))
     print("Snapshots: \(output.path)")
 }
 

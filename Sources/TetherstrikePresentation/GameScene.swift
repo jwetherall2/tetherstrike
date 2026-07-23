@@ -428,17 +428,10 @@ private final class SnapshotRenderer {
                 makePlayerCallout("SHIELD RECHARGING", color: .cyan)
             case .bombDetonated:
                 pulseRail(rightAlertEdge, color: .systemOrange)
-                let ring = SKShapeNode(circleOfRadius: 20)
-                ring.position = player.position; ring.strokeColor = .systemOrange; ring.lineWidth = 8; ring.zPosition = 90
-                effects.addChild(ring)
-                ring.run(.sequence([.group([.scale(to: 30, duration: 0.35), .fadeOut(withDuration: 0.35)]), .removeFromParent()]))
+                makeBombDetonation()
                 shake(scene: scene, amount: 16)
             case .missileFired:
-                let flare = SKShapeNode(circleOfRadius: 7)
-                flare.position = .init(x: player.position.x, y: player.position.y + 34)
-                flare.fillColor = .systemOrange; flare.strokeColor = .white; flare.lineWidth = 2; flare.zPosition = 70
-                effects.addChild(flare)
-                flare.run(.sequence([.group([.scale(to: 2.6, duration: 0.12), .fadeOut(withDuration: 0.16)]), .removeFromParent()]))
+                makeMissileLaunch()
             case .clawExtended:
                 pulseRail(leftAlertEdge, color: .systemYellow)
             case .enemyFired(let id, _):
@@ -506,6 +499,53 @@ private final class SnapshotRenderer {
                 .removeFromParent(),
             ]))
         }
+    }
+
+    private func makeMissileLaunch() {
+        let reduced = settings.reducedFlashing
+        let duration = reduced ? 0.08 : 0.16
+        let flare = SKShapeNode(circleOfRadius: 7)
+        flare.name = "missile-launch-flare"
+        flare.position = .init(x: player.position.x, y: player.position.y + 34)
+        flare.fillColor = settings.highContrastProjectiles ? .white : .systemOrange
+        flare.strokeColor = settings.highContrastProjectiles ? .systemOrange : .white
+        flare.lineWidth = 2
+        flare.glowWidth = reduced ? 0 : 2
+        flare.alpha = reduced ? 0.48 : 0.92
+        flare.blendMode = .add
+        flare.zPosition = 70
+        effects.addChild(flare)
+        flare.run(.sequence([
+            .group([
+                .moveBy(x: 0, y: reduced ? 5 : 12, duration: duration),
+                .scale(to: reduced ? 1.35 : 2.6, duration: duration),
+                .fadeOut(withDuration: duration),
+            ]),
+            .removeFromParent(),
+        ]))
+    }
+
+    private func makeBombDetonation() {
+        let reduced = settings.reducedFlashing
+        let duration = reduced ? 0.18 : 0.35
+        let ring = SKShapeNode(circleOfRadius: 20)
+        ring.name = "bomb-detonation-ring"
+        ring.position = player.position
+        ring.fillColor = .clear
+        ring.strokeColor = settings.highContrastProjectiles ? .white : .systemOrange
+        ring.lineWidth = reduced ? 4 : 8
+        ring.glowWidth = reduced ? 0 : 3
+        ring.alpha = reduced ? 0.34 : 0.82
+        ring.blendMode = .add
+        ring.zPosition = 90
+        effects.addChild(ring)
+        ring.run(.sequence([
+            .group([
+                .scale(to: reduced ? 7 : 30, duration: duration),
+                .fadeOut(withDuration: duration),
+            ]),
+            .removeFromParent(),
+        ]))
     }
 
     private func makeBackdrop(in parent: SKNode) {

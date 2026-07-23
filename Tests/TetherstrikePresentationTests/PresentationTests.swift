@@ -181,6 +181,44 @@ final class PresentationTests: XCTestCase {
     }
 
     @MainActor
+    func testOrdnanceFeedbackHonorsHighContrastAndReducedFlashing() throws {
+        let game = try GameSimulation(catalog: ContentLoader.bundled(), difficulty: .pilot, seed: 0x4F_52_44_4E)
+        let driver = HUDLayoutDriver(snapshot: game.snapshot(), events: [.missileFired, .bombDetonated])
+        driver.presentationSettings = .init(highContrastProjectiles: true, reducedFlashing: true, screenShake: 0)
+        let view = SKView(frame: .init(x: 0, y: 0, width: 960, height: 600))
+        let scene = TetherstrikeScene()
+        scene.driver = driver
+        view.presentScene(scene)
+        scene.update(0)
+
+        let flare = try XCTUnwrap(scene.childNode(withName: "//missile-launch-flare") as? SKShapeNode)
+        XCTAssertTrue(flare.hasActions())
+        XCTAssertEqual(flare.glowWidth, 0)
+        XCTAssertLessThanOrEqual(flare.alpha, 0.48)
+        let flareFill = try XCTUnwrap(flare.fillColor.usingColorSpace(.sRGB))
+        XCTAssertGreaterThan(flareFill.redComponent, 0.95)
+        XCTAssertGreaterThan(flareFill.greenComponent, 0.95)
+        XCTAssertGreaterThan(flareFill.blueComponent, 0.95)
+        let flareStroke = try XCTUnwrap(flare.strokeColor.usingColorSpace(.sRGB))
+        XCTAssertGreaterThan(flareStroke.redComponent, 0.95)
+        XCTAssertGreaterThan(flareStroke.greenComponent, 0.5)
+        XCTAssertLessThan(flareStroke.blueComponent, 0.25)
+
+        let ring = try XCTUnwrap(scene.childNode(withName: "//bomb-detonation-ring") as? SKShapeNode)
+        XCTAssertTrue(ring.hasActions())
+        XCTAssertEqual(ring.glowWidth, 0)
+        XCTAssertEqual(ring.lineWidth, 4)
+        XCTAssertLessThanOrEqual(ring.alpha, 0.341)
+        let ringStroke = try XCTUnwrap(ring.strokeColor.usingColorSpace(.sRGB))
+        XCTAssertGreaterThan(ringStroke.redComponent, 0.95)
+        XCTAssertGreaterThan(ringStroke.greenComponent, 0.95)
+        XCTAssertGreaterThan(ringStroke.blueComponent, 0.95)
+        for effect in [flare, ring] {
+            XCTAssertTrue(CGRect(x: Arena.minX, y: Arena.minY, width: Arena.maxX - Arena.minX, height: Arena.maxY - Arena.minY).contains(effect.position))
+        }
+    }
+
+    @MainActor
     private func label(_ key: String, in scene: SKScene) throws -> SKLabelNode {
         try XCTUnwrap(scene.childNode(withName: "//hud-label-\(key)") as? SKLabelNode)
     }
