@@ -48,8 +48,14 @@ final class JourneyPresentationTests: XCTestCase {
         model.startNewCampaign(.pilot)
         model.beginBriefedWave()
         try capture(name: "tutorial-960x600", host: host, size: .init(width: 960, height: 600))
+        model.overlay = .tutorial(1)
+        try capture(name: "tutorial-fire-960x600", host: host, size: .init(width: 960, height: 600))
+        model.overlay = .tutorial(2)
+        try capture(name: "tutorial-tether-960x600", host: host, size: .init(width: 960, height: 600))
         model.overlay = .paused
         try capture(name: "pause-960x600", host: host, size: .init(width: 960, height: 600))
+        model.overlay = .controllerDisconnected
+        try capture(name: "controller-disconnected-960x600", host: host, size: .init(width: 960, height: 600))
         model.overlay = .checkpoint(.init(nextWave: 6, campaignSeed: 0xC011, bankedScore: 123_400, inventory: .init(missiles: 4, bombs: 3), weaponTier: .twin))
         try capture(name: "checkpoint-960x600", host: host, size: .init(width: 960, height: 600))
         model.overlay = .gameOver

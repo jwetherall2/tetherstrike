@@ -569,28 +569,52 @@ private struct GameOverlayView: View {
                     .foregroundStyle(.white.opacity(0.62))
                     switch overlay {
                     case .tutorial(let step):
-                        HStack(alignment: .center, spacing: 18) {
-                            Text(String(format: "%02d", step + 1))
-                                .font(.system(size: 40, weight: .black, design: .monospaced))
-                                .foregroundStyle(.orange)
-                            VStack(alignment: .leading, spacing: 6) {
-                                Text(["MOVE", "FIRE", "DEPLOY TETHER"][step])
-                                    .font(.system(size: 26, weight: .black, design: .monospaced))
-                                    .foregroundStyle(.cyan)
-                                Text(["Use A/D, arrows, pointer, stick, or D-pad.", "Press Space, left-click, or A.", "Press Shift, right-click, or X beneath rising salvage."][step])
-                                    .font(.callout.weight(.medium))
-                                Text("Combat begins after the systems check.")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
+                        VStack(spacing: 14) {
+                            HStack(alignment: .center, spacing: 18) {
+                                Text(String(format: "%02d", step + 1))
+                                    .font(.system(size: 40, weight: .black, design: .monospaced))
+                                    .foregroundStyle(.orange)
+                                VStack(alignment: .leading, spacing: 6) {
+                                    Text(["MOVE", "FIRE", "DEPLOY TETHER"][step])
+                                        .font(.system(size: 26, weight: .black, design: .monospaced))
+                                        .foregroundStyle(.cyan)
+                                    Text(["Use A/D, arrows, pointer, stick, or D-pad.", "Press Space, left-click, or A.", "Press Shift, right-click, or X beneath rising salvage."][step])
+                                        .font(.callout.weight(.medium))
+                                    Text("Combat begins after the systems check.")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
                             }
+                            TutorialProgressStrip(currentStep: step)
                         }
                     case .paused:
                         overlayTitle("PAUSED", subtitle: "Simulation held • weapons safe")
+                        if let hud = model.currentSnapshot?.hud {
+                            VStack(spacing: 8) {
+                                HStack(spacing: 8) {
+                                    OverlayMetric(label: "WAVE", value: String(format: "%02d / 99", hud.wave))
+                                    OverlayMetric(label: "SHIELD", value: "\(Int(hud.shield.rounded()))%")
+                                    OverlayMetric(label: "PRIMARY", value: "T\(hud.weaponTier.rawValue)")
+                                    OverlayMetric(label: "ORDNANCE", value: "\(hud.missiles)M / \(hud.bombs)B")
+                                }
+                                HStack(spacing: 8) {
+                                    OverlayMetric(label: "BANKED", value: formatted(hud.bankedScore))
+                                    OverlayMetric(label: "AT RISK", value: formatted(max(0, hud.score - hud.bankedScore)))
+                                }
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
                         overlayButton("Resume", index: 0) { model.resumeAfterPause() }
                         overlayButton("Settings", index: 1) { model.screen = .settings }
                         overlayButton("Return to Title", index: 2) { model.quitToTitle() }
                     case .controllerDisconnected:
                         overlayTitle("CONTROLLER DISCONNECTED", subtitle: "Input link interrupted")
+                        HStack(spacing: 8) {
+                            OverlayMetric(label: "CONTROLLER", value: "LOST")
+                            OverlayMetric(label: "KEYBOARD", value: "READY")
+                            OverlayMetric(label: "POINTER", value: "READY")
+                        }
+                        .accessibilityElement(children: .combine)
                         Text("Reconnect an Extended-profile controller or continue with keyboard and mouse.")
                             .foregroundStyle(.white.opacity(0.74))
                         overlayButton("Continue with Active Input", index: 0) { model.resumeAfterPause() }
@@ -1315,8 +1339,61 @@ private struct OverlayMetric: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
+        .frame(maxWidth: .infinity)
         .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 7))
         .overlay(RoundedRectangle(cornerRadius: 7).stroke(.white.opacity(0.09)))
+    }
+}
+
+private struct TutorialProgressStrip: View {
+    let currentStep: Int
+    private let labels = ["MOVE", "FIRE", "TETHER"]
+
+    var body: some View {
+        HStack(spacing: 7) {
+            ForEach(labels.indices, id: \.self) { index in
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack {
+                        Text(String(format: "%02d", index + 1))
+                            .foregroundStyle(stepColor(index))
+                        Spacer()
+                        Image(systemName: stepIcon(index))
+                            .foregroundStyle(stepColor(index))
+                    }
+                    Text(labels[index])
+                        .foregroundStyle(.white)
+                    Text(stepState(index))
+                        .foregroundStyle(stepColor(index).opacity(index == currentStep ? 1 : 0.72))
+                }
+                .font(.system(size: 9, weight: .black, design: .monospaced))
+                .tracking(0.7)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 7)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(.black.opacity(index == currentStep ? 0.78 : 0.52), in: RoundedRectangle(cornerRadius: 7))
+                .overlay(RoundedRectangle(cornerRadius: 7).stroke(stepColor(index).opacity(index == currentStep ? 0.76 : 0.24)))
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("\(labels[index]), \(stepState(index).lowercased())")
+            }
+        }
+    }
+
+    private func stepState(_ index: Int) -> String {
+        if index < currentStep { return "DONE" }
+        if index == currentStep { return "ACTIVE" }
+        return "QUEUED"
+    }
+
+    private func stepIcon(_ index: Int) -> String {
+        if index < currentStep { return "checkmark.circle.fill" }
+        if index == currentStep { return "record.circle" }
+        return "circle"
+    }
+
+    private func stepColor(_ index: Int) -> Color {
+        if index < currentStep { return .green }
+        if index == currentStep { return .orange }
+        return .white.opacity(0.46)
     }
 }
 
