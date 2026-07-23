@@ -397,20 +397,28 @@ private struct BriefingView: View {
     let sector: Sector
     var body: some View {
         GeometryReader { proxy in
+            let artworkWidth = min(500, proxy.size.width * 0.43)
+            let artworkHeight = min(520, proxy.size.height - 80)
             HStack(spacing: max(28, proxy.size.width * 0.04)) {
-                ZStack(alignment: .bottomLeading) {
-                    ProjectArtwork(name: briefingArtwork)
-                    LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .center, endPoint: .bottom)
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("LONG-RANGE SENSOR PLATE")
-                        Text(sectorCode)
-                            .foregroundStyle(.white)
+                GeometryReader { artworkProxy in
+                    ZStack(alignment: .bottomLeading) {
+                        ProjectArtwork(name: briefingArtwork)
+                            .frame(width: artworkProxy.size.width, height: artworkProxy.size.height)
+                            .clipped()
+                        BriefingScanOverlay(scanIndex: scanIndex, designation: scanDesignation)
+                        LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .center, endPoint: .bottom)
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("LONG-RANGE SENSOR PLATE")
+                            Text(sectorCode)
+                                .foregroundStyle(.white)
+                        }
+                        .font(.caption2.monospaced().weight(.bold))
+                        .foregroundStyle(.cyan)
+                        .padding(18)
                     }
-                    .font(.caption2.monospaced().weight(.bold))
-                    .foregroundStyle(.cyan)
-                    .padding(18)
+                    .frame(width: artworkProxy.size.width, height: artworkProxy.size.height)
                 }
-                .frame(width: min(500, proxy.size.width * 0.43), height: min(520, proxy.size.height - 80))
+                .frame(width: artworkWidth, height: artworkHeight)
                 .clipShape(RoundedRectangle(cornerRadius: 24))
                 .overlay(RoundedRectangle(cornerRadius: 24).stroke(.cyan.opacity(0.5), lineWidth: 1.5))
                 .shadow(color: .cyan.opacity(0.12), radius: 24)
@@ -481,6 +489,26 @@ private struct BriefingView: View {
         case .lastVector: "sector-last-vector-briefing"
         }
     }
+    private var scanIndex: Int {
+        switch sector {
+        case .frontierAlarm: 1
+        case .shatteredRelay: 2
+        case .umbraGate: 3
+        case .enemyInterior: 4
+        case .furnaceReach: 5
+        case .lastVector: 6
+        }
+    }
+    private var scanDesignation: String {
+        switch sector {
+        case .frontierAlarm: "F-01"
+        case .shatteredRelay: "S-17"
+        case .umbraGate: "U-33"
+        case .enemyInterior: "I-50"
+        case .furnaceReach: "F-67"
+        case .lastVector: "V-84"
+        }
+    }
     private var briefingText: String {
         switch sector {
         case .frontierAlarm: "A silent frontier array has begun transmitting impossible coordinates. Intercept the first formation and recover its signal keys."
@@ -519,6 +547,85 @@ private struct BriefingView: View {
         case .enemyInterior: "Reinforced hulls demand sustained fire and disciplined weapon-tier protection."
         case .furnaceReach: "Escort formations create crossfire. Bombs can reset a saturated projectile field."
         case .lastVector: "Every system is live. Bank nothing beyond the final checkpoint; finish the firing solution."
+        }
+    }
+}
+
+private struct BriefingScanOverlay: View {
+    let scanIndex: Int
+    let designation: String
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack {
+                scanGrid(size: proxy.size)
+                    .stroke(.cyan.opacity(0.09), lineWidth: 0.7)
+
+                ZStack {
+                    Circle()
+                        .stroke(.cyan.opacity(0.38), lineWidth: 1)
+                        .frame(width: 132, height: 132)
+                    Circle()
+                        .stroke(.cyan.opacity(0.22), lineWidth: 1)
+                        .frame(width: 72, height: 72)
+                    Rectangle()
+                        .fill(.cyan.opacity(0.28))
+                        .frame(width: 164, height: 1)
+                    Rectangle()
+                        .fill(.cyan.opacity(0.28))
+                        .frame(width: 1, height: 164)
+                    Circle()
+                        .fill(.orange)
+                        .frame(width: 7, height: 7)
+                        .overlay(Circle().stroke(.orange.opacity(0.3), lineWidth: 5))
+                    VStack(spacing: 3) {
+                        Text("NODE \(designation)")
+                        Text("ACQUIRED")
+                            .foregroundStyle(.orange)
+                    }
+                    .font(.system(size: 8, weight: .black, design: .monospaced))
+                    .tracking(1)
+                    .foregroundStyle(.white.opacity(0.82))
+                    .offset(y: 48)
+                }
+                .position(x: proxy.size.width * 0.5, y: proxy.size.height * 0.45)
+
+                VStack {
+                    HStack(spacing: 7) {
+                        Image(systemName: "waveform.path.ecg")
+                            .foregroundStyle(.orange)
+                        Text(String(format: "SCAN %02d / 06", scanIndex))
+                        Spacer()
+                        Text("PASSIVE ARRAY // VECTOR LOCK")
+                            .foregroundStyle(.white.opacity(0.58))
+                    }
+                    .font(.system(size: 8, weight: .black, design: .monospaced))
+                    .tracking(1)
+                    .foregroundStyle(.cyan)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 8)
+                    .background(.black.opacity(0.62), in: RoundedRectangle(cornerRadius: 6))
+                    .padding(14)
+                    Spacer()
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+
+    private func scanGrid(size: CGSize) -> Path {
+        Path { path in
+            for index in 1..<6 {
+                let x = size.width * CGFloat(index) / 6
+                path.move(to: CGPoint(x: x, y: 0))
+                path.addLine(to: CGPoint(x: x, y: size.height))
+            }
+            for index in 1..<8 {
+                let y = size.height * CGFloat(index) / 8
+                path.move(to: CGPoint(x: 0, y: y))
+                path.addLine(to: CGPoint(x: size.width, y: y))
+            }
         }
     }
 }

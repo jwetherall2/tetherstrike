@@ -21,15 +21,13 @@ final class JourneyPresentationTests: XCTestCase {
             .appendingPathComponent("tetherstrike-journey-snapshots-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: saveDirectory) }
         let model = GameModel(store: SaveStore(directory: saveDirectory))
-        let host = NSHostingView(rootView: RootView(model: model, interfaceMotionEnabled: false))
-        host.wantsLayer = true
 
-        try capture(name: "disclaimer-960x600", host: host, size: .init(width: 960, height: 600))
+        try capture(name: "disclaimer-960x600", model: model, size: .init(width: 960, height: 600))
         model.screen = .title
-        try capture(name: "title-960x600", host: host, size: .init(width: 960, height: 600))
-        try capture(name: "title-1440x900", host: host, size: .init(width: 1_440, height: 900))
+        try capture(name: "title-960x600", model: model, size: .init(width: 960, height: 600))
+        try capture(name: "title-1440x900", model: model, size: .init(width: 1_440, height: 900))
         model.screen = .newCampaign
-        try capture(name: "difficulty-960x600", host: host, size: .init(width: 960, height: 600))
+        try capture(name: "difficulty-960x600", model: model, size: .init(width: 960, height: 600))
 
         model.saveData.scores[.pilot] = [
             HighScore(id: UUID(uuidString: "00000000-0000-0000-0000-000000000001")!, score: 987_650, wave: 99, completed: true, date: Date(timeIntervalSince1970: 1)),
@@ -37,39 +35,53 @@ final class JourneyPresentationTests: XCTestCase {
         ]
         model.saveData.completionFlags.insert(.pilot)
         model.screen = .scores
-        try capture(name: "scores-960x600", host: host, size: .init(width: 960, height: 600))
+        try capture(name: "scores-960x600", model: model, size: .init(width: 960, height: 600))
         model.screen = .settings
-        try capture(name: "settings-960x600", host: host, size: .init(width: 960, height: 600))
+        try capture(name: "settings-960x600", model: model, size: .init(width: 960, height: 600))
         model.screen = .credits
-        try capture(name: "credits-960x600", host: host, size: .init(width: 960, height: 600))
-        model.screen = .briefing(.frontierAlarm)
-        try capture(name: "briefing-960x600", host: host, size: .init(width: 960, height: 600))
+        try capture(name: "credits-960x600", model: model, size: .init(width: 960, height: 600))
 
         model.startNewCampaign(.pilot)
         model.beginBriefedWave()
-        try capture(name: "tutorial-960x600", host: host, size: .init(width: 960, height: 600))
+        try capture(name: "tutorial-960x600", model: model, size: .init(width: 960, height: 600))
         model.overlay = .tutorial(1)
-        try capture(name: "tutorial-fire-960x600", host: host, size: .init(width: 960, height: 600))
+        try capture(name: "tutorial-fire-960x600", model: model, size: .init(width: 960, height: 600))
         model.overlay = .tutorial(2)
-        try capture(name: "tutorial-tether-960x600", host: host, size: .init(width: 960, height: 600))
+        try capture(name: "tutorial-tether-960x600", model: model, size: .init(width: 960, height: 600))
         model.overlay = .paused
-        try capture(name: "pause-960x600", host: host, size: .init(width: 960, height: 600))
+        try capture(name: "pause-960x600", model: model, size: .init(width: 960, height: 600))
         model.overlay = .controllerDisconnected
-        try capture(name: "controller-disconnected-960x600", host: host, size: .init(width: 960, height: 600))
+        try capture(name: "controller-disconnected-960x600", model: model, size: .init(width: 960, height: 600))
         model.overlay = .checkpoint(.init(nextWave: 6, campaignSeed: 0xC011, bankedScore: 123_400, inventory: .init(missiles: 4, bombs: 3), weaponTier: .twin))
-        try capture(name: "checkpoint-960x600", host: host, size: .init(width: 960, height: 600))
+        try capture(name: "checkpoint-960x600", model: model, size: .init(width: 960, height: 600))
         model.overlay = .gameOver
-        try capture(name: "game-over-960x600", host: host, size: .init(width: 960, height: 600))
+        try capture(name: "game-over-960x600", model: model, size: .init(width: 960, height: 600))
         model.screen = .ending(.pilot, 987_650)
         model.overlay = nil
-        try capture(name: "ending-960x600", host: host, size: .init(width: 960, height: 600))
+        try capture(name: "ending-960x600", model: model, size: .init(width: 960, height: 600))
     }
 
     @MainActor
-    private func capture(name: String, host: NSHostingView<RootView>, size: NSSize) throws {
+    func testAllSectorBriefingsRenderAtMinimumSize() throws {
+        let saveRoot = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tetherstrike-briefing-snapshots-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: saveRoot) }
+
+        for sector in Sector.allCases {
+            let store = SaveStore(directory: saveRoot.appendingPathComponent(sector.rawValue, isDirectory: true))
+            let model = GameModel(store: store)
+            model.screen = .briefing(sector)
+            try capture(name: briefingSnapshotName(sector), model: model, size: .init(width: 960, height: 600))
+        }
+    }
+
+    @MainActor
+    private func capture(name: String, model: GameModel, size: NSSize) throws {
+        let host = NSHostingView(rootView: RootView(model: model, interfaceMotionEnabled: false))
+        host.wantsLayer = true
         host.frame = .init(origin: .zero, size: size)
         host.layoutSubtreeIfNeeded()
-        RunLoop.main.run(until: Date().addingTimeInterval(0.03))
+        RunLoop.main.run(until: Date().addingTimeInterval(0.06))
         host.layoutSubtreeIfNeeded()
 
         let bounds = host.bounds
@@ -84,5 +96,16 @@ final class JourneyPresentationTests: XCTestCase {
         let output = URL(fileURLWithPath: outputPath, isDirectory: true)
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
         try png.write(to: output.appendingPathComponent("\(name).png"), options: .atomic)
+    }
+
+    private func briefingSnapshotName(_ sector: Sector) -> String {
+        switch sector {
+        case .frontierAlarm: "briefing-960x600"
+        case .shatteredRelay: "briefing-shattered-relay-960x600"
+        case .umbraGate: "briefing-umbra-gate-960x600"
+        case .enemyInterior: "briefing-enemy-interior-960x600"
+        case .furnaceReach: "briefing-furnace-reach-960x600"
+        case .lastVector: "briefing-last-vector-960x600"
+        }
     }
 }
