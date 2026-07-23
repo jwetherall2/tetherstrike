@@ -45,6 +45,56 @@ enum BossStatusPresentation {
     }
 }
 
+enum InboundFirePresentation {
+    enum Level: Int, Equatable {
+        case clear
+        case tracking
+        case closing
+        case dodge
+    }
+
+    struct Status: Equatable {
+        let count: Int
+        let level: Level
+
+        var label: String {
+            let state = switch level {
+            case .clear: "✓ CLEAR"
+            case .tracking: "◇ TRACKING"
+            case .closing: "△ CLOSING"
+            case .dodge: "! DODGE"
+            }
+            return "FIRE  \(min(count, 999))  \(state)"
+        }
+    }
+
+    static func status(for snapshot: GameSnapshot) -> Status {
+        var count = 0
+        var level = Level.clear
+        for projectile in snapshot.projectiles where projectile.owner == .enemy {
+            count += 1
+            if level == .clear { level = .tracking }
+            if level == .dodge { continue }
+            let relative = snapshot.player.position - projectile.position
+            let velocity = projectile.velocity
+            let speedSquared = velocity.magnitudeSquared
+            guard relative.x.isFinite, relative.y.isFinite,
+                  speedSquared.isFinite, speedSquared > 0.000_001,
+                  projectile.radius.isFinite
+            else { continue }
+
+            let secondsToClosestApproach = (relative.x * velocity.x + relative.y * velocity.y) / speedSquared
+            guard secondsToClosestApproach >= 0, secondsToClosestApproach <= 1.6 else { continue }
+            let closestPoint = projectile.position + velocity * secondsToClosestApproach
+            let corridor = max(0, projectile.radius) + 23 + 28
+            guard closestPoint.distanceSquared(to: snapshot.player.position) <= corridor * corridor else { continue }
+
+            level = secondsToClosestApproach <= 0.65 ? .dodge : .closing
+        }
+        return .init(count: count, level: level)
+    }
+}
+
 enum PrimaryDamagePresentation {
     static func message(previous: WeaponTier?, current: WeaponTier) -> String? {
         guard let previous, current.rawValue < previous.rawValue else { return nil }
@@ -115,6 +165,7 @@ private final class SnapshotRenderer {
     private var threatPips: [SKShapeNode] = []
     private var missileStockPips: [SKShapeNode] = []
     private var bombStockPips: [SKShapeNode] = []
+    private var inboundFirePips: [SKShapeNode] = []
     private let tetherIndicator = SKShapeNode(circleOfRadius: 5)
     private let bossMeterBackground = SKShapeNode()
     private let bossMeterFill = SKShapeNode()
@@ -135,6 +186,7 @@ private final class SnapshotRenderer {
     private var labels: [String: SKLabelNode] = [:]
     private var hitUntilTick = -1
     private var previousSnapshot: GameSnapshot?
+    private var previousInboundFireLevel: InboundFirePresentation.Level?
     private var installed = false
 
     func install(in scene: SKScene) {
@@ -203,7 +255,10 @@ private final class SnapshotRenderer {
         previousSnapshot = snapshot
     }
 
-    func resetInterpolation() { previousSnapshot = nil }
+    func resetInterpolation() {
+        previousSnapshot = nil
+        previousInboundFireLevel = nil
+    }
 
     private func configurePlayer() {
         playerThrust.size = .init(width: 58, height: 24)
@@ -387,7 +442,33 @@ private final class SnapshotRenderer {
         labels["sector"]?.text = Sector.forWave(data.wave).title.uppercased()
         labels["difficulty"]?.text = "THREAT  \(data.difficulty.displayName.uppercased())"
         labels["hostiles"]?.text = "HOSTILES  \(snapshot.enemies.count)"
-        labels["inbound"]?.text = "INBOUND FIRE  \(snapshot.projectiles.lazy.filter { $0.owner == .enemy }.count)"
+        let inboundFire = InboundFirePresentation.status(for: snapshot)
+        labels["inbound"]?.text = inboundFire.label
+        let inboundColor: SKColor = switch inboundFire.level {
+        case .clear: .systemGreen
+        case .tracking: .white
+        case .closing: .systemYellow
+        case .dodge: .systemRed
+        }
+        labels["inbound"]?.fontColor = inboundColor.withAlphaComponent(inboundFire.level == .tracking ? 0.72 : 0.9)
+        for (index, pip) in inboundFirePips.enumerated() {
+            let active = index < inboundFire.level.rawValue
+            pip.fillColor = active ? inboundColor : .black.withAlphaComponent(0.72)
+            pip.strokeColor = active ? inboundColor : .cyan.withAlphaComponent(0.2)
+        }
+        if let previousInboundFireLevel,
+           inboundFire.level.rawValue > previousInboundFireLevel.rawValue,
+           inboundFire.level.rawValue >= InboundFirePresentation.Level.closing.rawValue {
+            pulseRail(rightAlertEdge, color: inboundColor)
+            if !settings.reducedFlashing {
+                labels["inbound"]?.removeAllActions()
+                labels["inbound"]?.run(.sequence([
+                    .scale(to: 1.08, duration: 0.07),
+                    .scale(to: 1, duration: 0.14),
+                ]))
+            }
+        }
+        previousInboundFireLevel = inboundFire.level
         let sectorStart = switch Sector.forWave(data.wave) {
         case .frontierAlarm: 1
         case .shatteredRelay: 17
@@ -772,7 +853,12 @@ private final class SnapshotRenderer {
         addLabel("scoreCaption", text: "RUN TELEMETRY", at: .init(x: 1_323, y: 565), alignment: .center, size: 12, color: .white)
         addLabel("score", at: .init(x: 1_323, y: 521), alignment: .center, size: 16)
         addLabel("hostiles", at: .init(x: 1_323, y: 478), alignment: .center, size: 14)
-        addLabel("inbound", at: .init(x: 1_323, y: 448), alignment: .center, size: 11, color: .white.withAlphaComponent(0.68))
+        addLabel("inbound", at: .init(x: 1_323, y: 452), alignment: .center, size: 11, color: .white.withAlphaComponent(0.72))
+        for index in 0..<3 {
+            let pip = SKShapeNode(rect: .init(x: 1_294 + Double(index) * 22, y: 432, width: 16, height: 4), cornerRadius: 2)
+            pip.name = "hud-inbound-pip-\(index + 1)"; pip.lineWidth = 1; pip.zPosition = 60
+            parent.addChild(pip); inboundFirePips.append(pip)
+        }
         addLabel("combo", at: .init(x: 1_323, y: 407), alignment: .center, size: 16, color: .systemYellow)
         addLabel("comboState", at: .init(x: 1_323, y: 379), alignment: .center, size: 10, color: .systemYellow.withAlphaComponent(0.64))
 

@@ -1,6 +1,6 @@
 import SpriteKit
 import XCTest
-import TetherstrikeCore
+@_spi(Testing) import TetherstrikeCore
 @testable import TetherstrikePresentation
 
 final class PresentationTests: XCTestCase {
@@ -144,7 +144,101 @@ final class PresentationTests: XCTestCase {
         XCTAssertEqual(try label("comboState", in: scene).text, "CHAIN ACTIVE")
         XCTAssertEqual(try label("sectorProgress", in: scene).text, "SECTOR NODE  1 / 16")
         XCTAssertEqual(try label("ledgerNote", in: scene).text, "△ BANKS ON CLEAR")
-        XCTAssertEqual(try label("inbound", in: scene).text, "INBOUND FIRE  0")
+        XCTAssertEqual(try label("inbound", in: scene).text, "FIRE  0  ✓ CLEAR")
+    }
+
+    @MainActor
+    func testInboundFireConsolePredictsPressureWithoutChangingSimulation() throws {
+        var game = try GameSimulation(catalog: ContentLoader.bundled(), difficulty: .pilot, seed: 0x46_49_52_45)
+        game._testInsertProjectile(
+            owner: .player,
+            kind: .primary,
+            at: game.player.position + .init(y: 120),
+            velocity: .init(y: 400)
+        )
+        XCTAssertEqual(
+            InboundFirePresentation.status(for: game.snapshot()),
+            .init(count: 0, level: .clear)
+        )
+
+        game._testInsertProjectile(
+            owner: .enemy,
+            kind: .hostileNeedle,
+            at: game.player.position + .init(y: 600),
+            velocity: .init(y: -300)
+        )
+        let tracking = game.snapshot()
+        XCTAssertEqual(
+            InboundFirePresentation.status(for: tracking),
+            .init(count: 1, level: .tracking)
+        )
+        XCTAssertEqual(InboundFirePresentation.status(for: tracking).label, "FIRE  1  ◇ TRACKING")
+
+        var passingWide = tracking
+        let passingWideIndex = try XCTUnwrap(passingWide.projectiles.firstIndex { $0.owner == .enemy })
+        passingWide.projectiles[passingWideIndex].position = passingWide.player.position + .init(x: 240, y: 120)
+        XCTAssertEqual(
+            InboundFirePresentation.status(for: passingWide),
+            .init(count: 1, level: .tracking),
+            "a nearby shot outside the collision corridor must not create a false dodge warning"
+        )
+
+        var closing = tracking
+        let hostileIndex = try XCTUnwrap(closing.projectiles.firstIndex { $0.owner == .enemy })
+        closing.projectiles[hostileIndex].position = closing.player.position + .init(y: 300)
+        XCTAssertEqual(
+            InboundFirePresentation.status(for: closing),
+            .init(count: 1, level: .closing)
+        )
+
+        var dodge = closing
+        dodge.projectiles[hostileIndex].position = dodge.player.position + .init(y: 120)
+        XCTAssertEqual(
+            InboundFirePresentation.status(for: dodge),
+            .init(count: 1, level: .dodge)
+        )
+        XCTAssertEqual(InboundFirePresentation.status(for: dodge).label, "FIRE  1  ! DODGE")
+
+        let driver = HUDLayoutDriver(snapshot: tracking)
+        let view = SKView(frame: .init(x: 0, y: 0, width: 960, height: 600))
+        let scene = TetherstrikeScene()
+        scene.driver = driver
+        view.presentScene(scene)
+        scene.update(0)
+        driver.currentSnapshot = closing
+        scene.update(1.0 / 60.0)
+
+        let status = try label("inbound", in: scene)
+        XCTAssertEqual(status.text, "FIRE  1  △ CLOSING")
+        XCTAssertTrue(status.hasActions())
+        XCTAssertTrue(CGRect(x: 1_238, y: 360, width: 170, height: 236).contains(status.calculateAccumulatedFrame()))
+        let edge = try XCTUnwrap(scene.childNode(withName: "//hud-right-alert-edge") as? SKShapeNode)
+        XCTAssertTrue(edge.hasActions())
+        for index in 1...3 {
+            let pip = try XCTUnwrap(scene.childNode(withName: "//hud-inbound-pip-\(index)") as? SKShapeNode)
+            XCTAssertTrue(CGRect(x: 1_238, y: 360, width: 170, height: 236).contains(pip.calculateAccumulatedFrame()))
+            if index <= 2 {
+                let fill = try XCTUnwrap(pip.fillColor.usingColorSpace(.sRGB))
+                XCTAssertGreaterThan(fill.redComponent, 0.95)
+                XCTAssertGreaterThan(fill.greenComponent, 0.75)
+            }
+        }
+
+        let reducedDriver = HUDLayoutDriver(snapshot: tracking)
+        reducedDriver.presentationSettings = .init(highContrastProjectiles: true, reducedFlashing: true, screenShake: 0)
+        let reducedView = SKView(frame: .init(x: 0, y: 0, width: 960, height: 600))
+        let reducedScene = TetherstrikeScene()
+        reducedScene.driver = reducedDriver
+        reducedView.presentScene(reducedScene)
+        reducedScene.update(0)
+        reducedDriver.currentSnapshot = dodge
+        reducedScene.update(1.0 / 60.0)
+
+        XCTAssertEqual(try label("inbound", in: reducedScene).text, "FIRE  1  ! DODGE")
+        XCTAssertFalse(try label("inbound", in: reducedScene).hasActions())
+        let reducedEdge = try XCTUnwrap(reducedScene.childNode(withName: "//hud-right-alert-edge") as? SKShapeNode)
+        XCTAssertTrue(reducedEdge.hasActions())
+        XCTAssertLessThanOrEqual(reducedEdge.alpha, 0.461)
     }
 
     @MainActor

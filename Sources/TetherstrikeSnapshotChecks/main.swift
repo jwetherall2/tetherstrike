@@ -137,6 +137,31 @@ func runSnapshotChecks() throws {
         try writeSnapshot(name: "hud-960x600", size: .init(width: 960, height: 600), driver: normalDriver, output: output)
     }
 
+    var inboundFire = normal
+    inboundFire._testClearHostileProjectiles()
+    inboundFire._testInsertProjectile(
+        owner: .enemy,
+        kind: .hostileNeedle,
+        at: inboundFire.player.position + .init(y: 600),
+        velocity: .init(y: -300)
+    )
+    let inboundTracking = inboundFire.snapshot()
+    var inboundDodge = inboundTracking
+    guard let inboundIndex = inboundDodge.projectiles.firstIndex(where: { $0.owner == .enemy }) else {
+        throw SnapshotFailure(description: "inbound-fire snapshot has no hostile projectile")
+    }
+    inboundDodge.projectiles[inboundIndex].position = inboundDodge.player.position + .init(y: 120)
+    let inboundFireDriver = StaticDriver(snapshot: inboundTracking)
+    _ = try autoreleasepool {
+        try writeSnapshot(
+            name: "inbound-fire-960x600",
+            size: .init(width: 960, height: 600),
+            driver: inboundFireDriver,
+            secondSnapshot: inboundDodge,
+            output: output
+        )
+    }
+
     var damageBefore = normal.snapshot()
     damageBefore.player.weaponTier = .quad
     damageBefore.hud.weaponTier = .quad
@@ -353,7 +378,7 @@ func runSnapshotChecks() throws {
         throw SnapshotFailure(description: String(format: "presentation qualification exceeded the 500 MB steady-state memory target: %.1f MB", Double(residentBytes) / 1_048_576))
     }
 
-    print(String(format: "PASS: fifteen SpriteKit snapshots at 960×600/1440×900; normal %.2f ms, 250-projectile readback %.2f ms; presentation update %.3f ms average, %.3f ms p99, %.3f ms maximum; %.1f MB resident memory", normalTime, stressTime, presentationTiming.averageMilliseconds, presentationTiming.percentile99Milliseconds, presentationTiming.maximumMilliseconds, Double(residentBytes) / 1_048_576))
+    print(String(format: "PASS: sixteen SpriteKit snapshots at 960×600/1440×900; normal %.2f ms, 250-projectile readback %.2f ms; presentation update %.3f ms average, %.3f ms p99, %.3f ms maximum; %.1f MB resident memory", normalTime, stressTime, presentationTiming.averageMilliseconds, presentationTiming.percentile99Milliseconds, presentationTiming.maximumMilliseconds, Double(residentBytes) / 1_048_576))
     print("Snapshots: \(output.path)")
 }
 
