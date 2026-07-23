@@ -141,6 +141,36 @@ struct ScreenTransitionWash: View {
     }
 }
 
+enum LaunchSafetyOption: CaseIterable {
+    case flashing
+    case shake
+    case projectiles
+
+    var label: String {
+        switch self {
+        case .flashing: "FLASH"
+        case .shake: "SHAKE"
+        case .projectiles: "PROJECTILES"
+        }
+    }
+
+    var capability: String {
+        switch self {
+        case .flashing: "REDUCE"
+        case .shake: "0–100%"
+        case .projectiles: "HIGH CONTRAST"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .flashing: "bolt.slash.fill"
+        case .shake: "waveform.path.ecg"
+        case .projectiles: "scope"
+        }
+    }
+}
+
 private struct DisclaimerView: View {
     @ObservedObject var model: GameModel
     var body: some View {
@@ -170,22 +200,79 @@ private struct DisclaimerView: View {
     }
 
     private var launchCopy: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 12) {
             Label("Motion & flash advisory", systemImage: "waveform.path.ecg")
                 .font(.headline)
                 .foregroundStyle(.orange)
-            Text("Tetherstrike contains rapid motion, flashing effects, and screen shake. You can reduce flashing, disable shake, and enable high-contrast projectiles in Settings at any time.")
+            Text("Tetherstrike contains rapid motion, flashing effects, and screen shake.")
                 .foregroundStyle(.white.opacity(0.88))
-            Text("Original work • Offline only • No network services")
-                .font(.caption.monospaced().weight(.semibold))
-                .foregroundStyle(.cyan.opacity(0.82))
-            Text("Tetherstrike is an original work and is not affiliated with any earlier arcade shooter or its rights holders.")
-                .font(.callout)
-                .foregroundStyle(.secondary)
+            safetyControls
+            originalityNotice
             Button("Continue") { model.confirmMenuAction { model.acceptDisclaimer() } }
                 .buttonStyle(CommandButtonStyle(prominent: true))
                 .keyboardShortcut(.defaultAction)
         }
+    }
+
+    private var safetyControls: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text("SAFETY CONTROLS")
+                Spacer()
+                Text("TITLE + PAUSE SETTINGS")
+                    .foregroundStyle(.cyan.opacity(0.82))
+            }
+            .font(.system(size: 9, weight: .black, design: .monospaced))
+            .tracking(0.8)
+            .foregroundStyle(.white.opacity(0.66))
+            .padding(.horizontal, 11)
+            .padding(.vertical, 8)
+
+            ForEach(LaunchSafetyOption.allCases, id: \.self) { option in
+                HStack(spacing: 9) {
+                    Image(systemName: option.systemImage)
+                        .frame(width: 15)
+                        .foregroundStyle(.cyan)
+                    Text(option.label)
+                        .font(.caption2.monospaced().weight(.bold))
+                        .foregroundStyle(.white.opacity(0.72))
+                    Spacer()
+                    Text(option.capability)
+                        .font(.caption.monospaced().weight(.black))
+                        .foregroundStyle(.white)
+                }
+                .padding(.horizontal, 11)
+                .frame(height: 28)
+                .overlay(alignment: .top) {
+                    Rectangle().fill(.cyan.opacity(0.13)).frame(height: 1)
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .background(.black.opacity(0.32), in: RoundedRectangle(cornerRadius: 9))
+        .overlay(RoundedRectangle(cornerRadius: 9).stroke(.cyan.opacity(0.24), lineWidth: 1))
+    }
+
+    private var originalityNotice: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "checkmark.shield.fill")
+                .foregroundStyle(.cyan)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text("ORIGINAL WORK / OFFLINE")
+                    .font(.caption.monospaced().weight(.black))
+                    .foregroundStyle(.white)
+                Text("No network services. Not affiliated with any earlier arcade shooter or its rights holders.")
+                    .font(.callout)
+                    .foregroundStyle(.white.opacity(0.78))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.black.opacity(0.28), in: RoundedRectangle(cornerRadius: 9))
+        .overlay(RoundedRectangle(cornerRadius: 9).stroke(.cyan.opacity(0.2), lineWidth: 1))
+        .accessibilityElement(children: .combine)
     }
 }
 

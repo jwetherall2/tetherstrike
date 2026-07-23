@@ -104,7 +104,7 @@ All difficulties use identical waves, bosses, story content, and drops.
 
 ## Screens and presentation
 
-- Opening disclaimer and reduced-flashing reminder.
+- Opening disclaimer and reduced-flashing reminder. The first-run surface presents reduced flash, adjustable shake, and high-contrast projectiles as separate text-and-symbol safety instruments, identifies their Settings routes, and contains a shield-marked originality/offline notice with readable legal copy at 960×600 and larger 16:10 sizes; none of these meanings may depend on accent color alone.
 - Title screen: Continue, New Campaign, Scores, Settings, Credits, Quit.
 - When an unfinished checkpoint exists, Continue is the initial title selection and the title telemetry names its difficulty and next wave; New Campaign must not retain default focus in this returning-player state.
 - Title-menu pills visibly highlight on pointer hover or keyboard selection; Up/Down (and Left/Right) move selection, while Return or Space confirms it.

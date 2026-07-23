@@ -41,6 +41,13 @@ final class JourneyPresentationTests: XCTestCase {
         XCTAssertNil(InterfaceMotion.ambientSweepDuration(reducedFlashing: true, systemReducedMotion: true))
     }
 
+    func testLaunchSafetyControlsCommunicateEveryOptionWithoutColor() {
+        XCTAssertEqual(LaunchSafetyOption.allCases.map(\.label), ["FLASH", "SHAKE", "PROJECTILES"])
+        XCTAssertEqual(LaunchSafetyOption.allCases.map(\.capability), ["REDUCE", "0–100%", "HIGH CONTRAST"])
+        XCTAssertEqual(Set(LaunchSafetyOption.allCases.map(\.systemImage)).count, LaunchSafetyOption.allCases.count)
+        XCTAssertTrue(LaunchSafetyOption.allCases.allSatisfy { !$0.systemImage.isEmpty })
+    }
+
     @MainActor
     func testReturningTitlePrioritizesAndDescribesTheActiveCheckpoint() {
         let saveDirectory = FileManager.default.temporaryDirectory
@@ -183,6 +190,23 @@ final class JourneyPresentationTests: XCTestCase {
     }
 
     @MainActor
+    func testLaunchOriginalityNoticeRemainsReadableAtMinimumSize() throws {
+        let saveDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent("tetherstrike-launch-notice-contrast-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: saveDirectory) }
+        let model = GameModel(store: SaveStore(directory: saveDirectory))
+
+        let bitmap = try renderBitmap(
+            name: "launch-notice-contrast-960x600",
+            size: .init(width: 960, height: 600),
+            view: RootView(model: model, interfaceMotionEnabled: false)
+        )
+        let legalNotice = NSRect(x: 500, y: 218, width: 360, height: 36)
+
+        XCTAssertGreaterThan(readablePixelCount(in: legalNotice, bitmap: bitmap), 120, "Originality notice lacks contrast")
+    }
+
+    @MainActor
     func testMajorJourneyScreensRenderAtMinimumSize() throws {
         let saveDirectory = FileManager.default.temporaryDirectory
             .appendingPathComponent("tetherstrike-journey-snapshots-\(UUID().uuidString)", isDirectory: true)
@@ -190,6 +214,7 @@ final class JourneyPresentationTests: XCTestCase {
         let model = GameModel(store: SaveStore(directory: saveDirectory))
 
         try capture(name: "disclaimer-960x600", model: model, size: .init(width: 960, height: 600))
+        try capture(name: "disclaimer-1440x900", model: model, size: .init(width: 1_440, height: 900))
         model.screen = .title
         try capture(name: "title-960x600", model: model, size: .init(width: 960, height: 600))
         try capture(name: "title-1440x900", model: model, size: .init(width: 1_440, height: 900))
