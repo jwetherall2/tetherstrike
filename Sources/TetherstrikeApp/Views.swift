@@ -975,11 +975,14 @@ private struct SettingsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                ScreenHeading(
-                    eyebrow: "VESSEL CONFIGURATION / LOCAL PROFILE",
-                    title: "Systems Settings",
-                    detail: "Changes apply immediately and persist. Scroll for keyboard and gamepad bindings."
-                )
+                ZStack(alignment: .trailing) {
+                    ScreenHeading(
+                        eyebrow: "VESSEL CONFIGURATION / LOCAL PROFILE",
+                        title: "Systems Settings",
+                        detail: "Changes apply immediately and persist. Scroll for keyboard and gamepad bindings."
+                    )
+                    SettingsScrollCue()
+                }
 
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 390), spacing: 18, alignment: .top)], alignment: .leading, spacing: 18) {
                     ConsoleSection(title: "ACCESSIBILITY", icon: "eye", accent: .cyan) {
@@ -1086,6 +1089,34 @@ private struct SettingsView: View {
     }
     private func gamepadAlternateBinding(_ action: GameAction) -> Binding<GamepadButton?> {
         Binding(get: { settings.bindings.gamepadAlternates[action] }, set: { settings.bindings.gamepadAlternates[action] = $0 })
+    }
+}
+
+private struct SettingsScrollCue: View {
+    var body: some View {
+        HStack(spacing: 9) {
+            Image(systemName: "arrow.up.arrow.down")
+                .font(.caption.weight(.black))
+                .foregroundStyle(.cyan)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("BINDING DECK")
+                    .font(.caption2.monospaced().weight(.black))
+                    .tracking(1)
+                    .foregroundStyle(.white.opacity(0.86))
+                Text("SCROLLABLE  /  02–03")
+                    .font(.system(size: 8, weight: .bold, design: .monospaced))
+                    .tracking(0.7)
+                    .foregroundStyle(.cyan)
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(.black.opacity(0.82), in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(.cyan.opacity(0.38)))
+        .shadow(color: .cyan.opacity(0.12), radius: 12)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Binding deck, keyboard and gamepad configuration, scrollable")
+        .accessibilityIdentifier("settings-scroll-cue")
     }
 }
 

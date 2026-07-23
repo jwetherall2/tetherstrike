@@ -77,6 +77,7 @@ final class JourneyPresentationTests: XCTestCase {
         try capture(name: "scores-960x600", model: model, size: .init(width: 960, height: 600))
         model.screen = .settings
         try capture(name: "settings-960x600", model: model, size: .init(width: 960, height: 600))
+        try capture(name: "settings-1440x900", model: model, size: .init(width: 1_440, height: 900))
         model.screen = .credits
         try capture(name: "credits-960x600", model: model, size: .init(width: 960, height: 600))
         try capture(name: "credits-1440x900", model: model, size: .init(width: 1_440, height: 900))
