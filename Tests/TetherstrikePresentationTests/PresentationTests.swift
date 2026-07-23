@@ -40,14 +40,53 @@ final class PresentationTests: XCTestCase {
 
         let leftConsole = CGRect(x: 18, y: 26, width: 198, height: 848)
         let rightConsole = CGRect(x: 1_224, y: 26, width: 198, height: 848)
-        for key in ["shield", "weapon"] {
+        for key in ["leftHeader", "shield", "shieldStatus", "primaryCaption", "weapon", "tetherCaption", "tether", "ledgerCaption", "banked", "atRisk", "ledgerNote"] {
             let label = try XCTUnwrap(scene.childNode(withName: "//hud-label-\(key)"))
             XCTAssertTrue(leftConsole.contains(label.calculateAccumulatedFrame()), "\(key) escaped the left console")
         }
-        for key in ["score", "wave", "missiles", "bombs"] {
+        for key in ["rightHeader", "sector", "wave", "difficulty", "scoreCaption", "score", "hostiles", "combo", "ordnanceCaption", "missiles", "bombs"] {
             let label = try XCTUnwrap(scene.childNode(withName: "//hud-label-\(key)"))
             XCTAssertTrue(rightConsole.contains(label.calculateAccumulatedFrame()), "\(key) escaped the right console")
         }
+        for tier in 1...4 {
+            let pip = try XCTUnwrap(scene.childNode(withName: "//hud-weapon-pip-\(tier)"))
+            XCTAssertTrue(leftConsole.contains(pip.calculateAccumulatedFrame()), "weapon tier \(tier) escaped the left console")
+        }
+    }
+
+    @MainActor
+    func testRailHUDSurfacesCampaignAndLiveSystemState() throws {
+        let game = try GameSimulation(catalog: ContentLoader.bundled(), difficulty: .pilot, seed: 0x52_41_49_4C)
+        var snapshot = game.snapshot()
+        snapshot.hud.shield = 20
+        snapshot.hud.weaponTier = .quad
+        snapshot.hud.score = 1_475
+        snapshot.hud.bankedScore = 1_000
+        snapshot.hud.combo = 3
+        snapshot.hud.wave = 84
+        snapshot.hud.difficulty = .ace
+        snapshot.claw = .init(phase: .retracting, headY: 400, capturedKind: .shield)
+
+        let driver = HUDLayoutDriver(snapshot: snapshot)
+        let view = SKView(frame: .init(x: 0, y: 0, width: 960, height: 600))
+        let scene = TetherstrikeScene()
+        scene.driver = driver
+        view.presentScene(scene)
+        scene.update(0)
+
+        XCTAssertEqual(try label("shieldStatus", in: scene).text, "CRITICAL")
+        XCTAssertEqual(try label("tether", in: scene).text, "TETHER  SALVAGE LOCKED")
+        XCTAssertEqual(try label("banked", in: scene).text, "BANKED  000001000")
+        XCTAssertEqual(try label("atRisk", in: scene).text, "AT RISK 000000475")
+        XCTAssertEqual(try label("sector", in: scene).text, "LAST VECTOR")
+        XCTAssertEqual(try label("wave", in: scene).text, "WAVE  84 / 99")
+        XCTAssertEqual(try label("difficulty", in: scene).text, "THREAT  ACE")
+        XCTAssertEqual(try label("combo", in: scene).text, "COMBO  ×3")
+    }
+
+    @MainActor
+    private func label(_ key: String, in scene: SKScene) throws -> SKLabelNode {
+        try XCTUnwrap(scene.childNode(withName: "//hud-label-\(key)") as? SKLabelNode)
     }
 }
 
