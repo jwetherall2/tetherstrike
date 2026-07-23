@@ -86,6 +86,41 @@ final class JourneyPresentationTests: XCTestCase {
         XCTAssertNil(Checkpoint.nextDesignedStartWave(after: 99))
     }
 
+    func testTutorialInstructionsFollowTheActiveRouteAndCurrentBindings() {
+        let defaults = InputBindings.defaults
+        XCTAssertEqual(
+            TutorialInstructionPresentation.prompt(step: 0, profile: .keyboard, bindings: defaults).command,
+            "A / D  •  ← / →"
+        )
+        XCTAssertEqual(
+            TutorialInstructionPresentation.prompt(step: 0, profile: .extendedGamepad, bindings: defaults).command,
+            "LEFT STICK ← / →  •  D-PAD ← / →"
+        )
+
+        var remapped = defaults
+        remapped.keyboard[.fire] = .z
+        remapped.keyboardAlternates[.fire] = .returnKey
+        remapped.keyboard[.claw] = .v
+        remapped.keyboardAlternates[.claw] = nil
+        remapped.gamepad[.fire] = .rightShoulder
+        remapped.gamepadAlternates[.fire] = .b
+
+        let keyboardFire = TutorialInstructionPresentation.prompt(step: 1, profile: .keyboard, bindings: remapped)
+        XCTAssertEqual(keyboardFire.route, "KEYBOARD")
+        XCTAssertEqual(keyboardFire.command, "Z  •  RETURN")
+        XCTAssertEqual(keyboardFire.detail, "Fire the primary array.")
+
+        let pointerTether = TutorialInstructionPresentation.prompt(step: 2, profile: .mouseKeyboard, bindings: remapped)
+        XCTAssertEqual(pointerTether.route, "POINTER + KEYS")
+        XCTAssertEqual(pointerTether.command, "RIGHT CLICK  •  V")
+        XCTAssertEqual(pointerTether.detail, "Deploy beneath rising salvage.")
+
+        let gamepadFire = TutorialInstructionPresentation.prompt(step: 1, profile: .extendedGamepad, bindings: remapped)
+        XCTAssertEqual(gamepadFire.route, "GAMEPAD")
+        XCTAssertEqual(gamepadFire.command, "RIGHT SHOULDER  •  B")
+        XCTAssertEqual(gamepadFire.detail, "Fire the primary array.")
+    }
+
     @MainActor
     func testMajorJourneyScreensRenderAtMinimumSize() throws {
         let saveDirectory = FileManager.default.temporaryDirectory
@@ -130,6 +165,8 @@ final class JourneyPresentationTests: XCTestCase {
         model.startNewCampaign(.pilot)
         model.beginBriefedWave()
         try capture(name: "tutorial-960x600", model: model, size: .init(width: 960, height: 600))
+        try capture(name: "tutorial-1440x900", model: model, size: .init(width: 1_440, height: 900))
+        model.input.mouseMoved(normalizedX: 0.5)
         model.overlay = .tutorial(1)
         try capture(name: "tutorial-fire-960x600", model: model, size: .init(width: 960, height: 600))
         model.overlay = .tutorial(2)
@@ -206,7 +243,22 @@ final class JourneyPresentationTests: XCTestCase {
         host.layoutSubtreeIfNeeded()
 
         let bounds = host.bounds
-        let bitmap = try XCTUnwrap(host.bitmapImageRepForCachingDisplay(in: bounds), "Could not allocate \(name)")
+        let bitmap = try XCTUnwrap(
+            NSBitmapImageRep(
+                bitmapDataPlanes: nil,
+                pixelsWide: Int(size.width),
+                pixelsHigh: Int(size.height),
+                bitsPerSample: 8,
+                samplesPerPixel: 4,
+                hasAlpha: true,
+                isPlanar: false,
+                colorSpaceName: .deviceRGB,
+                bytesPerRow: 0,
+                bitsPerPixel: 0
+            ),
+            "Could not allocate \(name)"
+        )
+        bitmap.size = size
         host.cacheDisplay(in: bounds, to: bitmap)
         let png = try XCTUnwrap(bitmap.representation(using: .png, properties: [:]), "Could not encode \(name)")
         XCTAssertEqual(bitmap.pixelsWide, Int(size.width), "\(name) width")

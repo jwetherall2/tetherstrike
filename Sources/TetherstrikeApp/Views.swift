@@ -735,17 +735,33 @@ private struct GameOverlayView: View {
                     .foregroundStyle(.white.opacity(0.62))
                     switch overlay {
                     case .tutorial(let step):
+                        let prompt = TutorialInstructionPresentation.prompt(
+                            step: step,
+                            profile: model.input.activeProfile,
+                            bindings: model.settings.bindings
+                        )
                         VStack(spacing: 14) {
                             HStack(alignment: .center, spacing: 18) {
                                 Text(String(format: "%02d", step + 1))
                                     .font(.system(size: 40, weight: .black, design: .monospaced))
                                     .foregroundStyle(.orange)
                                 VStack(alignment: .leading, spacing: 6) {
-                                    Text(["MOVE", "FIRE", "DEPLOY TETHER"][step])
-                                        .font(.system(size: 26, weight: .black, design: .monospaced))
-                                        .foregroundStyle(.cyan)
-                                    Text(["Use A/D, arrows, pointer, stick, or D-pad.", "Press Space, left-click, or A.", "Press Shift, right-click, or X beneath rising salvage."][step])
-                                        .font(.callout.weight(.medium))
+                                    HStack(spacing: 9) {
+                                        Text(["MOVE", "FIRE", "DEPLOY TETHER"][step])
+                                            .font(.system(size: 26, weight: .black, design: .monospaced))
+                                            .foregroundStyle(.cyan)
+                                        Spacer(minLength: 4)
+                                        TutorialInputRouteBadge(prompt: prompt)
+                                    }
+                                    Text(prompt.command)
+                                        .font(.callout.monospaced().weight(.black))
+                                        .foregroundStyle(.white)
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.68)
+                                        .accessibilityIdentifier("tutorial-command")
+                                    Text(prompt.detail)
+                                        .font(.caption.weight(.medium))
+                                        .foregroundStyle(.white.opacity(0.76))
                                     Text("Combat begins after the systems check.")
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
@@ -834,7 +850,7 @@ private struct GameOverlayView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 30)
                 .padding(.vertical, isTutorial ? 20 : 28)
-                .frame(maxWidth: isTutorial ? 570 : 620)
+                .frame(maxWidth: isTutorial ? 640 : 620)
                 .background(ConsoleSurface(accent: overlayAccent, opacity: 0.94))
                 .shadow(color: overlayAccent.opacity(0.2), radius: 30)
                 if isTutorial { Spacer().frame(height: 34) }
@@ -1689,6 +1705,140 @@ private struct OverlayMetric: View {
         .frame(maxWidth: .infinity)
         .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 7))
         .overlay(RoundedRectangle(cornerRadius: 7).stroke(.white.opacity(0.09)))
+    }
+}
+
+struct TutorialInstructionPrompt: Equatable {
+    let route: String
+    let systemImage: String
+    let command: String
+    let detail: String
+}
+
+enum TutorialInstructionPresentation {
+    static func prompt(step: Int, profile: ActiveInputProfile, bindings: InputBindings) -> TutorialInstructionPrompt {
+        let step = min(max(step, 0), 2)
+        let detail = [
+            "Move the interceptor across the flight lane.",
+            "Fire the primary array.",
+            "Deploy beneath rising salvage.",
+        ][step]
+
+        switch profile {
+        case .keyboard:
+            return TutorialInstructionPrompt(
+                route: "KEYBOARD",
+                systemImage: "keyboard",
+                command: keyboardCommand(step: step, bindings: bindings),
+                detail: detail
+            )
+        case .mouseKeyboard:
+            return TutorialInstructionPrompt(
+                route: "POINTER + KEYS",
+                systemImage: "cursorarrow.motionlines",
+                command: pointerCommand(step: step, bindings: bindings),
+                detail: detail
+            )
+        case .extendedGamepad:
+            return TutorialInstructionPrompt(
+                route: "GAMEPAD",
+                systemImage: "gamecontroller.fill",
+                command: gamepadCommand(step: step, bindings: bindings),
+                detail: detail
+            )
+        }
+    }
+
+    private static func keyboardCommand(step: Int, bindings: InputBindings) -> String {
+        switch step {
+        case 0:
+            return joinedCommands([
+                directionalPair(bindings.keyboard[.moveLeft], bindings.keyboard[.moveRight]),
+                directionalPair(bindings.keyboardAlternates[.moveLeft], bindings.keyboardAlternates[.moveRight]),
+            ])
+        case 1: return actionCommand(.fire, primary: bindings.keyboard, alternate: bindings.keyboardAlternates)
+        default: return actionCommand(.claw, primary: bindings.keyboard, alternate: bindings.keyboardAlternates)
+        }
+    }
+
+    private static func pointerCommand(step: Int, bindings: InputBindings) -> String {
+        switch step {
+        case 0: return "MOVE POINTER"
+        case 1: return joinedCommands(["LEFT CLICK", actionCommand(.fire, primary: bindings.keyboard, alternate: bindings.keyboardAlternates)])
+        default: return joinedCommands(["RIGHT CLICK", actionCommand(.claw, primary: bindings.keyboard, alternate: bindings.keyboardAlternates)])
+        }
+    }
+
+    private static func gamepadCommand(step: Int, bindings: InputBindings) -> String {
+        switch step {
+        case 0:
+            return joinedCommands([
+                directionalPair(bindings.gamepad[.moveLeft], bindings.gamepad[.moveRight]),
+                directionalPair(bindings.gamepadAlternates[.moveLeft], bindings.gamepadAlternates[.moveRight]),
+            ])
+        case 1: return actionCommand(.fire, primary: bindings.gamepad, alternate: bindings.gamepadAlternates)
+        default: return actionCommand(.claw, primary: bindings.gamepad, alternate: bindings.gamepadAlternates)
+        }
+    }
+
+    private static func actionCommand<Value: CustomStringConvertible>(
+        _ action: GameAction,
+        primary: [GameAction: Value],
+        alternate: [GameAction: Value]
+    ) -> String {
+        joinedCommands([primary[action]?.description.uppercased(), alternate[action]?.description.uppercased()])
+    }
+
+    private static func directionalPair<Value: CustomStringConvertible>(_ left: Value?, _ right: Value?) -> String? {
+        let left = left?.description.uppercased()
+        let right = right?.description.uppercased()
+        switch (left, right) {
+        case ("LEFT STICK ←", "LEFT STICK →"): return "LEFT STICK ← / →"
+        case ("D-PAD ←", "D-PAD →"): return "D-PAD ← / →"
+        case let (left?, right?): return "\(left) / \(right)"
+        case let (left?, nil): return left
+        case let (nil, right?): return right
+        default: return nil
+        }
+    }
+
+    private static func joinedCommands(_ commands: [String?]) -> String {
+        var seen = Set<String>()
+        let unique = commands.compactMap { command -> String? in
+            guard let command, !command.isEmpty, seen.insert(command).inserted else { return nil }
+            return command
+        }
+        return unique.isEmpty ? "UNBOUND" : unique.joined(separator: "  •  ")
+    }
+}
+
+extension KeyboardKey: CustomStringConvertible {
+    var description: String { displayName }
+}
+
+extension GamepadButton: CustomStringConvertible {
+    var description: String { displayName }
+}
+
+private struct TutorialInputRouteBadge: View {
+    let prompt: TutorialInstructionPrompt
+
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: prompt.systemImage)
+                .accessibilityHidden(true)
+            Text(prompt.route)
+                .accessibilityLabel(prompt.route)
+                .accessibilityIdentifier("tutorial-input-route")
+        }
+            .font(.system(size: 8, weight: .black, design: .monospaced))
+            .tracking(0.7)
+            .foregroundStyle(.orange)
+            .lineLimit(1)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 5)
+            .background(.orange.opacity(0.08), in: Capsule())
+            .overlay(Capsule().stroke(.orange.opacity(0.38)))
     }
 }
 

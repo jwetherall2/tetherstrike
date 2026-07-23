@@ -4,6 +4,7 @@
 
 - Complete original 99-wave offline campaign across six illustrated sectors.
 - The opening movement, fire, and tether tutorial now holds wave-one combat at its authored initial state while the player reads; the real wave begins only after the systems check, preventing enemies from damaging a first-time player during onboarding.
+- Tutorial prompts now show one explicit active-input badge and resolve their command line from the current primary/alternate bindings. Keyboard, pointer-plus-key, and gamepad routes therefore remain accurate after remapping or device handoff instead of listing every default control at once; deterministic 960×600 and 1440×900 captures cover the responsive panel, with pure policy coverage for custom keyboard and gamepad layouts.
 - Rookie, Pilot, and Ace modes with separate local top-ten score tables.
 - Difficulty-specific ending cards unlock after completion and remain visible from Scores.
 - Four-tier primary weapon, missiles, bombs, regenerating shield, combo scoring, and the risk/reward tether-claw salvage mechanic.

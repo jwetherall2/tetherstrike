@@ -12,6 +12,7 @@ final class UITestContract: XCTestCase {
         try requireNativeUITestTarget()
         continueAfterFailure = false
         let app = try application(saveName: "first-launch")
+        defer { if app.state != .notRunning { terminateAndWait(app) } }
         app.launch()
         app.activate()
         let continueButton = app.buttons["Continue"]
@@ -38,13 +39,23 @@ final class UITestContract: XCTestCase {
         app.buttons["Begin"].click()
         XCTAssertTrue(app.staticTexts["MOVE"].waitForExistence(timeout: 10))
         XCTAssertTrue(hudText(in: app, containing: "SHIELD  100").waitForExistence(timeout: 10))
+        let tutorialRoute = app.staticTexts["tutorial-input-route"]
+        let tutorialCommand = app.staticTexts["tutorial-command"]
+        XCTAssertTrue(tutorialRoute.waitForExistence(timeout: 10))
+        XCTAssertTrue(tutorialCommand.waitForExistence(timeout: 10))
+        XCTAssertEqual(tutorialRoute.value as? String, "KEYBOARD")
+        XCTAssertEqual(tutorialCommand.value as? String, "A / D  •  ← / →")
         attach(app, name: "hud-tutorial")
         app.typeKey(.rightArrow, modifierFlags: [])
         XCTAssertTrue(app.staticTexts["FIRE"].waitForExistence(timeout: 10))
+        XCTAssertEqual(tutorialRoute.value as? String, "KEYBOARD")
+        XCTAssertEqual(tutorialCommand.value as? String, "SPACE")
         let arenaInput = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.78))
         arenaInput.press(forDuration: 0.5)
         let tetherPrompt = app.staticTexts["DEPLOY TETHER"]
         XCTAssertTrue(tetherPrompt.waitForExistence(timeout: 10))
+        XCTAssertEqual(tutorialRoute.value as? String, "POINTER + KEYS")
+        XCTAssertEqual(tutorialCommand.value as? String, "RIGHT CLICK  •  SHIFT")
         attach(app, name: "hud-mouse-move-and-fire")
         arenaInput.rightClick()
         XCTAssertTrue(tetherPrompt.waitForNonExistence(timeout: 10))
@@ -129,6 +140,7 @@ final class UITestContract: XCTestCase {
         try requireNativeUITestTarget()
         continueAfterFailure = false
         let app = try application(saveName: "fullscreen")
+        defer { if app.state != .notRunning { terminateAndWait(app) } }
         app.launchEnvironment["TETHERSTRIKE_UI_FIXTURE"] = "pause"
         app.launch()
         app.activate()
