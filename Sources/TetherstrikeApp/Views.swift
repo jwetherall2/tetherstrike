@@ -6,8 +6,14 @@ enum InterfaceMotion {
         reducedFlashing || systemReducedMotion
     }
 
-    static func screenTransitionDuration(reducedFlashing: Bool) -> Double {
-        reducedFlashing ? 0.12 : 0.28
+    static func screenTransitionDuration(reducedFlashing: Bool, campaignCompleted: Bool = false) -> Double {
+        if campaignCompleted { return reducedFlashing ? 0.14 : 0.42 }
+        return reducedFlashing ? 0.12 : 0.28
+    }
+
+    static func screenTransitionOpacity(reducedFlashing: Bool, campaignCompleted: Bool = false) -> Double {
+        if campaignCompleted { return reducedFlashing ? 0.24 : 0.50 }
+        return reducedFlashing ? 0.22 : 0.44
     }
 
     static func ambientSweepDuration(reducedFlashing: Bool, systemReducedMotion: Bool) -> Double? {
@@ -22,6 +28,7 @@ struct RootView: View {
     private let interfaceMotionEnabled: Bool
     @State private var transitionOpacity = 0.0
     @State private var transitionProgress = 1.2
+    @State private var campaignCompletionTransition = false
 
     init(model: GameModel, interfaceMotionEnabled: Bool = true) {
         self.model = model
@@ -51,7 +58,8 @@ struct RootView: View {
             ScreenTransitionWash(
                 opacity: transitionOpacity,
                 progress: transitionProgress,
-                reducedFlashing: reducedPresentation
+                reducedFlashing: reducedPresentation,
+                campaignCompletion: campaignCompletionTransition
             )
             if let error = model.startupError { NoticeOverlay(title: "Content Error", message: error, input: model.input, dismiss: { model.startupError = nil }) }
             else if let notice = model.saveNotice { NoticeOverlay(title: "Save Notice", message: notice, input: model.input, dismiss: { model.saveNotice = nil }) }
@@ -59,15 +67,27 @@ struct RootView: View {
         .frame(minWidth: 960, minHeight: 600)
         .foregroundStyle(.white)
         .tint(.cyan)
-        .onChange(of: model.screen) { _, _ in
+        .onChange(of: model.screen) { _, newScreen in
             guard interfaceMotionEnabled else {
                 transitionOpacity = 0
                 transitionProgress = 1.2
+                campaignCompletionTransition = false
                 return
             }
-            transitionOpacity = reducedPresentation ? 0.22 : 0.44
+            if case .ending = newScreen {
+                campaignCompletionTransition = true
+            } else {
+                campaignCompletionTransition = false
+            }
+            transitionOpacity = InterfaceMotion.screenTransitionOpacity(
+                reducedFlashing: reducedPresentation,
+                campaignCompleted: campaignCompletionTransition
+            )
             transitionProgress = -0.2
-            withAnimation(.easeOut(duration: InterfaceMotion.screenTransitionDuration(reducedFlashing: reducedPresentation))) {
+            withAnimation(.easeOut(duration: InterfaceMotion.screenTransitionDuration(
+                reducedFlashing: reducedPresentation,
+                campaignCompleted: campaignCompletionTransition
+            ))) {
                 transitionOpacity = 0
                 transitionProgress = 1.2
             }
@@ -90,10 +110,11 @@ struct RootView: View {
     }
 }
 
-private struct ScreenTransitionWash: View {
+struct ScreenTransitionWash: View {
     let opacity: Double
     let progress: Double
     let reducedFlashing: Bool
+    let campaignCompletion: Bool
 
     var body: some View {
         GeometryReader { proxy in
@@ -101,13 +122,16 @@ private struct ScreenTransitionWash: View {
                 Color.black.opacity(opacity)
                 if !reducedFlashing {
                     LinearGradient(
-                        colors: [.clear, .cyan.opacity(opacity * 0.55), .orange.opacity(opacity * 0.34), .clear],
+                        colors: campaignCompletion
+                            ? [.clear, .cyan.opacity(opacity * 0.62), .white.opacity(opacity * 0.68), .orange.opacity(opacity * 0.5), .clear]
+                            : [.clear, .cyan.opacity(opacity * 0.55), .orange.opacity(opacity * 0.34), .clear],
                         startPoint: .leading,
                         endPoint: .trailing
                     )
-                    .frame(width: 170)
+                    .frame(width: campaignCompletion ? 240 : 170)
                     .rotationEffect(.degrees(-8))
                     .offset(x: (proxy.size.width + 340) * progress - proxy.size.width * 0.5)
+                    .blendMode(campaignCompletion ? .screen : .normal)
                 }
             }
         }
@@ -1116,21 +1140,35 @@ private struct EndingView: View {
     let score: Int
     var body: some View {
         Panel(title: "The Last Vector Is Silent", eyebrow: "CAMPAIGN COMPLETE / FRONTIER SIGNAL RESTORED") {
-            ZStack(alignment: .bottomLeading) {
-                ProjectArtwork(name: "ending")
-                LinearGradient(colors: [.clear, .black.opacity(0.86)], startPoint: .center, endPoint: .bottom)
-                HStack(alignment: .bottom) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text("MISSION RESULT").font(.caption2.monospaced().weight(.bold)).foregroundStyle(.cyan)
-                        Text("\(difficulty.displayName.uppercased()) COMPLETE")
-                            .font(.title2.monospaced().weight(.black))
+            GeometryReader { proxy in
+                ZStack(alignment: .bottomLeading) {
+                    ProjectArtwork(name: "ending")
+                        .frame(width: proxy.size.width, height: proxy.size.height)
+                        .clipped()
+                    LinearGradient(colors: [.clear, .black.opacity(0.9)], startPoint: .center, endPoint: .bottom)
+                    HStack(alignment: .bottom) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("MISSION RESULT")
+                                .font(.caption2.monospaced().weight(.bold))
+                                .foregroundStyle(.cyan)
+                            Text("\(difficulty.displayName.uppercased()) COMPLETE")
+                                .font(.title2.monospaced().weight(.black))
+                        }
+                        Spacer()
+                        VStack(alignment: .trailing, spacing: 4) {
+                            Text("FINAL SCORE")
+                                .font(.caption2.monospaced().weight(.bold))
+                                .foregroundStyle(.orange)
+                            Text(String(format: "%09lld", Int64(score)))
+                                .font(.title.monospacedDigit().weight(.black))
+                                .foregroundStyle(.white)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("ending-final-score")
                     }
-                    Spacer()
-                    Text(String(format: "%09lld", Int64(score)))
-                        .font(.title.monospacedDigit().weight(.black))
-                        .foregroundStyle(.orange)
+                    .padding(22)
+                    .frame(width: proxy.size.width)
                 }
-                .padding(22)
             }
             .frame(maxWidth: 760)
             .frame(height: 220)

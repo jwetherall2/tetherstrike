@@ -488,8 +488,6 @@ private final class SnapshotRenderer {
             case .checkpoint:
                 pulseRail(leftAlertEdge, color: .systemGreen)
                 pulseRail(rightAlertEdge, color: .systemGreen)
-            case .campaignCompleted:
-                makeExplosion(at: .init(x: 720, y: 520), large: true)
             default: break
             }
         }

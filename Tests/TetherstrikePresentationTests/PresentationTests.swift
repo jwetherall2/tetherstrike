@@ -316,6 +316,21 @@ final class PresentationTests: XCTestCase {
     }
 
     @MainActor
+    func testCampaignCompletionLeavesCelebrationToEndingTransition() throws {
+        let game = try GameSimulation(catalog: ContentLoader.bundled(), difficulty: .pilot, seed: 0x45_4E_44)
+        let driver = HUDLayoutDriver(snapshot: game.snapshot(), events: [.campaignCompleted(score: 987_650)])
+        let view = SKView(frame: .init(x: 0, y: 0, width: 960, height: 600))
+        let scene = TetherstrikeScene()
+        scene.driver = driver
+        view.presentScene(scene)
+        scene.update(0)
+
+        XCTAssertNil(scene.childNode(withName: "//explosion-blast"))
+        XCTAssertNil(scene.childNode(withName: "//explosion-debris"))
+        XCTAssertTrue(scene["//explosion-spark"].isEmpty)
+    }
+
+    @MainActor
     func testShieldHitSurfacesBoundedNonColorDamageMagnitude() throws {
         let game = try GameSimulation(catalog: ContentLoader.bundled(), difficulty: .ace, seed: 0x53_48_4C_44)
         let driver = HUDLayoutDriver(snapshot: game.snapshot(), events: [.shieldHit(amount: 25)])

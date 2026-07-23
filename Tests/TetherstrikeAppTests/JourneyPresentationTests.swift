@@ -15,6 +15,19 @@ final class JourneyPresentationTests: XCTestCase {
         XCTAssertLessThanOrEqual(normal, 0.3)
     }
 
+    func testCampaignCompletionTransitionIsDistinctAndReducedMotionSafe() {
+        let generic = InterfaceMotion.screenTransitionDuration(reducedFlashing: false)
+        let completion = InterfaceMotion.screenTransitionDuration(reducedFlashing: false, campaignCompleted: true)
+        let reduced = InterfaceMotion.screenTransitionDuration(reducedFlashing: true, campaignCompleted: true)
+        XCTAssertEqual(completion, 0.42)
+        XCTAssertGreaterThan(completion, generic)
+        XCTAssertEqual(reduced, 0.14)
+        XCTAssertLessThan(reduced, completion)
+        XCTAssertLessThanOrEqual(completion, 0.45)
+        XCTAssertEqual(InterfaceMotion.screenTransitionOpacity(reducedFlashing: false, campaignCompleted: true), 0.50)
+        XCTAssertEqual(InterfaceMotion.screenTransitionOpacity(reducedFlashing: true, campaignCompleted: true), 0.24)
+    }
+
     func testAmbientSweepIsSlowAndRespectsMotionPreferences() {
         XCTAssertFalse(InterfaceMotion.usesReducedPresentation(reducedFlashing: false, systemReducedMotion: false))
         XCTAssertTrue(InterfaceMotion.usesReducedPresentation(reducedFlashing: true, systemReducedMotion: false))
@@ -85,6 +98,19 @@ final class JourneyPresentationTests: XCTestCase {
         model.screen = .ending(.pilot, 987_650)
         model.overlay = nil
         try capture(name: "ending-960x600", model: model, size: .init(width: 960, height: 600))
+        try capture(
+            name: "ending-transition-960x600",
+            size: .init(width: 960, height: 600),
+            view: ZStack {
+                RootView(model: model, interfaceMotionEnabled: false)
+                ScreenTransitionWash(
+                    opacity: InterfaceMotion.screenTransitionOpacity(reducedFlashing: false, campaignCompleted: true),
+                    progress: 0.45,
+                    reducedFlashing: false,
+                    campaignCompletion: true
+                )
+            }
+        )
     }
 
     @MainActor
@@ -103,7 +129,12 @@ final class JourneyPresentationTests: XCTestCase {
 
     @MainActor
     private func capture(name: String, model: GameModel, size: NSSize) throws {
-        let host = NSHostingView(rootView: RootView(model: model, interfaceMotionEnabled: false))
+        try capture(name: name, size: size, view: RootView(model: model, interfaceMotionEnabled: false))
+    }
+
+    @MainActor
+    private func capture<Content: View>(name: String, size: NSSize, view: Content) throws {
+        let host = NSHostingView(rootView: view)
         host.wantsLayer = true
         host.frame = .init(origin: .zero, size: size)
         host.layoutSubtreeIfNeeded()
