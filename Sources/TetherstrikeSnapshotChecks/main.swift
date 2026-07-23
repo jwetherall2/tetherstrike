@@ -253,6 +253,10 @@ func runSnapshotChecks() throws {
     _ = try autoreleasepool {
         try writeSnapshot(name: "boss-1440x900", size: .init(width: 1_440, height: 900), driver: bossDriver, output: output)
     }
+    let phaseChangeDriver = StaticDriver(snapshot: boss.snapshot(), events: [.bossPhaseChanged(id: "snapshot-boss", phase: 1)])
+    _ = try autoreleasepool {
+        try writeSnapshot(name: "boss-phase-960x600", size: .init(width: 960, height: 600), driver: phaseChangeDriver, output: output)
+    }
 
     var stress = try GameSimulation(catalog: catalog, difficulty: .ace, seed: 0x250)
     for index in 0..<250 {
@@ -284,7 +288,7 @@ func runSnapshotChecks() throws {
         throw SnapshotFailure(description: String(format: "presentation qualification exceeded the 500 MB steady-state memory target: %.1f MB", Double(residentBytes) / 1_048_576))
     }
 
-    print(String(format: "PASS: twelve SpriteKit snapshots at 960×600/1440×900; normal %.2f ms, 250-projectile readback %.2f ms; presentation update %.3f ms average, %.3f ms p99, %.3f ms maximum; %.1f MB resident memory", normalTime, stressTime, presentationTiming.averageMilliseconds, presentationTiming.percentile99Milliseconds, presentationTiming.maximumMilliseconds, Double(residentBytes) / 1_048_576))
+    print(String(format: "PASS: thirteen SpriteKit snapshots at 960×600/1440×900; normal %.2f ms, 250-projectile readback %.2f ms; presentation update %.3f ms average, %.3f ms p99, %.3f ms maximum; %.1f MB resident memory", normalTime, stressTime, presentationTiming.averageMilliseconds, presentationTiming.percentile99Milliseconds, presentationTiming.maximumMilliseconds, Double(residentBytes) / 1_048_576))
     print("Snapshots: \(output.path)")
 }
 

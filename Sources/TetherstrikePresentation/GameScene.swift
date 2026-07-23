@@ -464,11 +464,21 @@ private final class SnapshotRenderer {
                 shake(scene: scene, amount: 18)
             case .bossPhaseChanged(_, let phase):
                 pulseRail(rightAlertEdge, color: .systemPink)
-                makeArenaCallout("BOSS PHASE \(phase + 1)", color: .systemPink, y: 700)
+                makeMajorAnnouncement(
+                    "BOSS PHASE \(phase + 1)",
+                    symbol: "◇",
+                    subtitle: "PATTERN SHIFT",
+                    color: .systemPink
+                )
                 shake(scene: scene, amount: 7)
             case .waveCompleted(let wave):
                 pulseRail(rightAlertEdge, color: .cyan)
-                makeArenaCallout("WAVE \(wave) CLEAR", color: .cyan, y: 620)
+                makeMajorAnnouncement(
+                    "WAVE \(wave) CLEAR",
+                    symbol: "✓",
+                    subtitle: "NODE SECURED",
+                    color: .cyan
+                )
             case .checkpoint:
                 pulseRail(leftAlertEdge, color: .systemGreen)
                 pulseRail(rightAlertEdge, color: .systemGreen)
@@ -967,6 +977,68 @@ private final class SnapshotRenderer {
             .group([.moveBy(x: 0, y: rise, duration: duration), .sequence([.wait(forDuration: duration * 0.45), .fadeOut(withDuration: duration * 0.55)])]),
             .removeFromParent()
         ]))
+    }
+
+    private func makeMajorAnnouncement(
+        _ text: String,
+        symbol: String,
+        subtitle: String,
+        color: SKColor
+    ) {
+        effects.childNode(withName: "major-announcement")?.removeFromParent()
+        let reduced = settings.reducedFlashing
+        let announcement = SKNode()
+        announcement.name = "major-announcement"
+        announcement.position = .init(x: 720, y: 560)
+        announcement.zPosition = 92
+        announcement.alpha = reduced ? 0.78 : 0.96
+        effects.addChild(announcement)
+
+        let plate = SKShapeNode(rectOf: .init(width: 320, height: 62), cornerRadius: 8)
+        plate.name = "major-announcement-plate"
+        plate.fillColor = .black.withAlphaComponent(reduced ? 0.76 : 0.86)
+        plate.strokeColor = settings.highContrastProjectiles ? .white : color
+        plate.lineWidth = reduced ? 1.5 : 2
+        plate.zPosition = 0
+        announcement.addChild(plate)
+
+        let title = SKLabelNode(fontNamed: "Menlo-Bold")
+        title.name = "major-announcement-title"
+        title.text = "\(symbol)  \(text)"
+        title.fontSize = 20
+        title.fontColor = .white
+        title.horizontalAlignmentMode = .center
+        title.verticalAlignmentMode = .center
+        title.position = .init(x: 0, y: 9)
+        title.zPosition = 1
+        announcement.addChild(title)
+
+        let detail = SKLabelNode(fontNamed: "Menlo-Bold")
+        detail.name = "major-announcement-subtitle"
+        detail.text = subtitle
+        detail.fontSize = 10
+        detail.fontColor = settings.highContrastProjectiles ? .white.withAlphaComponent(0.82) : color.withAlphaComponent(0.92)
+        detail.horizontalAlignmentMode = .center
+        detail.verticalAlignmentMode = .center
+        detail.position = .init(x: 0, y: -16)
+        detail.zPosition = 1
+        announcement.addChild(detail)
+
+        if reduced {
+            announcement.run(.sequence([
+                .wait(forDuration: 0.28),
+                .fadeOut(withDuration: 0.32),
+                .removeFromParent(),
+            ]))
+        } else {
+            announcement.setScale(0.94)
+            announcement.run(.sequence([
+                .scale(to: 1, duration: 0.12),
+                .wait(forDuration: 0.42),
+                .group([.moveBy(x: 0, y: 6, duration: 0.3), .fadeOut(withDuration: 0.3)]),
+                .removeFromParent(),
+            ]))
+        }
     }
 
     private func makeExplosion(at position: CGPoint, large: Bool = false) {

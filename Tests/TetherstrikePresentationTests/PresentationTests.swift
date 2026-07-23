@@ -373,6 +373,59 @@ final class PresentationTests: XCTestCase {
     }
 
     @MainActor
+    func testMajorAnnouncementsUseAuthoredAccessibleBannerTiming() throws {
+        let game = try GameSimulation(catalog: ContentLoader.bundled(), difficulty: .ace, seed: 0x41_4E_4E_43)
+        let snapshot = game.snapshot()
+        let driver = HUDLayoutDriver(snapshot: snapshot, events: [.bossPhaseChanged(id: "test-boss", phase: 1)])
+        let view = SKView(frame: .init(x: 0, y: 0, width: 960, height: 600))
+        let scene = TetherstrikeScene()
+        scene.driver = driver
+        view.presentScene(scene)
+        scene.update(0)
+
+        let announcement = try XCTUnwrap(scene.childNode(withName: "//major-announcement"))
+        let title = try XCTUnwrap(announcement.childNode(withName: "major-announcement-title") as? SKLabelNode)
+        let subtitle = try XCTUnwrap(announcement.childNode(withName: "major-announcement-subtitle") as? SKLabelNode)
+        XCTAssertEqual(title.text, "◇  BOSS PHASE 2")
+        XCTAssertEqual(subtitle.text, "PATTERN SHIFT")
+        XCTAssertEqual(announcement.xScale, 0.94, accuracy: 0.001)
+        XCTAssertTrue(announcement.hasActions())
+        XCTAssertTrue(CGRect(x: Arena.minX, y: Arena.minY, width: Arena.maxX - Arena.minX, height: Arena.maxY - Arena.minY).contains(announcement.calculateAccumulatedFrame()))
+        XCTAssertFalse(scene["//arena-callout"].compactMap { $0 as? SKLabelNode }.contains { $0.text?.contains("BOSS PHASE") == true })
+
+        let reducedDriver = HUDLayoutDriver(snapshot: snapshot, events: [.bossPhaseChanged(id: "test-boss", phase: 2)])
+        reducedDriver.presentationSettings = .init(highContrastProjectiles: true, reducedFlashing: true, screenShake: 0)
+        let reducedView = SKView(frame: .init(x: 0, y: 0, width: 960, height: 600))
+        let reducedScene = TetherstrikeScene()
+        reducedScene.driver = reducedDriver
+        reducedView.presentScene(reducedScene)
+        reducedScene.update(0)
+
+        let reducedAnnouncement = try XCTUnwrap(reducedScene.childNode(withName: "//major-announcement"))
+        XCTAssertEqual(reducedAnnouncement.xScale, 1, accuracy: 0.001)
+        XCTAssertLessThanOrEqual(reducedAnnouncement.alpha, 0.781)
+        XCTAssertTrue(reducedAnnouncement.hasActions())
+        let reducedPlate = try XCTUnwrap(reducedAnnouncement.childNode(withName: "major-announcement-plate") as? SKShapeNode)
+        XCTAssertEqual(reducedPlate.lineWidth, 1.5)
+        let plateStroke = try XCTUnwrap(reducedPlate.strokeColor.usingColorSpace(.sRGB))
+        XCTAssertGreaterThan(plateStroke.redComponent, 0.95)
+        XCTAssertGreaterThan(plateStroke.greenComponent, 0.95)
+        XCTAssertGreaterThan(plateStroke.blueComponent, 0.95)
+        let reducedTitle = try XCTUnwrap(reducedAnnouncement.childNode(withName: "major-announcement-title") as? SKLabelNode)
+        XCTAssertEqual(reducedTitle.text, "◇  BOSS PHASE 3")
+
+        let waveDriver = HUDLayoutDriver(snapshot: snapshot, events: [.waveCompleted(49)])
+        let waveView = SKView(frame: .init(x: 0, y: 0, width: 960, height: 600))
+        let waveScene = TetherstrikeScene()
+        waveScene.driver = waveDriver
+        waveView.presentScene(waveScene)
+        waveScene.update(0)
+        let waveAnnouncement = try XCTUnwrap(waveScene.childNode(withName: "//major-announcement"))
+        XCTAssertEqual((waveAnnouncement.childNode(withName: "major-announcement-title") as? SKLabelNode)?.text, "✓  WAVE 49 CLEAR")
+        XCTAssertEqual((waveAnnouncement.childNode(withName: "major-announcement-subtitle") as? SKLabelNode)?.text, "NODE SECURED")
+    }
+
+    @MainActor
     private func label(_ key: String, in scene: SKScene) throws -> SKLabelNode {
         try XCTUnwrap(scene.childNode(withName: "//hud-label-\(key)") as? SKLabelNode)
     }
