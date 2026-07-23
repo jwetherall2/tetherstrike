@@ -2,13 +2,23 @@ import SwiftUI
 import TetherstrikeCore
 
 enum InterfaceMotion {
+    static func usesReducedPresentation(reducedFlashing: Bool, systemReducedMotion: Bool) -> Bool {
+        reducedFlashing || systemReducedMotion
+    }
+
     static func screenTransitionDuration(reducedFlashing: Bool) -> Double {
         reducedFlashing ? 0.12 : 0.28
+    }
+
+    static func ambientSweepDuration(reducedFlashing: Bool, systemReducedMotion: Bool) -> Double? {
+        guard !reducedFlashing, !systemReducedMotion else { return nil }
+        return 18
     }
 }
 
 struct RootView: View {
     @ObservedObject var model: GameModel
+    @Environment(\.accessibilityReduceMotion) private var systemReducedMotion
     private let interfaceMotionEnabled: Bool
     @State private var transitionOpacity = 0.0
     @State private var transitionProgress = 1.2
@@ -20,7 +30,11 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
-            InterfaceBackdrop(artwork: backdropArtwork)
+            InterfaceBackdrop(
+                artwork: backdropArtwork,
+                motionEnabled: interfaceMotionEnabled && model.screen != .gameplay,
+                reducedFlashing: model.settings.reducedFlashing
+            )
             Group {
                 switch model.screen {
                 case .disclaimer: DisclaimerView(model: model)
@@ -37,7 +51,7 @@ struct RootView: View {
             ScreenTransitionWash(
                 opacity: transitionOpacity,
                 progress: transitionProgress,
-                reducedFlashing: model.settings.reducedFlashing
+                reducedFlashing: reducedPresentation
             )
             if let error = model.startupError { NoticeOverlay(title: "Content Error", message: error, input: model.input, dismiss: { model.startupError = nil }) }
             else if let notice = model.saveNotice { NoticeOverlay(title: "Save Notice", message: notice, input: model.input, dismiss: { model.saveNotice = nil }) }
@@ -51,13 +65,20 @@ struct RootView: View {
                 transitionProgress = 1.2
                 return
             }
-            transitionOpacity = model.settings.reducedFlashing ? 0.22 : 0.44
+            transitionOpacity = reducedPresentation ? 0.22 : 0.44
             transitionProgress = -0.2
-            withAnimation(.easeOut(duration: InterfaceMotion.screenTransitionDuration(reducedFlashing: model.settings.reducedFlashing))) {
+            withAnimation(.easeOut(duration: InterfaceMotion.screenTransitionDuration(reducedFlashing: reducedPresentation))) {
                 transitionOpacity = 0
                 transitionProgress = 1.2
             }
         }
+    }
+
+    private var reducedPresentation: Bool {
+        InterfaceMotion.usesReducedPresentation(
+            reducedFlashing: model.settings.reducedFlashing,
+            systemReducedMotion: systemReducedMotion
+        )
     }
 
     private var backdropArtwork: String? {
@@ -1273,6 +1294,8 @@ private struct VolumeRow: View {
 
 private struct InterfaceBackdrop: View {
     let artwork: String?
+    let motionEnabled: Bool
+    let reducedFlashing: Bool
 
     var body: some View {
         ZStack {
@@ -1319,11 +1342,70 @@ private struct InterfaceBackdrop: View {
                 context.stroke(scanlines, with: .color(.black.opacity(0.07)), lineWidth: 1)
             }
             .allowsHitTesting(false)
+            AmbientInterfaceSweep(motionEnabled: motionEnabled, reducedFlashing: reducedFlashing)
             RadialGradient(colors: [.clear, .black.opacity(0.64)], center: .center, startRadius: 180, endRadius: 850)
                 .ignoresSafeArea()
                 .allowsHitTesting(false)
         }
         .ignoresSafeArea()
+    }
+}
+
+private struct AmbientInterfaceSweep: View {
+    let motionEnabled: Bool
+    let reducedFlashing: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var systemReducedMotion
+    @State private var progress: CGFloat = 0
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack {
+                LinearGradient(
+                    colors: [
+                        .clear,
+                        .cyan.opacity(reducedFlashing ? 0.012 : 0.026),
+                        .white.opacity(reducedFlashing ? 0.008 : 0.018),
+                        .orange.opacity(reducedFlashing ? 0.008 : 0.016),
+                        .clear,
+                    ],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+                .frame(width: max(120, proxy.size.width * 0.14), height: proxy.size.height * 1.24)
+                .rotationEffect(.degrees(-8))
+                .offset(x: progress * (proxy.size.width * 0.72 + 120))
+
+                Rectangle()
+                    .fill(.cyan.opacity(reducedFlashing ? 0.012 : 0.042))
+                    .frame(width: 1, height: proxy.size.height * 1.12)
+                    .rotationEffect(.degrees(-8))
+                    .offset(x: progress * (proxy.size.width * 0.72 + 120))
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onAppear(perform: restartMotion)
+        .onChange(of: motionEnabled) { _, _ in restartMotion() }
+        .onChange(of: reducedFlashing) { _, _ in restartMotion() }
+        .onChange(of: systemReducedMotion) { _, _ in restartMotion() }
+    }
+
+    private func restartMotion() {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { progress = 0 }
+
+        guard motionEnabled,
+              let duration = InterfaceMotion.ambientSweepDuration(
+                reducedFlashing: reducedFlashing,
+                systemReducedMotion: systemReducedMotion
+              ) else { return }
+
+        withTransaction(transaction) { progress = -1 }
+        withAnimation(.linear(duration: duration).repeatForever(autoreverses: false)) {
+            progress = 1
+        }
     }
 }
 

@@ -15,6 +15,19 @@ final class JourneyPresentationTests: XCTestCase {
         XCTAssertLessThanOrEqual(normal, 0.3)
     }
 
+    func testAmbientSweepIsSlowAndRespectsMotionPreferences() {
+        XCTAssertFalse(InterfaceMotion.usesReducedPresentation(reducedFlashing: false, systemReducedMotion: false))
+        XCTAssertTrue(InterfaceMotion.usesReducedPresentation(reducedFlashing: true, systemReducedMotion: false))
+        XCTAssertTrue(InterfaceMotion.usesReducedPresentation(reducedFlashing: false, systemReducedMotion: true))
+        XCTAssertEqual(
+            InterfaceMotion.ambientSweepDuration(reducedFlashing: false, systemReducedMotion: false),
+            18
+        )
+        XCTAssertNil(InterfaceMotion.ambientSweepDuration(reducedFlashing: true, systemReducedMotion: false))
+        XCTAssertNil(InterfaceMotion.ambientSweepDuration(reducedFlashing: false, systemReducedMotion: true))
+        XCTAssertNil(InterfaceMotion.ambientSweepDuration(reducedFlashing: true, systemReducedMotion: true))
+    }
+
     @MainActor
     func testMajorJourneyScreensRenderAtMinimumSize() throws {
         let saveDirectory = FileManager.default.temporaryDirectory
