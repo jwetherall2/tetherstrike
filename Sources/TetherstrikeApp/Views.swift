@@ -1356,10 +1356,17 @@ private struct CreditsView: View {
                             .foregroundStyle(.cyan)
                     }
                     ConsoleSection(title: "PROVENANCE", icon: "checkmark.seal.fill", accent: .green) {
-                        Text("Original generated artwork was produced specifically for Tetherstrike and reviewed under the project’s originality checklist. Original audio is synthesized from project-local source recipes; no samples are used.")
-                            .font(.callout)
-                            .foregroundStyle(.white.opacity(0.74))
-                            .lineSpacing(2)
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(spacing: 8) {
+                                statusChip(label: "ART", value: "ORIGINAL", accent: .green)
+                                statusChip(label: "AUDIO", value: "SYNTHESIZED", accent: .cyan)
+                                statusChip(label: "CHECK", value: "VERIFIED", accent: .yellow)
+                            }
+                            Text("Original generated artwork was produced specifically for Tetherstrike and reviewed under the project’s originality checklist. Audio is synthesized from project-local source recipes; no samples are used.")
+                                .font(.callout)
+                                .foregroundStyle(.white.opacity(0.74))
+                                .lineSpacing(2)
+                        }
                     }
                 }
                 .frame(maxWidth: 500)
@@ -1407,6 +1414,23 @@ private struct CreditsView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func statusChip(label: String, value: String, accent: Color) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label)
+                .font(.system(size: 7, weight: .bold, design: .monospaced))
+                .tracking(0.9)
+                .foregroundStyle(accent.opacity(0.72))
+            Text(value)
+                .font(.system(size: 9, weight: .bold, design: .monospaced))
+                .tracking(0.6)
+                .foregroundStyle(.white.opacity(0.86))
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 8)
+        .background(.black.opacity(0.5), in: RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(accent.opacity(0.22)))
     }
 }
 
