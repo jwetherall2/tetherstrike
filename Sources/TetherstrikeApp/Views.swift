@@ -1876,7 +1876,7 @@ private struct OverlayMenuButtonStyle: ButtonStyle {
         configuration.label
             .font(.callout.monospaced().weight(.bold))
             .foregroundStyle(highlighted ? Color(red: 0.01, green: 0.05, blue: 0.12) : .cyan)
-            .frame(width: 280)
+            .frame(maxWidth: 280)
             .frame(minHeight: 38)
             .background(RoundedRectangle(cornerRadius: 8).fill(highlighted ? .white : .cyan.opacity(configuration.isPressed ? 0.22 : 0.07)))
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(.cyan.opacity(highlighted ? 1 : 0.35), lineWidth: highlighted ? 2 : 1))
