@@ -114,6 +114,44 @@ final class PresentationTests: XCTestCase {
     }
 
     @MainActor
+    func testPanelSectionHeadingsAreVisibleAndScopedToExpectedConsoles() throws {
+        let game = try GameSimulation(catalog: ContentLoader.bundled(), difficulty: .pilot, seed: 0x50_4C_41_4E)
+        let driver = HUDLayoutDriver(snapshot: game.snapshot())
+        let view = SKView(frame: .init(x: 0, y: 0, width: 960, height: 600))
+        let scene = TetherstrikeScene()
+        scene.driver = driver
+        view.presentScene(scene)
+        scene.update(0)
+
+        let sections: [(key: String, frame: CGRect)] = [
+            ("vessel", .init(x: 32, y: 678, width: 170, height: 164)),
+            ("tactical", .init(x: 32, y: 388, width: 170, height: 270)),
+            ("checkpoint", .init(x: 32, y: 70, width: 170, height: 298)),
+            ("mission", .init(x: 1_238, y: 616, width: 170, height: 226)),
+            ("score", .init(x: 1_238, y: 360, width: 170, height: 236)),
+            ("ordnance", .init(x: 1_238, y: 70, width: 170, height: 270))
+        ]
+        let expectedNames: [String: String] = [
+            "vessel": "VESSEL",
+            "tactical": "TACTICAL",
+            "checkpoint": "CHECKPOINT",
+            "mission": "MISSION",
+            "score": "SCORE",
+            "ordnance": "ORDNANCE"
+        ]
+        for section in sections {
+            let title = try XCTUnwrap(
+                scene.childNode(withName: "//hud-\(section.key)-panel-title") as? SKLabelNode,
+                "missing section title for \(section.key)"
+            )
+            XCTAssertEqual(title.text, expectedNames[section.key])
+            XCTAssertEqual(title.fontName, "Menlo-Bold")
+            XCTAssertTrue(section.frame.contains(title.calculateAccumulatedFrame()),
+                          "\(section.key) section title escaped the section panel")
+        }
+    }
+
+    @MainActor
     func testRailHUDSurfacesCampaignAndLiveSystemState() throws {
         let game = try GameSimulation(catalog: ContentLoader.bundled(), difficulty: .pilot, seed: 0x52_41_49_4C)
         var snapshot = game.snapshot()

@@ -749,8 +749,10 @@ private final class SnapshotRenderer {
     }
 
     private func makeConsoles(in parent: SKNode) {
+        struct HUDPanelMetadata { let frame: CGRect; let title: String; let titleKey: String; let accent: SKColor; let secondaryAccent: SKColor }
         for frame in [CGRect(x: 18, y: 26, width: 198, height: 848), CGRect(x: 1_224, y: 26, width: 198, height: 848)] {
             let node = SKShapeNode(rect: frame, cornerRadius: 18)
+            node.name = frame == CGRect(x: 18, y: 26, width: 198, height: 848) ? "hud-left-console-shell" : "hud-right-console-shell"
             node.fillColor = SKColor(calibratedRed: 0.012, green: 0.022, blue: 0.035, alpha: 0.98)
             node.strokeColor = SKColor(calibratedRed: 0.16, green: 0.55, blue: 0.65, alpha: 0.8)
             node.lineWidth = 3
@@ -791,15 +793,51 @@ private final class SnapshotRenderer {
         rightAlertEdge.fillColor = .clear; rightAlertEdge.strokeColor = .systemOrange; rightAlertEdge.lineWidth = 5; rightAlertEdge.alpha = 0; rightAlertEdge.zPosition = 62
         parent.addChild(rightAlertEdge)
 
-        for frame in [
-            CGRect(x: 32, y: 678, width: 170, height: 164),
-            CGRect(x: 32, y: 388, width: 170, height: 270),
-            CGRect(x: 32, y: 70, width: 170, height: 298),
-            CGRect(x: 1_238, y: 616, width: 170, height: 226),
-            CGRect(x: 1_238, y: 360, width: 170, height: 236),
-            CGRect(x: 1_238, y: 70, width: 170, height: 270)
+        for section in [
+            HUDPanelMetadata(
+                frame: .init(x: 32, y: 678, width: 170, height: 164),
+                title: "VESSEL",
+                titleKey: "vessel",
+                accent: .systemCyan,
+                secondaryAccent: .systemGreen
+            ),
+            HUDPanelMetadata(
+                frame: .init(x: 32, y: 388, width: 170, height: 270),
+                title: "TACTICAL",
+                titleKey: "tactical",
+                accent: .systemGreen,
+                secondaryAccent: .systemTeal
+            ),
+            HUDPanelMetadata(
+                frame: .init(x: 32, y: 70, width: 170, height: 298),
+                title: "CHECKPOINT",
+                titleKey: "checkpoint",
+                accent: .systemYellow,
+                secondaryAccent: .systemOrange
+            ),
+            HUDPanelMetadata(
+                frame: .init(x: 1_238, y: 616, width: 170, height: 226),
+                title: "MISSION",
+                titleKey: "mission",
+                accent: .systemOrange,
+                secondaryAccent: .systemYellow
+            ),
+            HUDPanelMetadata(
+                frame: .init(x: 1_238, y: 360, width: 170, height: 236),
+                title: "SCORE",
+                titleKey: "score",
+                accent: .systemOrange,
+                secondaryAccent: .systemPink
+            ),
+            HUDPanelMetadata(
+                frame: .init(x: 1_238, y: 70, width: 170, height: 270),
+                title: "ORDNANCE",
+                titleKey: "ordnance",
+                accent: .systemPink,
+                secondaryAccent: .systemCyan
+            )
         ] {
-            addRailPanel(frame, to: parent)
+            addRailPanel(section.frame, title: section.title, titleKey: section.titleKey, accent: section.accent, secondaryAccent: section.secondaryAccent, to: parent)
         }
 
         addLabel("leftHeader", text: "VESSEL SYSTEMS", at: .init(x: 117, y: 813), alignment: .center, size: 13, color: .white)
@@ -897,23 +935,81 @@ private final class SnapshotRenderer {
         }
     }
 
-    private func addRailPanel(_ frame: CGRect, to parent: SKNode) {
+    private func addRailPanel(
+        _ frame: CGRect,
+        title: String,
+        titleKey: String,
+        accent: SKColor,
+        secondaryAccent: SKColor,
+        to parent: SKNode
+    ) {
         let panel = SKShapeNode(rect: frame, cornerRadius: 10)
+        panel.name = "hud-\(titleKey)-panel"
         panel.fillColor = SKColor(calibratedRed: 0.018, green: 0.035, blue: 0.055, alpha: 0.88)
-        panel.strokeColor = .cyan.withAlphaComponent(0.18)
+        panel.strokeColor = accent.withAlphaComponent(0.26)
         panel.lineWidth = 1.5
         panel.zPosition = 58
         parent.addChild(panel)
-        let headerRule = SKShapeNode(rect: .init(x: frame.minX + 14, y: frame.maxY - 38, width: frame.width - 28, height: 1))
+        let titleNode = SKLabelNode(fontNamed: "Menlo-Bold")
+        titleNode.name = "hud-\(titleKey)-panel-title"
+        titleNode.text = title
+        titleNode.fontSize = 8
+        titleNode.fontColor = accent.withAlphaComponent(0.88)
+        titleNode.horizontalAlignmentMode = .left
+        titleNode.verticalAlignmentMode = .center
+        titleNode.position = CGPoint(x: frame.minX + 10, y: frame.maxY - 17)
+        parent.addChild(titleNode)
+        let titleCap = SKShapeNode(rect: .init(x: frame.minX + 10, y: frame.maxY - 26, width: 72, height: 1))
+        titleCap.fillColor = secondaryAccent.withAlphaComponent(0.62)
+        titleCap.strokeColor = .clear
+        titleCap.zPosition = 60
+        titleCap.name = "hud-\(titleKey)-panel-title-cap"
+        parent.addChild(titleCap)
+        let titleUnderline = SKShapeNode(rect: .init(x: frame.minX + 10, y: frame.maxY - 20, width: frame.width - 20, height: 0.8))
+        titleUnderline.fillColor = accent.withAlphaComponent(0.8)
+        titleUnderline.strokeColor = .clear
+        titleUnderline.zPosition = 60
+        titleUnderline.name = "hud-\(titleKey)-panel-title-underline"
+        parent.addChild(titleUnderline)
+        let titleAccent = SKShapeNode(
+            rect: .init(x: frame.minX + frame.width - 8, y: frame.minY + 8, width: 3, height: frame.height - 16),
+            cornerRadius: 1.6
+        )
+        titleAccent.name = "hud-\(titleKey)-panel-rail-accent"
+        titleAccent.fillColor = accent.withAlphaComponent(0.3)
+        titleAccent.strokeColor = .clear
+        titleAccent.zPosition = 60
+        parent.addChild(titleAccent)
+        let headerRule = SKShapeNode(rect: .init(x: frame.minX + 14, y: frame.maxY - 42, width: frame.width - 28, height: 1))
         headerRule.fillColor = .cyan.withAlphaComponent(0.18)
         headerRule.strokeColor = .clear
         headerRule.zPosition = 59
         parent.addChild(headerRule)
-        let cornerMark = SKShapeNode(rect: .init(x: frame.minX + 7, y: frame.maxY - 16, width: 3, height: 9), cornerRadius: 1.5)
-        cornerMark.fillColor = .systemOrange.withAlphaComponent(0.7)
+        let panelDivider = SKShapeNode(rect: .init(x: frame.minX + 6, y: frame.maxY - 12, width: 2, height: 7), cornerRadius: 1.5)
+        panelDivider.fillColor = secondaryAccent.withAlphaComponent(0.55)
+        panelDivider.strokeColor = .clear
+        panelDivider.zPosition = 60
+        panelDivider.name = "hud-\(titleKey)-panel-divider"
+        parent.addChild(panelDivider)
+        let cornerMark = SKShapeNode(rect: .init(x: frame.minX + 7, y: frame.minY + 6, width: 3, height: 9), cornerRadius: 1.5)
+        cornerMark.fillColor = accent.withAlphaComponent(0.7)
         cornerMark.strokeColor = .clear
         cornerMark.zPosition = 60
+        cornerMark.name = "hud-\(titleKey)-panel-corner"
         parent.addChild(cornerMark)
+        let panelBase = SKShapeNode(rect: .init(x: frame.minX + 9, y: frame.minY + 9, width: frame.width - 18, height: frame.height - 18), cornerRadius: 8)
+        panelBase.fillColor = .clear
+        panelBase.strokeColor = accent.withAlphaComponent(0.16)
+        panelBase.lineWidth = 0.8
+        panelBase.name = "hud-\(titleKey)-panel-glyph"
+        panelBase.zPosition = 58
+        parent.addChild(panelBase)
+        let headerGlow = SKShapeNode(rect: .init(x: frame.minX + 10, y: frame.maxY - 34, width: frame.width - 20, height: 18), cornerRadius: 4)
+        headerGlow.fillColor = SKColor(calibratedRed: 0.002, green: 0.018, blue: 0.03, alpha: 0.34)
+        headerGlow.strokeColor = .clear
+        headerGlow.zPosition = 57
+        headerGlow.name = "hud-\(titleKey)-panel-header-glow"
+        parent.addChild(headerGlow)
     }
 
     private func addLabel(

@@ -30,10 +30,10 @@ final class AudioService: NSObject {
         "pickup-shield", "shield-hit", "shield-recharge", "explosion", "player-destroyed",
         "alert", "menu-move", "menu-select",
     ]
-    private let engine = AVAudioEngine()
-    private let musicMixer = AVAudioMixerNode()
-    private let effectsMixer = AVAudioMixerNode()
-    private let musicPlayer = AVAudioPlayerNode()
+    private var engine: AVAudioEngine? = nil
+    private var musicMixer: AVAudioMixerNode? = nil
+    private var effectsMixer: AVAudioMixerNode? = nil
+    private var musicPlayer: AVAudioPlayerNode? = nil
     private var effectPlayers: [AVAudioPlayerNode] = []
     private var files: [String: AVAudioFile] = [:]
     private var effectBuffers: [String: AVAudioPCMBuffer] = [:]
@@ -41,49 +41,80 @@ final class AudioService: NSObject {
     private(set) var lastEffectName: String?
     private var pendingMusicStart: DispatchWorkItem?
     private let suppressHardwareOutput: Bool
+    private var configuredMixLevels = AudioMixLevels(master: 1, music: 1, effects: 1)
 
     override init() {
         suppressHardwareOutput = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
             || Bundle.allBundles.contains { $0.bundlePath.hasSuffix(".xctest") }
+            || ProcessInfo.processInfo.environment["TETHERSTRIKE_DISABLE_HARDWARE_AUDIO"] == "1"
         super.init()
-        engine.attach(musicMixer); engine.attach(effectsMixer); engine.attach(musicPlayer)
-        engine.connect(musicPlayer, to: musicMixer, format: nil)
-        engine.connect(musicMixer, to: engine.mainMixerNode, format: nil)
-        engine.connect(effectsMixer, to: engine.mainMixerNode, format: nil)
-        for _ in 0..<16 {
-            let player = AVAudioPlayerNode(); engine.attach(player); engine.connect(player, to: effectsMixer, format: nil); effectPlayers.append(player)
+        guard !suppressHardwareOutput else {
+            engine = nil
+            musicMixer = nil
+            effectsMixer = nil
+            musicPlayer = nil
+            NotificationCenter.default.addObserver(self, selector: #selector(engineConfigurationChanged(_:)), name: .AVAudioEngineConfigurationChange, object: nil)
+            return
         }
+
+        let liveEngine = AVAudioEngine()
+        let liveMusicMixer = AVAudioMixerNode()
+        let liveEffectsMixer = AVAudioMixerNode()
+        let liveMusicPlayer = AVAudioPlayerNode()
+        liveEngine.attach(liveMusicMixer)
+        liveEngine.attach(liveEffectsMixer)
+        liveEngine.attach(liveMusicPlayer)
+        liveEngine.connect(liveMusicPlayer, to: liveMusicMixer, format: nil)
+        liveEngine.connect(liveMusicMixer, to: liveEngine.mainMixerNode, format: nil)
+        liveEngine.connect(liveEffectsMixer, to: liveEngine.mainMixerNode, format: nil)
+        for _ in 0..<16 {
+            let player = AVAudioPlayerNode()
+            liveEngine.attach(player)
+            liveEngine.connect(player, to: liveEffectsMixer, format: nil)
+            effectPlayers.append(player)
+        }
+        engine = liveEngine
+        musicMixer = liveMusicMixer
+        effectsMixer = liveEffectsMixer
+        musicPlayer = liveMusicPlayer
         if !suppressHardwareOutput {
-            try? engine.start()
+            try? liveEngine.start()
             for name in Self.effectNames { _ = effectBuffer(named: name) }
         }
-        NotificationCenter.default.addObserver(self, selector: #selector(engineConfigurationChanged(_:)), name: .AVAudioEngineConfigurationChange, object: engine)
+        NotificationCenter.default.addObserver(self, selector: #selector(engineConfigurationChanged(_:)), name: .AVAudioEngineConfigurationChange, object: liveEngine)
     }
 
     deinit { NotificationCenter.default.removeObserver(self) }
 
     func apply(settings: AppSettings) {
+        configuredMixLevels = .init(
+            master: Float(settings.masterVolume),
+            music: Float(settings.musicVolume),
+            effects: Float(settings.effectsVolume)
+        )
+        guard let engine, let musicMixer, let effectsMixer else { return }
         engine.mainMixerNode.outputVolume = Float(settings.masterVolume)
         musicMixer.outputVolume = Float(settings.musicVolume)
         effectsMixer.outputVolume = Float(settings.effectsVolume)
     }
 
     var mixLevels: AudioMixLevels {
-        .init(
-            master: engine.mainMixerNode.outputVolume,
-            music: musicMixer.outputVolume,
-            effects: effectsMixer.outputVolume
-        )
+        configuredMixLevels
     }
 
     func playEffect(_ name: String) {
         lastEffectName = name
-        guard !suppressHardwareOutput, outputIsReady, let buffer = effectBuffer(named: name), let player = effectPlayers.first(where: { !$0.isPlaying }) ?? effectPlayers.first else { return }
+        guard !suppressHardwareOutput, outputIsReady, let buffer = effectBuffer(named: name),
+              let player = effectPlayers.first(where: { !$0.isPlaying }) ?? effectPlayers.first else { return }
         player.stop(); player.scheduleBuffer(buffer); player.play()
     }
 
     func playMusic(_ name: String) {
         if suppressHardwareOutput {
+            _ = playbackIntent.select(name)
+            return
+        }
+        guard let musicPlayer else {
             _ = playbackIntent.select(name)
             return
         }
@@ -101,6 +132,7 @@ final class AudioService: NSObject {
     func pause() {
         playbackIntent.pause()
         pendingMusicStart?.cancel(); pendingMusicStart = nil
+        guard let musicPlayer else { return }
         musicPlayer.pause()
     }
 
@@ -112,11 +144,13 @@ final class AudioService: NSObject {
     func stopMusic() {
         pendingMusicStart?.cancel(); pendingMusicStart = nil
         playbackIntent.stop()
+        guard let musicPlayer else { return }
         musicPlayer.stop()
     }
 
     func recoverOutput() {
         guard !suppressHardwareOutput else { return }
+        guard let engine, let musicPlayer else { return }
         let music = playbackIntent.track
         pendingMusicStart?.cancel(); pendingMusicStart = nil
         musicPlayer.stop(); engine.stop()
@@ -133,14 +167,19 @@ final class AudioService: NSObject {
         }
     }
 
-    private var outputIsReady: Bool { engine.isRunning && engine.outputNode.lastRenderTime != nil }
+    private var outputIsReady: Bool {
+        guard let engine else { return false }
+        return engine.isRunning && engine.outputNode.lastRenderTime != nil
+    }
 
     private func startMusicWhenOutputIsReady(_ name: String) {
         pendingMusicStart?.cancel()
         guard !suppressHardwareOutput, playbackIntent.track == name, playbackIntent.wantsPlayback else { return }
+        guard let engine else { return }
         if !engine.isRunning { try? engine.start() }
         if outputIsReady {
             pendingMusicStart = nil
+            guard let musicPlayer else { return }
             musicPlayer.play()
             return
         }
@@ -152,6 +191,7 @@ final class AudioService: NSObject {
     }
 
     private func scheduleMusicFile(_ file: AVAudioFile, named name: String) {
+        guard let musicPlayer else { return }
         musicPlayer.stop()
         file.framePosition = 0
         musicPlayer.scheduleFile(file, at: nil, completionCallbackType: .dataPlayedBack) { [weak self] _ in

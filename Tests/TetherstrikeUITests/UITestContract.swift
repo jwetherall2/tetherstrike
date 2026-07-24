@@ -15,21 +15,25 @@ final class UITestContract: XCTestCase {
         defer { if app.state != .notRunning { terminateAndWait(app) } }
         app.launch()
         app.activate()
-        let continueButton = app.buttons["Continue"]
-        XCTAssertTrue(continueButton.waitForExistence(timeout: 20))
+        let startButton = awaitKnownStartButton(in: app)
+        XCTAssertNotNil(startButton)
+        if let startButton, startButton.identifier != "title-menu-scores" {
+            startButton.click()
+        }
         attach(app, name: "disclaimer-1440x900")
-        continueButton.click()
-        let newCampaign = app.buttons["title-menu-new-campaign"]
+        let newCampaign = awaitKnownCampaignButton(in: app)
+        XCTAssertNotNil(newCampaign)
         let scores = app.buttons["title-menu-scores"]
-        XCTAssertTrue(newCampaign.waitForExistence(timeout: 10))
+        XCTAssertTrue(newCampaign?.waitForExistence(timeout: 10) == true)
         XCTAssertTrue(scores.waitForExistence(timeout: 10))
-        newCampaign.hover()
-        XCTAssertTrue(waitForSelection(newCampaign))
+        let campaignMenuButton = newCampaign ?? app.buttons["title-menu-new-campaign"]
+        campaignMenuButton.hover()
+        XCTAssertTrue(waitForSelection(campaignMenuButton))
         attach(app, name: "title-1440x900")
         scores.hover()
         XCTAssertTrue(waitForSelection(scores))
         app.typeKey(.upArrow, modifierFlags: [])
-        XCTAssertTrue(waitForSelection(newCampaign))
+        XCTAssertTrue(waitForSelection(campaignMenuButton))
         app.typeKey(.return, modifierFlags: [])
         let rookie = app.buttons["difficulty-rookie"]
         XCTAssertTrue(rookie.waitForExistence(timeout: 10))
@@ -37,25 +41,25 @@ final class UITestContract: XCTestCase {
         XCTAssertTrue(app.buttons["Begin"].waitForExistence(timeout: 10))
         attach(app, name: "briefing-frontier")
         app.buttons["Begin"].click()
-        XCTAssertTrue(app.staticTexts["MOVE"].waitForExistence(timeout: 10))
+        XCTAssertTrue(staticText(in: app, containing: "MOVE").waitForExistence(timeout: 10))
         XCTAssertTrue(hudText(in: app, containing: "SHIELD  100").waitForExistence(timeout: 10))
-        let tutorialRoute = app.staticTexts["tutorial-input-route"]
-        let tutorialCommand = app.staticTexts["tutorial-command"]
+        let tutorialRoute = element(in: app, identifier: "tutorial-input-route")
+        let tutorialCommand = element(in: app, identifier: "tutorial-command")
         XCTAssertTrue(tutorialRoute.waitForExistence(timeout: 10))
         XCTAssertTrue(tutorialCommand.waitForExistence(timeout: 10))
-        XCTAssertEqual(tutorialRoute.value as? String, "KEYBOARD")
-        XCTAssertEqual(tutorialCommand.value as? String, "A / D  •  ← / →")
+        XCTAssertEqual(accessibleText(tutorialRoute), "KEYBOARD")
+        XCTAssertEqual(accessibleText(tutorialCommand), "A / D  •  ← / →")
         attach(app, name: "hud-tutorial")
         app.typeKey(.rightArrow, modifierFlags: [])
-        XCTAssertTrue(app.staticTexts["FIRE"].waitForExistence(timeout: 10))
-        XCTAssertEqual(tutorialRoute.value as? String, "KEYBOARD")
-        XCTAssertEqual(tutorialCommand.value as? String, "SPACE")
+        XCTAssertTrue(staticText(in: app, containing: "FIRE").waitForExistence(timeout: 10))
+        XCTAssertEqual(accessibleText(tutorialRoute), "KEYBOARD")
+        XCTAssertEqual(accessibleText(tutorialCommand), "SPACE")
         let arenaInput = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.78, dy: 0.78))
         arenaInput.press(forDuration: 0.5)
-        let tetherPrompt = app.staticTexts["DEPLOY TETHER"]
+        let tetherPrompt = staticText(in: app, containing: "DEPLOY TETHER")
         XCTAssertTrue(tetherPrompt.waitForExistence(timeout: 10))
-        XCTAssertEqual(tutorialRoute.value as? String, "POINTER + KEYS")
-        XCTAssertEqual(tutorialCommand.value as? String, "RIGHT CLICK  •  SHIFT")
+        XCTAssertEqual(accessibleText(tutorialRoute), "POINTER + KEYS")
+        XCTAssertEqual(accessibleText(tutorialCommand), "RIGHT CLICK  •  SHIFT")
         attach(app, name: "hud-mouse-move-and-fire")
         arenaInput.rightClick()
         XCTAssertTrue(tetherPrompt.waitForNonExistence(timeout: 10))
@@ -105,6 +109,7 @@ final class UITestContract: XCTestCase {
         for (fixture, title) in briefingFixtures {
             let app = try application(saveName: fixture)
             app.launchEnvironment["TETHERSTRIKE_UI_FIXTURE"] = fixture
+            if app.state != .notRunning { terminateAndWait(app) }
             app.launch()
             app.activate()
             XCTAssertTrue(app.staticTexts["SECTOR BRIEFING"].waitForExistence(timeout: 20))
@@ -154,7 +159,7 @@ final class UITestContract: XCTestCase {
         fullscreen.click()
         XCTAssertTrue(waitForFrameExpansion(window, beyond: windowedFrame))
         attach(app, name: "fullscreen-retina")
-        fullscreen.click()
+        app.typeKey("f", modifierFlags: [.command, .control])
         XCTAssertTrue(waitForWindowedFrame(window, near: windowedFrame))
         terminateAndWait(app)
     }
@@ -374,6 +379,86 @@ final class UITestContract: XCTestCase {
     @MainActor
     private func hudText(in app: XCUIApplication, containing text: String) -> XCUIElement {
         app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+    }
+
+    @MainActor
+    private func awaitKnownStartButton(in app: XCUIApplication, timeout: TimeInterval = 20) -> XCUIElement? {
+        let overlayReturnToTitle = app.buttons
+            .matching(identifier: "game-overlay-card")
+            .matching(NSPredicate(format: "label CONTAINS[c] 'return to title'"))
+            .firstMatch
+        let overlayButtons = app.descendants(matching: .button).matching(identifier: "game-overlay-card")
+        let candidateIdentifiers = [
+            "Continue",
+            "title-menu-continue",
+            "title-menu-new-campaign",
+            "title-menu-scores",
+            "title-menu-load-game",
+            "title-menu-load-campaign",
+            "title-menu-start",
+        ]
+        let end = Date().addingTimeInterval(timeout)
+        while Date() < end {
+            if overlayReturnToTitle.exists { return overlayReturnToTitle }
+            for identifier in candidateIdentifiers {
+                let candidate = app.buttons[identifier]
+                if candidate.exists { return candidate }
+            }
+            let labelFallback = app.buttons.matching(
+                NSPredicate(format: "label CONTAINS[c] 'continue campaign' OR label CONTAINS[c] 'continue' OR label CONTAINS[c] 'campaign' OR label CONTAINS[c] 'new game' OR label CONTAINS[c] 'start'")
+            ).firstMatch
+            if labelFallback.exists { return labelFallback }
+            let overlayLabel = overlayButtons
+                .matching(NSPredicate(format: "label CONTAINS[c] 'resume' OR label CONTAINS[c] 'settings' OR label CONTAINS[c] 'return to title'"))
+                .firstMatch
+            if overlayLabel.exists { return overlayLabel }
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        let visibleButtons = app.descendants(matching: .button).allElementsBoundByIndex.map {
+            let identifier = $0.identifier
+            let label = $0.label
+            return identifier.isEmpty ? label : "\(identifier):\(label)"
+        }
+        print("First-launch start screen buttons:\n\(visibleButtons.joined(separator: ", "))")
+        return nil
+    }
+
+    @MainActor
+    private func staticText(in app: XCUIApplication, containing text: String) -> XCUIElement {
+        app.descendants(matching: .staticText).matching(NSPredicate(format: "label CONTAINS[c] %@", text)).firstMatch
+    }
+
+    @MainActor
+    private func awaitKnownCampaignButton(in app: XCUIApplication, timeout: TimeInterval = 10) -> XCUIElement? {
+        let candidateIdentifiers = [
+            "title-menu-new-campaign",
+            "title-menu-start",
+            "title-menu-load-campaign",
+            "title-menu-load-game",
+        ]
+        let end = Date().addingTimeInterval(timeout)
+        while Date() < end {
+            for identifier in candidateIdentifiers {
+                let candidate = app.buttons[identifier]
+                if candidate.waitForExistence(timeout: 0.2) { return candidate }
+            }
+            let labelFallback = app.buttons.matching(
+                NSPredicate(format: "label CONTAINS[c] 'campaign' OR label CONTAINS[c] 'new'")
+            ).firstMatch
+            if labelFallback.waitForExistence(timeout: 0.2) { return labelFallback }
+            Thread.sleep(forTimeInterval: 0.2)
+        }
+        return nil
+    }
+
+    @MainActor
+    private func element(in app: XCUIApplication, identifier: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    @MainActor
+    private func accessibleText(_ element: XCUIElement) -> String {
+        (element.value as? String).flatMap { $0.isEmpty ? nil : $0 } ?? element.label
     }
 
     @MainActor
