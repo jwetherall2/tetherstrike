@@ -1357,10 +1357,19 @@ private struct CreditsView: View {
                     }
                     ConsoleSection(title: "PROVENANCE", icon: "checkmark.seal.fill", accent: .green) {
                         VStack(alignment: .leading, spacing: 10) {
-                            HStack(spacing: 8) {
-                                statusChip(label: "ART", value: "ORIGINAL", accent: .green)
-                                statusChip(label: "AUDIO", value: "SYNTHESIZED", accent: .cyan)
-                                statusChip(label: "CHECK", value: "VERIFIED", accent: .yellow)
+                            ViewThatFits(in: .horizontal) {
+                                HStack(spacing: 8) {
+                                    statusChip(label: "ART", value: "ORIGINAL", accent: .green)
+                                    statusChip(label: "AUDIO", value: "SYNTHESIZED", accent: .cyan)
+                                    statusChip(label: "CHECK", value: "VERIFIED", accent: .yellow)
+                                }
+                                VStack(alignment: .leading, spacing: 8) {
+                                    HStack(spacing: 8) {
+                                        statusChip(label: "ART", value: "ORIGINAL", accent: .green)
+                                        statusChip(label: "AUDIO", value: "SYNTHESIZED", accent: .cyan)
+                                    }
+                                    statusChip(label: "CHECK", value: "VERIFIED", accent: .yellow)
+                                }
                             }
                             Text("Original generated artwork was produced specifically for Tetherstrike and reviewed under the project’s originality checklist. Audio is synthesized from project-local source recipes; no samples are used.")
                                 .font(.callout)
