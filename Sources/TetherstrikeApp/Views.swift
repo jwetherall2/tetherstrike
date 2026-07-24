@@ -175,9 +175,15 @@ private struct DisclaimerView: View {
     @ObservedObject var model: GameModel
     var body: some View {
         Panel(title: "Before Launch", eyebrow: "FLIGHT SAFETY / FIRST RUN") {
-            HStack(spacing: 24) {
-                launchArtwork.frame(width: 360, height: 270)
-                launchCopy.frame(maxWidth: 400)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 24) {
+                    launchArtwork.frame(width: 360, height: 270)
+                    launchCopy.frame(maxWidth: 400)
+                }
+                VStack(alignment: .leading, spacing: 20) {
+                    launchArtwork.frame(width: 360, height: 270)
+                    launchCopy
+                }
             }
         }
         .onReceive(model.input.menuCommands) { command in
@@ -377,13 +383,27 @@ private struct TitleView: View {
                 .padding(.horizontal, max(38, proxy.size.width * 0.06))
                 .padding(.top, 30)
 
-                HStack {
-                    Text("↑/↓ OR D-PAD  SELECT")
-                    Text("•")
-                    Text("RETURN / SPACE OR A  CONFIRM")
-                    Spacer()
-                    Text("V1.0.0")
-                    Text("OFFLINE / SINGLE PILOT")
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        Text("↑/↓ OR D-PAD  SELECT")
+                        Text("•")
+                        Text("RETURN / SPACE OR A  CONFIRM")
+                        Spacer()
+                        Text("V1.0.0")
+                        Text("OFFLINE / SINGLE PILOT")
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 8) {
+                            Text("↑/↓ OR D-PAD  SELECT")
+                            Text("•")
+                            Text("RETURN / SPACE OR A  CONFIRM")
+                        }
+                        HStack(spacing: 8) {
+                            Text("V1.0.0")
+                            Text("•")
+                            Text("OFFLINE / SINGLE PILOT")
+                        }
+                    }
                 }
                 .font(.caption2.monospaced().weight(.bold))
                 .foregroundStyle(.white.opacity(0.67))
@@ -483,10 +503,17 @@ private struct DifficultyView: View {
                 .foregroundStyle(.white.opacity(0.72))
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 760)
-            HStack(spacing: 22) {
-                DifficultyCard(name: "Rookie", code: "THREAT 01", detail: "85% shot speed\n75% damage\n0.75× score", level: 1, color: .green, isSelected: selection == .rookie, onSelect: { select(.rookie) }) { start(.rookie) }
-                DifficultyCard(name: "Pilot", code: "THREAT 02", detail: "100% shot speed\n100% damage\n1.00× score", level: 2, color: .cyan, isSelected: selection == .pilot, onSelect: { select(.pilot) }) { start(.pilot) }
-                DifficultyCard(name: "Ace", code: "THREAT 03", detail: "120% shot speed\n125% damage\n1.50× score", level: 3, color: .orange, isSelected: selection == .ace, onSelect: { select(.ace) }) { start(.ace) }
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 22) {
+                    DifficultyCard(name: "Rookie", code: "THREAT 01", detail: "85% shot speed\n75% damage\n0.75× score", level: 1, color: .green, isSelected: selection == .rookie, onSelect: { select(.rookie) }) { start(.rookie) }
+                    DifficultyCard(name: "Pilot", code: "THREAT 02", detail: "100% shot speed\n100% damage\n1.00× score", level: 2, color: .cyan, isSelected: selection == .pilot, onSelect: { select(.pilot) }) { start(.pilot) }
+                    DifficultyCard(name: "Ace", code: "THREAT 03", detail: "120% shot speed\n125% damage\n1.50× score", level: 3, color: .orange, isSelected: selection == .ace, onSelect: { select(.ace) }) { start(.ace) }
+                }
+                VStack(spacing: 14) {
+                    DifficultyCard(name: "Rookie", code: "THREAT 01", detail: "85% shot speed\n75% damage\n0.75× score", level: 1, color: .green, isSelected: selection == .rookie, onSelect: { select(.rookie) }) { start(.rookie) }
+                    DifficultyCard(name: "Pilot", code: "THREAT 02", detail: "100% shot speed\n100% damage\n1.00× score", level: 2, color: .cyan, isSelected: selection == .pilot, onSelect: { select(.pilot) }) { start(.pilot) }
+                    DifficultyCard(name: "Ace", code: "THREAT 03", detail: "120% shot speed\n125% damage\n1.50× score", level: 3, color: .orange, isSelected: selection == .ace, onSelect: { select(.ace) }) { start(.ace) }
+                }
             }
             HStack(spacing: 14) {
                 Button("Back") { model.confirmMenuAction { model.screen = .title } }
@@ -593,70 +620,136 @@ private struct BriefingView: View {
     var body: some View {
         GeometryReader { proxy in
             let layout = BriefingResponsiveLayout.metrics(for: proxy.size)
-            HStack(spacing: layout.gap) {
-                GeometryReader { artworkProxy in
-                    ZStack(alignment: .bottomLeading) {
-                        ProjectArtwork(name: briefingArtwork)
-                            .frame(width: artworkProxy.size.width, height: artworkProxy.size.height)
-                            .clipped()
-                        BriefingScanOverlay(scanIndex: scanIndex, designation: scanDesignation)
-                        LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .center, endPoint: .bottom)
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text("LONG-RANGE SENSOR PLATE")
-                            Text(sectorCode)
-                                .foregroundStyle(.white)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: layout.gap) {
+                    GeometryReader { artworkProxy in
+                        ZStack(alignment: .bottomLeading) {
+                            ProjectArtwork(name: briefingArtwork)
+                                .frame(width: artworkProxy.size.width, height: artworkProxy.size.height)
+                                .clipped()
+                            BriefingScanOverlay(scanIndex: scanIndex, designation: scanDesignation)
+                            LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .center, endPoint: .bottom)
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text("LONG-RANGE SENSOR PLATE")
+                                Text(sectorCode)
+                                    .foregroundStyle(.white)
+                            }
+                            .font(.caption2.monospaced().weight(.bold))
+                            .foregroundStyle(.cyan)
+                            .padding(18)
                         }
-                        .font(.caption2.monospaced().weight(.bold))
+                        .frame(width: artworkProxy.size.width, height: artworkProxy.size.height)
+                    }
+                    .frame(width: layout.artworkWidth, height: layout.artworkHeight)
+                    .clipShape(RoundedRectangle(cornerRadius: layout.cornerRadius))
+                    .overlay(RoundedRectangle(cornerRadius: layout.cornerRadius).stroke(.cyan.opacity(0.5), lineWidth: 1.5))
+                    .shadow(color: .cyan.opacity(0.12), radius: 24)
+
+                    VStack(alignment: .leading, spacing: layout.contentSpacing) {
+                        HStack(spacing: 9) {
+                            StatusLight(color: .orange)
+                            Text("SECTOR BRIEFING")
+                            Text("// \(waveRange)")
+                                .foregroundStyle(.white.opacity(0.46))
+                        }
+                        .font(.caption.monospaced().weight(.bold))
+                        .tracking(3)
                         .foregroundStyle(.cyan)
-                        .padding(18)
+                        Text(sector.title)
+                            .font(.system(size: layout.titleSize, weight: .heavy, design: .rounded))
+                            .minimumScaleFactor(0.8)
+                        GlowDivider(color: .orange)
+                        Text(briefingText)
+                            .font(.title3)
+                            .foregroundStyle(.white.opacity(0.82))
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        ConsoleSection(title: "TACTICAL DIRECTIVE", icon: "scope", accent: .orange) {
+                            Text("The tether retrieves rising salvage. Commit only when the lane is clear.")
+                                .font(.headline)
+                                .foregroundStyle(.orange)
+                            Text(tacticalNote)
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                        }
+
+                        HStack(spacing: 12) {
+                            Button("Begin") { model.confirmMenuAction { model.beginBriefedWave() } }
+                                .buttonStyle(CommandButtonStyle(prominent: true))
+                                .keyboardShortcut(.defaultAction)
+                            Button("Return to Title") { model.confirmMenuAction { model.quitToTitle() } }
+                                .buttonStyle(CommandButtonStyle())
+                        }
                     }
-                    .frame(width: artworkProxy.size.width, height: artworkProxy.size.height)
+                    .padding(layout.consolePadding)
+                    .frame(width: layout.consoleWidth, alignment: .leading)
+                    .frame(minHeight: layout.consoleMinimumHeight, alignment: .leading)
+                    .background(ConsoleSurface(accent: .cyan))
                 }
-                .frame(width: layout.artworkWidth, height: layout.artworkHeight)
-                .clipShape(RoundedRectangle(cornerRadius: layout.cornerRadius))
-                .overlay(RoundedRectangle(cornerRadius: layout.cornerRadius).stroke(.cyan.opacity(0.5), lineWidth: 1.5))
-                .shadow(color: .cyan.opacity(0.12), radius: 24)
-
-                VStack(alignment: .leading, spacing: layout.contentSpacing) {
-                    HStack(spacing: 9) {
-                        StatusLight(color: .orange)
-                        Text("SECTOR BRIEFING")
-                        Text("// \(waveRange)")
-                            .foregroundStyle(.white.opacity(0.46))
+                VStack(alignment: .leading, spacing: layout.gap) {
+                    GeometryReader { artworkProxy in
+                        ZStack(alignment: .bottomLeading) {
+                            ProjectArtwork(name: briefingArtwork)
+                                .frame(width: artworkProxy.size.width, height: artworkProxy.size.height)
+                                .clipped()
+                            BriefingScanOverlay(scanIndex: scanIndex, designation: scanDesignation)
+                            LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .center, endPoint: .bottom)
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text("LONG-RANGE SENSOR PLATE")
+                                Text(sectorCode)
+                                    .foregroundStyle(.white)
+                            }
+                            .font(.caption2.monospaced().weight(.bold))
+                            .foregroundStyle(.cyan)
+                            .padding(18)
+                        }
+                        .frame(width: artworkProxy.size.width, height: artworkProxy.size.height)
                     }
-                    .font(.caption.monospaced().weight(.bold))
-                    .tracking(3)
-                    .foregroundStyle(.cyan)
-                    Text(sector.title)
-                        .font(.system(size: layout.titleSize, weight: .heavy, design: .rounded))
-                        .minimumScaleFactor(0.8)
-                    GlowDivider(color: .orange)
-                    Text(briefingText)
-                        .font(.title3)
-                        .foregroundStyle(.white.opacity(0.82))
-                        .fixedSize(horizontal: false, vertical: true)
+                    .frame(width: layout.artworkWidth, height: layout.artworkHeight)
+                    .clipShape(RoundedRectangle(cornerRadius: layout.cornerRadius))
+                    .overlay(RoundedRectangle(cornerRadius: layout.cornerRadius).stroke(.cyan.opacity(0.5), lineWidth: 1.5))
+                    .shadow(color: .cyan.opacity(0.12), radius: 24)
+                    VStack(alignment: .leading, spacing: layout.contentSpacing) {
+                        HStack(spacing: 9) {
+                            StatusLight(color: .orange)
+                            Text("SECTOR BRIEFING")
+                            Text("// \(waveRange)")
+                                .foregroundStyle(.white.opacity(0.46))
+                        }
+                        .font(.caption.monospaced().weight(.bold))
+                        .tracking(3)
+                        .foregroundStyle(.cyan)
+                        Text(sector.title)
+                            .font(.system(size: layout.titleSize, weight: .heavy, design: .rounded))
+                            .minimumScaleFactor(0.8)
+                        GlowDivider(color: .orange)
+                        Text(briefingText)
+                            .font(.title3)
+                            .foregroundStyle(.white.opacity(0.82))
+                            .fixedSize(horizontal: false, vertical: true)
 
-                    ConsoleSection(title: "TACTICAL DIRECTIVE", icon: "scope", accent: .orange) {
-                        Text("The tether retrieves rising salvage. Commit only when the lane is clear.")
-                            .font(.headline)
-                            .foregroundStyle(.orange)
-                        Text(tacticalNote)
-                            .font(.callout)
-                            .foregroundStyle(.secondary)
-                    }
+                        ConsoleSection(title: "TACTICAL DIRECTIVE", icon: "scope", accent: .orange) {
+                            Text("The tether retrieves rising salvage. Commit only when the lane is clear.")
+                                .font(.headline)
+                                .foregroundStyle(.orange)
+                            Text(tacticalNote)
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                        }
 
-                    HStack(spacing: 12) {
-                        Button("Begin") { model.confirmMenuAction { model.beginBriefedWave() } }
-                            .buttonStyle(CommandButtonStyle(prominent: true))
-                            .keyboardShortcut(.defaultAction)
-                        Button("Return to Title") { model.confirmMenuAction { model.quitToTitle() } }
-                            .buttonStyle(CommandButtonStyle())
+                        HStack(spacing: 12) {
+                            Button("Begin") { model.confirmMenuAction { model.beginBriefedWave() } }
+                                .buttonStyle(CommandButtonStyle(prominent: true))
+                                .keyboardShortcut(.defaultAction)
+                            Button("Return to Title") { model.confirmMenuAction { model.quitToTitle() } }
+                                .buttonStyle(CommandButtonStyle())
+                        }
                     }
+                    .padding(layout.consolePadding)
+                    .frame(width: layout.consoleWidth, alignment: .leading)
+                    .frame(minHeight: layout.consoleMinimumHeight, alignment: .leading)
+                    .background(ConsoleSurface(accent: .cyan))
                 }
-                .padding(layout.consolePadding)
-                .frame(width: layout.consoleWidth, alignment: .leading)
-                .frame(minHeight: layout.consoleMinimumHeight, alignment: .leading)
-                .background(ConsoleSurface(accent: .cyan))
             }
             .frame(maxHeight: .infinity)
             .padding(.horizontal, layout.horizontalPadding)
@@ -896,12 +989,20 @@ private struct GameOverlayView: View {
                                     .font(.system(size: 40, weight: .black, design: .monospaced))
                                     .foregroundStyle(.orange)
                                 VStack(alignment: .leading, spacing: 6) {
-                                    HStack(spacing: 9) {
-                                        Text(["MOVE", "FIRE", "DEPLOY TETHER"][step])
-                                            .font(.system(size: 26, weight: .black, design: .monospaced))
-                                            .foregroundStyle(.cyan)
-                                        Spacer(minLength: 4)
-                                        TutorialInputRouteBadge(prompt: prompt)
+                                    ViewThatFits(in: .horizontal) {
+                                        HStack(spacing: 9) {
+                                            Text(["MOVE", "FIRE", "DEPLOY TETHER"][step])
+                                                .font(.system(size: 26, weight: .black, design: .monospaced))
+                                                .foregroundStyle(.cyan)
+                                            Spacer(minLength: 4)
+                                            TutorialInputRouteBadge(prompt: prompt)
+                                        }
+                                        VStack(alignment: .leading, spacing: 6) {
+                                            Text(["MOVE", "FIRE", "DEPLOY TETHER"][step])
+                                                .font(.system(size: 26, weight: .black, design: .monospaced))
+                                                .foregroundStyle(.cyan)
+                                            TutorialInputRouteBadge(prompt: prompt)
+                                        }
                                     }
                                     Text(prompt.command)
                                         .font(.callout.monospaced().weight(.black))
@@ -923,24 +1024,53 @@ private struct GameOverlayView: View {
                         overlayTitle("PAUSED", subtitle: "Simulation held • weapons safe")
                         if let hud = model.currentSnapshot?.hud {
                             VStack(spacing: 8) {
-                                HStack(spacing: 8) {
-                                    OverlayMetric(label: "WAVE", value: String(format: "%02d / 99", hud.wave), role: .navigation)
-                                    OverlayMetric(label: "SHIELD", value: "\(Int(hud.shield.rounded()))%", role: .vessel)
-                                    OverlayMetric(label: "PRIMARY", value: "T\(hud.weaponTier.rawValue)", role: .loadout)
-                                    OverlayMetric(label: "ORDNANCE", value: "\(hud.missiles)M / \(hud.bombs)B", role: .ordnance)
+                                ViewThatFits(in: .horizontal) {
+                                    HStack(spacing: 8) {
+                                        OverlayMetric(label: "WAVE", value: String(format: "%02d / 99", hud.wave), role: .navigation)
+                                        OverlayMetric(label: "SHIELD", value: "\(Int(hud.shield.rounded()))%", role: .vessel)
+                                        OverlayMetric(label: "PRIMARY", value: "T\(hud.weaponTier.rawValue)", role: .loadout)
+                                        OverlayMetric(label: "ORDNANCE", value: "\(hud.missiles)M / \(hud.bombs)B", role: .ordnance)
+                                    }
+                                    VStack(spacing: 8) {
+                                        HStack(spacing: 8) {
+                                            OverlayMetric(label: "WAVE", value: String(format: "%02d / 99", hud.wave), role: .navigation)
+                                            OverlayMetric(label: "SHIELD", value: "\(Int(hud.shield.rounded()))%", role: .vessel)
+                                        }
+                                        HStack(spacing: 8) {
+                                            OverlayMetric(label: "PRIMARY", value: "T\(hud.weaponTier.rawValue)", role: .loadout)
+                                            OverlayMetric(label: "ORDNANCE", value: "\(hud.missiles)M / \(hud.bombs)B", role: .ordnance)
+                                        }
+                                    }
                                 }
-                                HStack(spacing: 8) {
-                                    OverlayMetric(label: "BANKED", value: formatted(hud.bankedScore), role: .protected)
-                                    OverlayMetric(label: "AT RISK", value: formatted(max(0, hud.score - hud.bankedScore)), role: .exposed)
-                                    OverlayMetric(
-                                        label: "RELAY",
-                                        value: PauseRelayPresentation.status(
-                                            wave: hud.wave,
-                                            score: hud.score,
-                                            bankedScore: hud.bankedScore
-                                        ),
-                                        role: .route
-                                    )
+                                ViewThatFits(in: .horizontal) {
+                                    HStack(spacing: 8) {
+                                        OverlayMetric(label: "BANKED", value: formatted(hud.bankedScore), role: .protected)
+                                        OverlayMetric(label: "AT RISK", value: formatted(max(0, hud.score - hud.bankedScore)), role: .exposed)
+                                        OverlayMetric(
+                                            label: "RELAY",
+                                            value: PauseRelayPresentation.status(
+                                                wave: hud.wave,
+                                                score: hud.score,
+                                                bankedScore: hud.bankedScore
+                                            ),
+                                            role: .route
+                                        )
+                                    }
+                                    VStack(spacing: 8) {
+                                        HStack(spacing: 8) {
+                                            OverlayMetric(label: "BANKED", value: formatted(hud.bankedScore), role: .protected)
+                                            OverlayMetric(label: "AT RISK", value: formatted(max(0, hud.score - hud.bankedScore)), role: .exposed)
+                                        }
+                                        OverlayMetric(
+                                            label: "RELAY",
+                                            value: PauseRelayPresentation.status(
+                                                wave: hud.wave,
+                                                score: hud.score,
+                                                bankedScore: hud.bankedScore
+                                            ),
+                                            role: .route
+                                        )
+                                    }
                                 }
                             }
                             .accessibilityElement(children: .combine)
@@ -966,11 +1096,23 @@ private struct GameOverlayView: View {
                             accent: overlayAccent,
                             accessibilityIdentifier: "checkpoint-outcome-trace"
                         )
-                        HStack(spacing: 10) {
-                            OverlayMetric(label: "NEXT WAVE", value: "\(checkpoint.nextWave)", role: .route)
-                            OverlayMetric(label: "BANKED", value: formatted(checkpoint.bankedScore), role: .protected)
-                            OverlayMetric(label: "PRIMARY", value: "T\(checkpoint.weaponTier.rawValue)", role: .loadout)
-                            OverlayMetric(label: "ORDNANCE", value: "\(checkpoint.inventory.missiles)M / \(checkpoint.inventory.bombs)B", role: .ordnance)
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 10) {
+                                OverlayMetric(label: "NEXT WAVE", value: "\(checkpoint.nextWave)", role: .route)
+                                OverlayMetric(label: "BANKED", value: formatted(checkpoint.bankedScore), role: .protected)
+                                OverlayMetric(label: "PRIMARY", value: "T\(checkpoint.weaponTier.rawValue)", role: .loadout)
+                                OverlayMetric(label: "ORDNANCE", value: "\(checkpoint.inventory.missiles)M / \(checkpoint.inventory.bombs)B", role: .ordnance)
+                            }
+                            VStack(spacing: 8) {
+                                HStack(spacing: 10) {
+                                    OverlayMetric(label: "NEXT WAVE", value: "\(checkpoint.nextWave)", role: .route)
+                                    OverlayMetric(label: "BANKED", value: formatted(checkpoint.bankedScore), role: .protected)
+                                }
+                                HStack(spacing: 10) {
+                                    OverlayMetric(label: "PRIMARY", value: "T\(checkpoint.weaponTier.rawValue)", role: .loadout)
+                                    OverlayMetric(label: "ORDNANCE", value: "\(checkpoint.inventory.missiles)M / \(checkpoint.inventory.bombs)B", role: .ordnance)
+                                }
+                            }
                         }
                         overlayButton("Continue Sortie", index: 0) { model.dismissCheckpoint() }
                         overlayButton("Return to Title", index: 1) { model.quitToTitle() }
@@ -981,17 +1123,33 @@ private struct GameOverlayView: View {
                             accent: overlayAccent,
                             accessibilityIdentifier: "game-over-outcome-trace"
                         )
-                        HStack(spacing: 10) {
-                            OverlayMetric(label: "WAVE", value: String(format: "%02d / 99", model.currentSnapshot?.hud.wave ?? 1), role: .navigation)
-                            OverlayMetric(label: "BANKED", value: formatted(model.currentSnapshot?.hud.bankedScore ?? 0), role: .protected)
-                            OverlayMetric(
-                                label: "DISCARDED",
-                                value: formatted(GameOverTelemetry.discardedScore(
-                                    score: model.currentSnapshot?.hud.score ?? 0,
-                                    bankedScore: model.currentSnapshot?.hud.bankedScore ?? 0
-                                )),
-                                role: .unavailable
-                            )
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 10) {
+                                OverlayMetric(label: "WAVE", value: String(format: "%02d / 99", model.currentSnapshot?.hud.wave ?? 1), role: .navigation)
+                                OverlayMetric(label: "BANKED", value: formatted(model.currentSnapshot?.hud.bankedScore ?? 0), role: .protected)
+                                OverlayMetric(
+                                    label: "DISCARDED",
+                                    value: formatted(GameOverTelemetry.discardedScore(
+                                        score: model.currentSnapshot?.hud.score ?? 0,
+                                        bankedScore: model.currentSnapshot?.hud.bankedScore ?? 0
+                                    )),
+                                    role: .unavailable
+                                )
+                            }
+                            VStack(spacing: 8) {
+                                HStack(spacing: 10) {
+                                    OverlayMetric(label: "WAVE", value: String(format: "%02d / 99", model.currentSnapshot?.hud.wave ?? 1), role: .navigation)
+                                    OverlayMetric(label: "BANKED", value: formatted(model.currentSnapshot?.hud.bankedScore ?? 0), role: .protected)
+                                }
+                                OverlayMetric(
+                                    label: "DISCARDED",
+                                    value: formatted(GameOverTelemetry.discardedScore(
+                                        score: model.currentSnapshot?.hud.score ?? 0,
+                                        bankedScore: model.currentSnapshot?.hud.bankedScore ?? 0
+                                    )),
+                                    role: .unavailable
+                                )
+                            }
                         }
                         Text("Unbanked score has been discarded. Your last relay checkpoint remains intact.")
                             .foregroundStyle(.white.opacity(0.72))
@@ -1129,17 +1287,32 @@ private struct ScoresView: View {
             .background(ConsoleSurface(accent: .cyan, opacity: 0.72))
             if model.saveData.completionFlags.contains(difficulty) {
                 ConsoleSection(title: "Ending Card Unlocked", icon: "sparkles", accent: .orange) {
-                    HStack(spacing: 20) {
-                        ProjectArtwork(name: "ending")
-                            .frame(width: 220, height: 110)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("\(difficulty.displayName): The Last Vector")
-                                .font(.headline.monospaced())
-                                .foregroundStyle(.orange)
-                            Text(endingCardText)
-                                .font(.callout)
-                                .foregroundStyle(.secondary)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 20) {
+                            ProjectArtwork(name: "ending")
+                                .frame(width: 220, height: 110)
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("\(difficulty.displayName): The Last Vector")
+                                    .font(.headline.monospaced())
+                                    .foregroundStyle(.orange)
+                                Text(endingCardText)
+                                    .font(.callout)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        VStack(alignment: .leading, spacing: 14) {
+                            ProjectArtwork(name: "ending")
+                                .frame(width: 220, height: 110)
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text("\(difficulty.displayName): The Last Vector")
+                                    .font(.headline.monospaced())
+                                    .foregroundStyle(.orange)
+                                Text(endingCardText)
+                                    .font(.callout)
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                     }
                 }
@@ -1218,16 +1391,14 @@ private struct SettingsView: View {
 
                 ConsoleSection(title: "KEYBOARD BINDINGS", icon: "keyboard", accent: .cyan) {
                     ForEach(GameAction.allCases, id: \.self) { action in
-                        LabeledContent(actionLabel(action)) {
-                            HStack {
-                                Picker("Primary", selection: keyboardBinding(action)) { ForEach(KeyboardKey.allCases) { Text($0.displayName).tag($0) } }
-                                    .frame(width: 140)
-                                Picker("Alternate", selection: keyboardAlternateBinding(action)) {
-                                    Text("None").tag(nil as KeyboardKey?)
-                                    ForEach(KeyboardKey.allCases) { Text($0.displayName).tag(Optional($0)) }
-                                }
+                        bindingRow(title: actionLabel(action)) {
+                            Picker("Primary", selection: keyboardBinding(action)) { ForEach(KeyboardKey.allCases) { Text($0.displayName).tag($0) } }
                                 .frame(width: 140)
+                            Picker("Alternate", selection: keyboardAlternateBinding(action)) {
+                                Text("None").tag(nil as KeyboardKey?)
+                                ForEach(KeyboardKey.allCases) { Text($0.displayName).tag(Optional($0)) }
                             }
+                            .frame(width: 140)
                         }
                     }
                     Button("Restore Defaults") { model.confirmMenuAction { settings.resetBindings() } }
@@ -1235,20 +1406,18 @@ private struct SettingsView: View {
                 }
                 ConsoleSection(title: "GAMEPAD BINDINGS", icon: "gamecontroller.fill", accent: .orange) {
                     ForEach(GameAction.allCases, id: \.self) { action in
-                        LabeledContent(actionLabel(action)) {
-                            HStack {
-                                Picker("Primary", selection: gamepadBinding(action)) {
-                                    ForEach(GamepadButton.allCases) { Text($0.displayName).tag($0) }
-                                }
-                                .accessibilityIdentifier("gamepad-primary-\(action.rawValue)")
-                                .frame(width: 170)
-                                Picker("Alternate", selection: gamepadAlternateBinding(action)) {
-                                    Text("None").tag(nil as GamepadButton?)
-                                    ForEach(GamepadButton.allCases) { Text($0.displayName).tag(Optional($0)) }
-                                }
-                                .accessibilityIdentifier("gamepad-alternate-\(action.rawValue)")
-                                .frame(width: 170)
+                        bindingRow(title: actionLabel(action)) {
+                            Picker("Primary", selection: gamepadBinding(action)) {
+                                ForEach(GamepadButton.allCases) { Text($0.displayName).tag($0) }
                             }
+                            .accessibilityIdentifier("gamepad-primary-\(action.rawValue)")
+                            .frame(width: 170)
+                            Picker("Alternate", selection: gamepadAlternateBinding(action)) {
+                                Text("None").tag(nil as GamepadButton?)
+                                ForEach(GamepadButton.allCases) { Text($0.displayName).tag(Optional($0)) }
+                            }
+                            .accessibilityIdentifier("gamepad-alternate-\(action.rawValue)")
+                            .frame(width: 170)
                         }
                     }
                 }
@@ -1288,6 +1457,20 @@ private struct SettingsView: View {
     }
     private func gamepadAlternateBinding(_ action: GameAction) -> Binding<GamepadButton?> {
         Binding(get: { settings.bindings.gamepadAlternates[action] }, set: { settings.bindings.gamepadAlternates[action] = $0 })
+    }
+
+    @ViewBuilder
+    private func bindingRow<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
+        LabeledContent(title) {
+            ViewThatFits(in: .horizontal) {
+                HStack {
+                    content()
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    content()
+                }
+            }
+        }
     }
 }
 
@@ -1517,10 +1700,19 @@ private struct EndingView: View {
                     .font(.title3)
                     .multilineTextAlignment(.center)
                     .frame(maxWidth: 620)
-                HStack(spacing: 12) {
-                    TelemetryChip(label: "WAVES CLEARED", value: "99 / 99")
-                    TelemetryChip(label: "ENDING CARD", value: "UNLOCKED")
-                    TelemetryChip(label: "ARCHIVE", value: "SAVED")
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 12) {
+                        TelemetryChip(label: "WAVES CLEARED", value: "99 / 99")
+                        TelemetryChip(label: "ENDING CARD", value: "UNLOCKED")
+                        TelemetryChip(label: "ARCHIVE", value: "SAVED")
+                    }
+                    VStack(spacing: 12) {
+                        HStack(spacing: 12) {
+                            TelemetryChip(label: "WAVES CLEARED", value: "99 / 99")
+                            TelemetryChip(label: "ENDING CARD", value: "UNLOCKED")
+                        }
+                        TelemetryChip(label: "ARCHIVE", value: "SAVED")
+                    }
                 }
                 Button("Return to Title") { model.confirmMenuAction { model.quitToTitle() } }
                     .buttonStyle(CommandButtonStyle(prominent: true))
@@ -1961,26 +2153,57 @@ private struct OverlayMetric: View {
     let role: OverlayMetricRole
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        ViewThatFits(in: .horizontal) {
+            metricCard(
+                labelFontSize: 8,
+                valueFontSize: role.isDecisionCritical ? 13 : 12,
+                spacing: 6,
+                horizontalPadding: 13,
+                verticalPadding: 10,
+                minHeight: role.isDecisionCritical ? 52 : 49
+            )
+            metricCard(
+                labelFontSize: 7,
+                valueFontSize: role.isDecisionCritical ? 12 : 11,
+                spacing: 5,
+                horizontalPadding: 11,
+                verticalPadding: 8,
+                minHeight: role.isDecisionCritical ? 48 : 45
+            )
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(label), \(value)")
+    }
+
+    @ViewBuilder
+    private func metricCard(
+        labelFontSize: CGFloat,
+        valueFontSize: CGFloat,
+        spacing: CGFloat,
+        horizontalPadding: CGFloat,
+        verticalPadding: CGFloat,
+        minHeight: CGFloat
+    ) -> some View {
+        VStack(alignment: .leading, spacing: spacing) {
             HStack(spacing: 5) {
                 Image(systemName: role.systemImage)
                     .font(.system(size: 8, weight: .black))
                     .foregroundStyle(role.accent)
                 Text(label)
-                    .font(.system(size: 8, weight: .bold, design: .monospaced))
+                    .font(.system(size: labelFontSize, weight: .bold, design: .monospaced))
                     .tracking(0.45)
                     .foregroundStyle(.white.opacity(0.58))
                 Spacer(minLength: 0)
             }
             Text(value)
-                .font(.system(size: role.isDecisionCritical ? 13 : 12, weight: .black, design: .monospaced))
+                .font(.system(size: valueFontSize, weight: .black, design: .monospaced))
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .minimumScaleFactor(0.66)
         }
-        .padding(.horizontal, 13)
-        .padding(.vertical, 10)
-        .frame(maxWidth: .infinity, minHeight: role.isDecisionCritical ? 52 : 49, alignment: .leading)
+        .padding(.horizontal, horizontalPadding)
+        .padding(.vertical, verticalPadding)
+        .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .leading)
         .background(
             LinearGradient(
                 colors: [role.accent.opacity(0.09), .white.opacity(0.035)],
@@ -1996,8 +2219,6 @@ private struct OverlayMetric: View {
                 .padding(.vertical, 8)
         }
         .overlay(RoundedRectangle(cornerRadius: 7).stroke(role.accent.opacity(role.isDecisionCritical ? 0.3 : 0.16)))
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(label), \(value)")
     }
 }
 
@@ -2128,6 +2349,7 @@ private struct TutorialInputRouteBadge: View {
             .tracking(0.7)
             .foregroundStyle(.orange)
             .lineLimit(1)
+            .minimumScaleFactor(0.75)
             .padding(.horizontal, 8)
             .padding(.vertical, 5)
             .background(.orange.opacity(0.08), in: Capsule())
@@ -2182,25 +2404,42 @@ private struct OverlayOutcomeTraceView: View {
     let accessibilityIdentifier: String
 
     var body: some View {
-        HStack(spacing: 7) {
-            ForEach(steps.indices, id: \.self) { index in
-                HStack(spacing: 6) {
-                    Image(systemName: steps[index].systemImage)
-                        .foregroundStyle(accent)
-                    Text(steps[index].label)
-                        .foregroundStyle(.white.opacity(0.82))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.78)
-                }
-                .font(.system(size: 9, weight: .black, design: .monospaced))
-                .tracking(0.55)
-                .frame(maxWidth: .infinity)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 7) {
+                ForEach(steps.indices, id: \.self) { index in
+                    HStack(spacing: 6) {
+                        Image(systemName: steps[index].systemImage)
+                            .foregroundStyle(accent)
+                        Text(steps[index].label)
+                            .foregroundStyle(.white.opacity(0.82))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.78)
+                    }
+                    .font(.system(size: 9, weight: .black, design: .monospaced))
+                    .tracking(0.55)
+                    .frame(maxWidth: .infinity)
 
-                if index < steps.count - 1 {
-                    Image(systemName: "chevron.right")
-                        .font(.system(size: 8, weight: .black))
-                        .foregroundStyle(.white.opacity(0.28))
-                        .accessibilityHidden(true)
+                    if index < steps.count - 1 {
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 8, weight: .black))
+                            .foregroundStyle(.white.opacity(0.28))
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
+            VStack(spacing: 7) {
+                ForEach(steps.indices, id: \.self) { index in
+                    HStack(spacing: 6) {
+                        Image(systemName: steps[index].systemImage)
+                            .foregroundStyle(accent)
+                        Text(steps[index].label)
+                            .foregroundStyle(.white.opacity(0.82))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.78)
+                        Spacer(minLength: 0)
+                    }
+                    .font(.system(size: 9, weight: .black, design: .monospaced))
+                    .tracking(0.55)
                 }
             }
         }
@@ -2218,30 +2457,57 @@ private struct TutorialProgressStrip: View {
     private let labels = ["MOVE", "FIRE", "TETHER"]
 
     var body: some View {
-        HStack(spacing: 7) {
-            ForEach(labels.indices, id: \.self) { index in
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 7) {
+                ForEach(labels.indices, id: \.self) { index in
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack {
+                            Text(String(format: "%02d", index + 1))
+                                .foregroundStyle(stepColor(index))
+                            Spacer()
+                            Image(systemName: stepIcon(index))
+                                .foregroundStyle(stepColor(index))
+                        }
+                        Text(labels[index])
+                            .foregroundStyle(.white)
+                        Text(stepState(index))
+                            .foregroundStyle(stepColor(index).opacity(index == currentStep ? 1 : 0.72))
+                    }
+                    .font(.system(size: 9, weight: .black, design: .monospaced))
+                    .tracking(0.7)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(.black.opacity(index == currentStep ? 0.78 : 0.52), in: RoundedRectangle(cornerRadius: 7))
+                    .overlay(RoundedRectangle(cornerRadius: 7).stroke(stepColor(index).opacity(index == currentStep ? 0.76 : 0.24)))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(labels[index]), \(stepState(index).lowercased())")
+                }
+            }
+            VStack(spacing: 7) {
+                ForEach(labels.indices, id: \.self) { index in
+                    HStack(spacing: 8) {
                         Text(String(format: "%02d", index + 1))
                             .foregroundStyle(stepColor(index))
-                        Spacer()
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(labels[index])
+                                .foregroundStyle(.white)
+                            Text(stepState(index))
+                                .foregroundStyle(stepColor(index).opacity(index == currentStep ? 1 : 0.72))
+                        }
+                        Spacer(minLength: 0)
                         Image(systemName: stepIcon(index))
                             .foregroundStyle(stepColor(index))
                     }
-                    Text(labels[index])
-                        .foregroundStyle(.white)
-                    Text(stepState(index))
-                        .foregroundStyle(stepColor(index).opacity(index == currentStep ? 1 : 0.72))
+                    .font(.system(size: 9, weight: .black, design: .monospaced))
+                    .tracking(0.7)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 7)
+                    .background(.black.opacity(index == currentStep ? 0.78 : 0.52), in: RoundedRectangle(cornerRadius: 7))
+                    .overlay(RoundedRectangle(cornerRadius: 7).stroke(stepColor(index).opacity(index == currentStep ? 0.76 : 0.24)))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(labels[index]), \(stepState(index).lowercased())")
                 }
-                .font(.system(size: 9, weight: .black, design: .monospaced))
-                .tracking(0.7)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 7)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(.black.opacity(index == currentStep ? 0.78 : 0.52), in: RoundedRectangle(cornerRadius: 7))
-                .overlay(RoundedRectangle(cornerRadius: 7).stroke(stepColor(index).opacity(index == currentStep ? 0.76 : 0.24)))
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel("\(labels[index]), \(stepState(index).lowercased())")
             }
         }
     }
