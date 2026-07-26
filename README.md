@@ -25,9 +25,3 @@ The package has three shipping modules:
 - `TetherstrikeApp`: SwiftUI/AppKit shell, input, persistence, and AVFoundation audio.
 
 No third-party runtime dependencies, network services, signing credentials, or licensed samples are used.
-
-## Release and contribution flow
-
-The current public release is [Tetherstrike 1.0.0](https://github.com/jwetherall2/tetherstrike/releases/tag/v1.0.0).
-
-For future work, create a feature branch from `main`, commit locally, push the branch, and open a draft pull request before merging. That keeps the published `main` branch clean and makes reviewable changes easier to track.
