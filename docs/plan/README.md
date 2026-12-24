@@ -29,7 +29,7 @@ The concept is a direction-setting mockup, not a shippable screenshot. Final ass
 
 Tetherstrike is an original, offline, single-player spiritual successor to the 1992 fixed-screen shooter Galactix. It preserves the broad mechanical ideas—horizontal movement, staged enemy waves, a regenerating shield, missiles, bombs, weapon upgrades, and a retractable claw for collecting upward-moving power-ups—without copying the original name, story, code, music, sprites, UI, or other expressive assets.
 
-The first complete release is a universal macOS 14+ app distributed in a Developer ID-signed and notarized DMG. It contains a 99-wave campaign, three difficulty presets, keyboard/mouse/gamepad input, local saves and scores, original artwork and audio, accessibility settings, and no network services.
+The first complete release is an Apple silicon macOS 14+ app distributed in a Developer ID-signed and notarized DMG. It contains a 99-wave campaign, three difficulty presets, keyboard/mouse/gamepad input, local saves and scores, original artwork and audio, accessibility settings, and no network services.
 
 ## External references
 

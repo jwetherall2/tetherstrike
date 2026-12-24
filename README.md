@@ -1,6 +1,6 @@
 # Tetherstrike
 
-Tetherstrike is a free, open source arcade shooter for macOS 14 and later, written in Swift. Clear 99 waves of enemies, and use a retractable tether claw to grab power-ups as they drift past. It plays offline with keyboard, mouse, or gamepad.
+Tetherstrike is a free, open source arcade shooter for Apple silicon Macs running macOS 14 or later, written in Swift. Clear 99 waves of enemies, and use a retractable tether claw to grab power-ups as they drift past. It plays offline with keyboard, mouse, or gamepad.
 
 It began as a small Swift project inspired by the 1992 DOS game Galactix. It borrows the broad style of play, but the code, artwork, sound, and story were made for this project. It is not affiliated with Galactix or its rights holders.
 
@@ -14,7 +14,7 @@ Default keys: A/D or the arrow keys move, Space fires, Shift deploys the tether,
 
 Requirements for command-line core work:
 
-- macOS 14 or later
+- An Apple silicon Mac with macOS 14 or later
 - Swift 6.2 or later
 
 Full application, XCTest/UI test, archive, signing, and notarization work additionally requires the current full Xcode release selected with `xcode-select`.

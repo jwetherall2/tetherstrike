@@ -13,21 +13,22 @@ fi
 
 cd "${repo_root}"
 swift build -c "${configuration}" --arch arm64 --product Tetherstrike
-arm_binary_dir="$(swift build -c "${configuration}" --arch arm64 --show-bin-path)"
-swift build -c "${configuration}" --arch x86_64 --product Tetherstrike
-x86_binary_dir="$(swift build -c "${configuration}" --arch x86_64 --show-bin-path)"
-arm_binary_path="${arm_binary_dir}/Tetherstrike"
-x86_binary_path="${x86_binary_dir}/Tetherstrike"
+binary_dir="$(swift build -c "${configuration}" --arch arm64 --show-bin-path)"
+binary_path="${binary_dir}/Tetherstrike"
 
-if [[ ! -x "${arm_binary_path}" || ! -x "${x86_binary_path}" ]]; then
-    print -u2 "One or more architecture-specific executables were not produced."
+if [[ ! -x "${binary_path}" ]]; then
+    print -u2 "The Tetherstrike executable was not produced."
     exit 1
 fi
 
 rm -rf "${app_path}"
 mkdir -p "${app_path}/Contents/MacOS" "${app_path}/Contents/Resources"
-lipo -create "${arm_binary_path}" "${x86_binary_path}" -output "${app_path}/Contents/MacOS/Tetherstrike"
-lipo "${app_path}/Contents/MacOS/Tetherstrike" -verify_arch arm64 x86_64
+cp "${binary_path}" "${app_path}/Contents/MacOS/Tetherstrike"
+packaged_architectures="$(lipo -archs "${app_path}/Contents/MacOS/Tetherstrike")"
+if [[ "${packaged_architectures}" != "arm64" ]]; then
+    print -u2 "Expected an arm64-only executable, found: ${packaged_architectures}"
+    exit 1
+fi
 developer_root="$(xcode-select -p)"
 developer_rpaths=("${(@f)$(otool -l "${app_path}/Contents/MacOS/Tetherstrike" | awk '$1 == "cmd" && $2 == "LC_RPATH" { reading = 1; next } reading && $1 == "path" { print $2; reading = 0 }' | sort -u)}")
 for rpath in "${developer_rpaths[@]}"; do
@@ -41,7 +42,7 @@ if otool -l "${app_path}/Contents/MacOS/Tetherstrike" | grep -Fq "path ${develop
 fi
 cp "${repo_root}/Config/Info.plist" "${app_path}/Contents/Info.plist"
 
-for resource_bundle in "${arm_binary_dir}"/*.bundle(N); do
+for resource_bundle in "${binary_dir}"/*.bundle(N); do
     cp -R "${resource_bundle}" "${app_path}/Contents/Resources/"
 done
 if [[ -d "${repo_root}/Resources/Art" ]]; then cp -R "${repo_root}/Resources/Art" "${app_path}/Contents/Resources/Art"; fi

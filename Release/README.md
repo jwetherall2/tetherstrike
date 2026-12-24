@@ -37,7 +37,7 @@ export TETHERSTRIKE_NOTARY_PROFILE='tetherstrike-notary'
 make notarize-release
 ```
 
-`make notarize-release` always rebuilds the universal app before constructing
+`make notarize-release` always rebuilds the Apple silicon app before constructing
 the DMG, then verifies the signature, submits the DMG, staples both artifacts,
 and runs Gatekeeper assessment. The scripts never read or store raw Apple
 credentials.

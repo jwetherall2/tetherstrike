@@ -57,7 +57,7 @@
 ## Requirements
 
 - macOS 14 or later.
-- Apple silicon or 64-bit Intel Mac.
+- Apple silicon Mac. Intel Macs are not supported.
 - Approximately 150 MB of free disk space.
 
 ## Save location
