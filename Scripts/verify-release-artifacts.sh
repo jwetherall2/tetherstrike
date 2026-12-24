@@ -21,6 +21,14 @@ verify_plist_value() {
     fi
 }
 
+verify_arm64_only() {
+    local architectures
+    architectures="$(lipo -archs "$1")"
+    if [[ "${architectures}" != "arm64" ]]; then
+        fail "Expected an arm64-only executable, found: ${architectures}"
+    fi
+}
+
 verify_tree() {
     local source_path="$1"
     local packaged_path="$2"
@@ -51,7 +59,7 @@ if (( ${#packaged_executables[@]} != 1 )) || [[ "${packaged_executables[1]:t}" !
     fail "Application must contain only the Tetherstrike runtime executable."
 fi
 
-lipo "${executable_path}" -verify_arch arm64 x86_64
+verify_arm64_only "${executable_path}"
 codesign --verify --deep --strict --verbose=2 "${app_path}"
 app_signature_details="$(codesign --display --verbose=4 "${app_path}" 2>&1)"
 if [[ "${app_signature_details}" != *runtime* ]]; then
@@ -87,8 +95,13 @@ core_bundles=("${app_path}/Contents/Resources/"*TetherstrikeCore.bundle(N))
 if (( ${#core_bundles[@]} != 1 )); then
     fail "Application must contain exactly one TetherstrikeCore resource bundle."
 fi
+# Newer Swift toolchains nest resources in Contents/Resources; older ones use a flat bundle.
+core_content_dir="${core_bundles[1]}"
+if [[ -d "${core_content_dir}/Contents/Resources" ]]; then
+    core_content_dir="${core_content_dir}/Contents/Resources"
+fi
 for content_name in bosses enemies waves; do
-    if ! cmp -s "${repo_root}/Sources/TetherstrikeCore/Resources/Content/${content_name}.json" "${core_bundles[1]}/${content_name}.json"; then
+    if ! cmp -s "${repo_root}/Sources/TetherstrikeCore/Resources/Content/${content_name}.json" "${core_content_dir}/${content_name}.json"; then
         fail "Packaged ${content_name}.json does not match the validated campaign content."
     fi
 done
@@ -142,7 +155,7 @@ if ! cmp -s "${repo_root}/Resources/Art/dmg-background.png" "${mount_root}/.back
     fail "Mounted DMG background does not match the qualified source artwork."
 fi
 mounted_executable="${mount_root}/Tetherstrike.app/Contents/MacOS/Tetherstrike"
-lipo "${mounted_executable}" -verify_arch arm64 x86_64
+verify_arm64_only "${mounted_executable}"
 codesign --verify --deep --strict --verbose=2 "${mount_root}/Tetherstrike.app"
 if ! diff -qr "${app_path}" "${mount_root}/Tetherstrike.app" >/dev/null; then
     fail "Mounted application differs from the locally verified application bundle."
@@ -150,4 +163,4 @@ fi
 hdiutil detach "${mount_root}" >/dev/null
 mounted=false
 
-print "PASS: macOS ${minimum_macos}+ hardened universal app and verified DMG layout; architectures $(lipo -archs "${executable_path}"), app $((app_kib / 1024)) MB"
+print "PASS: macOS ${minimum_macos}+ hardened Apple silicon app and verified DMG layout; app $((app_kib / 1024)) MB"

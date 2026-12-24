@@ -1,6 +1,6 @@
 TETHERSTRIKE 1.0.0
 
-Requires macOS 14 or later.
+Requires an Apple silicon Mac with macOS 14 or later.
 
 Drag Tetherstrike.app to the Applications folder, then open it from Applications.
 Campaign saves are stored locally in Application Support/Tetherstrike.

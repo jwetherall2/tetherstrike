@@ -77,7 +77,7 @@
 
 ### Distribution
 
-- Produce a universal Release archive with hardened runtime.
+- Produce an Apple silicon Release archive with hardened runtime.
 - Sign the app and DMG with Developer ID, submit using `notarytool`, staple the ticket, and verify with Gatekeeper.
 - Test the downloaded/quarantined DMG on a clean supported Mac user account.
 - Record the version, commit, archive checksum, notarization result, and known limitations in release notes.

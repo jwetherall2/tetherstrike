@@ -3,7 +3,7 @@
 ## Platform and toolchain
 
 - Native macOS application targeting macOS 14 or later.
-- Universal archive containing arm64 and x86_64 slices.
+- Apple silicon (arm64) only; Intel Macs are not supported.
 - Swift 6 language mode with the current stable Xcode release available at implementation time.
 - SwiftUI application shell, AppKit-backed `SKView`, SpriteKit rendering, Game Controller input, and AVFoundation audio.
 - No third-party runtime or package dependencies.
@@ -124,6 +124,6 @@ Wave and enemy definitions live as version-controlled JSON resources. Load-time 
 ## Distribution
 
 - Use the hardened runtime and the minimum entitlements required for the app.
-- Archive as a universal macOS app and sign with a Developer ID Application certificate.
+- Archive as an Apple silicon macOS app and sign with a Developer ID Application certificate.
 - Package in a signed DMG, submit with `notarytool`, staple the returned ticket, and verify the app and DMG with Gatekeeper tooling.
 - Do not put signing credentials, notary credentials, team identifiers, or certificate material in the repository.
