@@ -8,3 +8,6 @@ Campaign saves are stored locally in Application Support/Tetherstrike.
 Keyboard defaults:
 A/D or arrows move; Space fires; Shift deploys the tether; X launches a
 missile; C detonates a bomb; Escape pauses. Controls can be remapped in Settings.
+
+Free and open source under the MIT License. Source code and license text:
+https://github.com/jwetherall2/tetherstrike
